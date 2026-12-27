@@ -75,17 +75,31 @@
     (p/shell {:dir (path dir)} "git" "--no-pager" "log" "-1" "--oneline")))
 
 (defn patch-llama
-  "Apply the LoyalAI patch once. Do nothing if it is already applied."
+  "Apply each patch once. Do nothing for a patch that is already applied."
   []
-  (let [dir (path (get-in config [:llama :dir]))
-        patch (path (get-in config [:runtime :patch-file]))
-        applied? (zero? (:exit (p/shell {:dir dir :continue true :err :string :out :string}
-                                        "git" "apply" "--reverse" "--check" patch)))]
-    (if applied?
-      (println "patch already applied")
-      (do (p/shell {:dir dir} "git" "apply" patch)
-          (println "patch applied")))
+  (let [dir (path (get-in config [:llama :dir]))]
+    (doseq [file (get-in config [:runtime :patch-files])
+            :let [patch (path file)
+                  applied? (zero? (:exit (p/shell {:dir dir :continue true :err :string :out :string}
+                                                  "git" "apply" "--reverse" "--check" patch)))]]
+      (when-not applied?
+        (p/shell {:dir dir} "git" "apply" patch))
+      (println (if applied? "already applied:" "applied:") file))
     (p/shell {:dir dir} "git" "--no-pager" "diff" "--shortstat")))
+
+(defn test-metal
+  "Compare the Metal matrix kernels with the CPU for the TQ1_0 type."
+  []
+  (let [dir (path (get-in config [:llama :dir]))]
+    (p/shell {:dir dir} "cmake" "--build" "build" "-j" (sh-out "sysctl" "-n" "hw.ncpu")
+             "--target" "test-backend-ops")
+    (doseq [op ["MUL_MAT" "MUL_MAT_ID" "GET_ROWS"]]
+      (let [{:keys [out]} (p/shell {:dir dir :continue true :out :string :err :string}
+                                   "build/bin/test-backend-ops" "test" "-b" "MTL0" "-o" op "-p" "tq1_0")
+            [_ passed total] (re-find #"(\d+)/(\d+) tests passed" out)]
+        (println op (str passed "/" total) "tests passed")
+        (when (or (nil? total) (= total "0") (not= passed total))
+          (fail (str op " test failed")))))))
 
 (defn build-llama []
   (let [{:keys [dir cmake-flags server]} (:llama config)
@@ -195,7 +209,7 @@
 
 (def commands
   {"check-tools" check-tools "fetch-runtime" fetch-runtime "link-model" link-model
-   "clone-llama" clone-llama "patch-llama" patch-llama "build-llama" build-llama
+   "clone-llama" clone-llama "patch-llama" patch-llama "build-llama" build-llama "test-metal" test-metal
    "setup" setup "bench" bench "serve" serve})
 
 (let [[cmd & args] *command-line-args*]

@@ -21,6 +21,9 @@ These runtimes do not support it:
 LoyalAI ships a llama.cpp base commit and a patch in the `runtime/` folder of the model repo.
 This runbook uses them.
 
+The LoyalAI patch adds fast `TQ1_0` kernels for CUDA only.
+`patches/metal-tq1_0.patch` in this repo adds `TQ1_0` kernels to the Metal backend, so the model runs on the Apple GPU.
+
 ## Prerequisites
 
 - macOS on Apple Silicon.
@@ -41,6 +44,8 @@ You can also run these commands directly.
 |---|---|
 | `config.edn` | Settings: model repo, server ports, sampling, benchmark matrix. |
 | `scripts/loyal.clj` | Babashka script with one command for each step. |
+| `patches/metal-tq1_0.patch` | Metal kernels for the `TQ1_0` weight type. |
+| `scripts/repack_tq2.py` | Optional: repacks the model as `TQ2_0`, to check the Metal kernels. |
 | `runtime/` | LoyalAI base commit file and patch, from the model repo. |
 | `model/loyal-6gb.gguf` | Symlink to the GGUF in the Hugging Face cache. |
 | `llama.cpp/` | Patched llama.cpp checkout and its `build/` folder. |
@@ -86,10 +91,10 @@ bb scripts/loyal.clj link-model
 bb scripts/loyal.clj clone-llama
 ```
 
-### 5. Apply the patch
+### 5. Apply the patches
 
-This step applies the patch once.
-If the patch is already applied, the step does nothing.
+This step applies the LoyalAI patch and the Metal patch.
+If a patch is already applied, the step does not apply it again.
 
 ```sh {"name":"patch-llama"}
 bb scripts/loyal.clj patch-llama
@@ -99,6 +104,14 @@ bb scripts/loyal.clj patch-llama
 
 ```sh {"name":"build-llama"}
 bb scripts/loyal.clj build-llama
+```
+
+### 7. Test the Metal kernels (optional)
+
+This step compares the Metal `TQ1_0` kernels with the CPU implementation.
+
+```sh {"name":"test-metal"}
+bb scripts/loyal.clj test-metal
 ```
 
 ## Run
@@ -135,24 +148,25 @@ bb scripts/loyal.clj serve
 
 ## Performance
 
-Measured on an Apple M5 (4 performance cores, 6 efficiency cores, 34 GB RAM).
-The test prompt has 67 tokens.
+Measured with `llama-bench` on an Apple M5 (34 GB RAM), on AC power, with other apps open.
 
-| GPU layers | Threads | Prompt (tokens/s) | Decode (tokens/s) |
-|---:|---:|---:|---:|
-| 99 | 4 | 3.4 | 1.85 |
-| 0 | 4 | 2.4 | 1.82 |
-| 99 | 10 | 2.1 | 0.64 |
-| 0 | 10 | 2.0 | 0.60 |
+| Variant | Prompt length | Prompt (tokens/s) | Decode (tokens/s) |
+|---|---:|---:|---:|
+| LoyalAI patch only (`TQ1_0` math on the CPU) | 64 | 11 - 12 | 2.8 - 4.0 |
+| With the Metal patch | 64 | 94 | 14 - 15 |
+| With the Metal patch | 512 | 130 | 11.5 |
+| Repacked as `TQ2_0` | 512 | 105 | 9.4 |
 
-The model runs slowly on this Mac for two reasons:
+Connect the Mac to power and set Low Power Mode to off.
+On battery in Low Power Mode, decoding decreased to 4 tokens/s.
 
-- The Metal backend does not support `TQ1_0` matrix multiplication (`ggml-metal-device.m`, `ggml_metal_supports_mul_mat_op`).
-  400 of the weight tensors (4.8 GiB) use `TQ1_0`, so this math runs on the CPU.
-- The LoyalAI patch adds fast `TQ1_0` kernels for CUDA only.
+### How the Metal patch was checked
 
-Use the performance cores only (`:threads :perf-cores`).
-Efficiency cores make decoding approximately 3 times slower.
+- `test-metal` passes for all `TQ1_0` cases.
+- The original model and a lossless `TQ2_0` repack gave the same 120 tokens at temperature 0.
+  The largest log-probability difference was 0.0002.
+- The full `MUL_MAT_ID` test of llama.cpp has 3 failures in `f32` cases.
+  They also occur without the Metal patch.
 
 ## Notes
 

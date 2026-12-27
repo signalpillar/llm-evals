@@ -3,9 +3,11 @@
          :file "loyal-6gb.gguf"
          :link "model/loyal-6gb.gguf"}
 
+ ;; Patches are applied in this sequence.
  :runtime {:dir "runtime"
            :commit-file "runtime/llama-cpp-base-commit.txt"
-           :patch-file "runtime/llama-cpp-explicit-post.patch"}
+           :patch-files ["runtime/llama-cpp-explicit-post.patch"
+                         "patches/metal-tq1_0.patch"]}
 
  :llama {:repo "https://github.com/ggml-org/llama.cpp"
          :dir "llama.cpp"
@@ -16,7 +18,7 @@
  :sampling {:temp 1.0 :top-p 0.95 :top-k 20 :min-p 0 :presence-penalty 1.5}
 
  ;; :threads :perf-cores means the number of performance cores.
- ;; Efficiency cores make decoding slower (see README, Performance).
+ ;; Efficiency cores make CPU work slower.
  :serve {:host "127.0.0.1" :port 8080 :ctx-size 32768 :gpu-layers 99 :threads :perf-cores}
 
  :smoke {:host "127.0.0.1" :port 8081 :ctx-size 8192 :gpu-layers 99 :threads :perf-cores
