@@ -43,6 +43,28 @@
    :model "model/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
    :model-options "draft=model/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
    :request {:temperature 1.0 :top_p 0.95 :top_k 64 :reasoning_effort "high"}}
+  ;; Minico M2.1. :low and :medium are the settings from its model card.
+  {:id "minico-llamacpp-medium"
+   :engine :llama
+   :bin "llama.cpp/build/bin/llama-server"
+   :model "model/Minico-M2.1-1.7B-Q6_K.gguf"
+   :args ["--no-reasoning-preserve"]
+   :runs 3
+   :request {:temperature 0.6 :top_p 0.95 :min_p 0.05
+             :chat_template_kwargs {:reasoning_effort "medium"}}}
+  {:id "minico-llamacpp-low"
+   :engine :llama
+   :bin "llama.cpp/build/bin/llama-server"
+   :model "model/Minico-M2.1-1.7B-Q6_K.gguf"
+   :args ["--no-reasoning-preserve"]
+   :runs 3
+   :request {:temperature 0.6 :top_p 0.95 :min_p 0.05
+             :chat_template_kwargs {:reasoning_effort "low"}}}
+  {:id "minico-oxinfer-medium"
+   :engine :oxinfer
+   :model "model/Minico-M2.1-1.7B-Q6_K.gguf"
+   :runs 3
+   :request {:temperature 0.6 :top_p 0.95 :min_p 0.05 :reasoning_effort "medium"}}
   ;; Loyal needs its own patched llama.cpp. oxinfer does not support its file format.
   {:id "loyal-llamacpp"
    :engine :llama
