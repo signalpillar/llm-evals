@@ -204,15 +204,16 @@
    :free-memory (second (re-find #"free percentage: (\d+%)" (sh-out "memory_pressure" "-Q")))
    :swap-used (second (re-find #"used = (\S+)" (sh-out "sysctl" "vm.swapusage")))})
 
-(defn compare-variant [{:keys [id request] :as variant}]
+(defn compare-variant [{:keys [id request runs] :or {runs 1} :as variant}]
   (println "\n==" id)
   (with-server variant
     (fn []
       (chat (merge request {:messages [{:role "user" :content "Say hi."}] :max_tokens 16}))
       (let [results
-            (vec (for [{:keys [prompt tools check] :as task} (:tasks config)]
+            (vec (for [{:keys [prompt tools check] :as task} (:tasks config)
+                       run (range runs)]
                    (let [content (if (:long-log task) (str (long-log) "\n\n" prompt) prompt)
-                         r (chat (cond-> (merge (:request config) request
+                         r (chat (cond-> (merge (update (:request config) :seed + run) request
                                                 {:messages [{:role "user" :content content}]})
                                    tools (assoc :tools tools)))
                          r (assoc r :task (:id task) :passed (passed? check r))]
@@ -236,19 +237,20 @@
 (defn report
   "Print a Markdown table from the files in results/."
   []
-  (println "| Variant | Passed | Decode (tokens/s) | Prompt, long-log (tokens/s) | Output tokens | Total time (min) |")
+  (println "| Variant | Passed | Decode (tokens/s) | Prompt, long-log (tokens/s) | Output tokens per run | Time per run (min) |")
   (println "|---|---:|---:|---:|---:|---:|")
   (doseq [{:keys [id]} (:variants config)
           :let [f (path "results" (str id ".edn"))]
           :when (fs/exists? f)
           :let [rs (:results (edn/read-string (slurp f)))
                 sum #(reduce + (map % rs))
+                runs (/ (count rs) (count (:tasks config)))
                 long-log (first (filter #(= "long-log" (:task %)) rs))]]
     (println (format "| %s | %d of %d | %.1f | %.0f | %d | %.1f |"
                      id (count (filter :passed rs)) (count rs)
                      (/ (sum :tokens) (- (sum :total-s) (sum :ttft-s)))
                      (/ (:prompt-tokens long-log) (:ttft-s long-log))
-                     (sum :tokens) (/ (sum :total-s) 60.0)))))
+                     (long (/ (sum :tokens) runs)) (/ (sum :total-s) runs 60.0)))))
 
 ;; ---- Use the model
 
