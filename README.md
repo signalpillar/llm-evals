@@ -58,3 +58,23 @@ This step downloads the 4-bit model (14.6 GiB) and the DFlash-2 draft model (1.7
 ```sh {"name":"fetch-models"}
 bb scripts/glimmer.clj fetch-models
 ```
+
+## Compare
+
+This cell runs the same four tasks on each variant, one server at a time.
+It writes one file for each variant to `results/`.
+To run one variant, add its id: `bb scripts/glimmer.clj compare glimmer-oxinfer`.
+
+```sh {"name":"compare"}
+bb scripts/glimmer.clj compare
+```
+
+| Task | Check |
+|---|---|
+| `logic` | The answer contains the correct number. |
+| `code` | The Python function passes tests in a sandbox without network and file writes. |
+| `long-log` | The model finds one entry in a log of 150 lines (approximately 6,000 tokens). |
+| `tool` | The model calls the `web_fetch` tool with the correct URL. |
+
+The client measures speed in the same way for each engine.
+The time to the first token includes the prompt processing.
