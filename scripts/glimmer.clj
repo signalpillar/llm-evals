@@ -230,15 +230,49 @@
           :when (or (empty? ids) (some #{(:id v)} ids))]
     (compare-variant v)))
 
+;; ---- Report
+
+(defn report
+  "Print a Markdown table from the files in results/."
+  []
+  (println "| Variant | Passed | Decode (tokens/s) | Prompt, long-log (tokens/s) | Output tokens | Total time (min) |")
+  (println "|---|---:|---:|---:|---:|---:|")
+  (doseq [{:keys [id]} (:variants config)
+          :let [f (path "results" (str id ".edn"))]
+          :when (fs/exists? f)
+          :let [rs (:results (edn/read-string (slurp f)))
+                sum #(reduce + (map % rs))
+                long-log (first (filter #(= "long-log" (:task %)) rs))]]
+    (println (format "| %s | %d of %d | %.1f | %.0f | %d | %.1f |"
+                     id (count (filter :passed rs)) (count rs)
+                     (/ (sum :tokens) (- (sum :total-s) (sum :ttft-s)))
+                     (/ (:prompt-tokens long-log) (:ttft-s long-log))
+                     (sum :tokens) (/ (sum :total-s) 60.0)))))
+
+;; ---- Use the model
+
+(defn serve
+  "Run one variant in the foreground on the :serve port."
+  [[id]]
+  (let [{:keys [port variant]} (:serve config)
+        id (or id variant)
+        v (first (filter #(= id (:id %)) (:variants config)))]
+    (when-not v (fail (str "unknown variant " id)))
+    (println (format "%s: http://127.0.0.1:%d  API: http://127.0.0.1:%d/v1" id port port))
+    (let [cmd (server-command v)
+          i (.indexOf cmd "--port")]
+      (apply p/exec {:dir root} (assoc cmd (inc i) (str port))))))
+
 ;; ---- Entry point
 
 (def commands
   {"check-tools" check-tools "fetch-models" fetch-models "clone-llama" clone-llama
-   "build-llama" build-llama "setup" setup})
+   "build-llama" build-llama "setup" setup "report" report})
 
 (let [[cmd & args] *command-line-args*]
   (cond
     (= cmd "compare") (compare-all args)
+    (= cmd "serve") (serve args)
     (commands cmd) ((commands cmd))
-    :else (do (println "commands:" (str/join " " (sort (conj (keys commands) "compare"))))
+    :else (do (println "commands:" (str/join " " (sort (conj (keys commands) "compare" "serve"))))
               (System/exit (if cmd 1 0)))))
