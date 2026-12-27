@@ -34,9 +34,10 @@
 (defn fetch-models
   "Download the pinned GGUF files to the Hugging Face cache and link them into model/."
   []
-  (let [{:keys [repo revision files]} (:model config)]
+  (do
     (fs/create-dirs (path "model"))
-    (doseq [file (vals files)]
+    (doseq [{:keys [repo revision files]} (:models config)
+            file files]
       (let [gguf (last (str/split-lines
                         (sh-out "uvx" "-q" "--from" "huggingface_hub" "hf" "download"
                                 "--quiet" "--revision" revision repo file)))

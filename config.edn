@@ -1,8 +1,13 @@
 ;; Settings for scripts/glimmer.clj.
-{:model {:repo "meta-models/Muse-Glimmer-1.5-30B-GGUF"
-         :revision "916bf4e6737f6e99751310a7d4c569f21da516aa"
-         :files {:main "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
-                 :draft "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"}}
+{:models
+ [{:repo "meta-models/Muse-Glimmer-1.5-30B-GGUF"
+   :revision "916bf4e6737f6e99751310a7d4c569f21da516aa"
+   :files ["Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
+           "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"]}
+  {:repo "Mincofficial/Minico-M2.1-1.7B-GGUF"
+   :revision "6be0a2d192e956ad2137a7c339e837c1c6c14c57"
+   :files ["Minico-M2.1-1.7B-Q6_K.gguf"
+           "Minico-M2.1-1.7B-Q4_K_M.gguf"]}]
 
  :llama {:repo "https://github.com/ggml-org/llama.cpp"
          :tag "b13729"
