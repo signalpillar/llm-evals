@@ -53,6 +53,54 @@ bb scripts/evals.clj report
   Its speed includes the time to process the prompt, so the real decode speed is higher.
 - Other apps were open during all runs, so the Mac can be faster than these numbers.
 
+## Use a recommended model
+
+Each cell starts one model on http://127.0.0.1:8090/v1 with an OpenAI-compatible API.
+Run one model at a time.
+To stop it, press Ctrl-C.
+Complete [Setup](#setup) first.
+
+| Use | Model | Model name in the request |
+|---|---|---|
+| Daily use | Neutrino-2 with draft | `neutrino-2` |
+| Daily use with an open runtime | Glimmer, Ora 2.5-bit with draft | `local` |
+| Quick questions about long text | Gemma 4 E4B on the Neural Engine | `model/gemma-4-E4B-it_coreai_8k_vision.litertlm` |
+
+**Daily use.**
+Neutrino-2 passed all tasks and is the fastest.
+Its runtime is closed, so this cell always starts it in the sandbox.
+
+```sh {"name":"serve"}
+bb scripts/evals.clj serve neutrino2-draft
+```
+
+**Daily use with an open runtime.**
+It also passed all tasks, but it is more than 5 times slower.
+
+```sh {"name":"serve-glimmer"}
+bb scripts/evals.clj serve ora-2.5bpw-draft
+```
+
+**Quick questions about long text.**
+It leaves the GPU free.
+Its context is 8,192 tokens, and it failed the code task.
+It loads the model at the first request.
+
+```sh {"name":"serve-gemma"}
+bb scripts/evals.clj serve gemma4-e4b-ane
+```
+
+To use another port, add it: `bb scripts/evals.clj serve neutrino2-draft 8091`.
+To start another variant, use its name from the results table.
+
+### What "draft" means
+
+A variant with `draft` in its name uses a second, small model.
+The small model guesses the next few tokens, and the large model checks all of them in one step.
+Correct guesses save time, and the large model replaces wrong ones.
+This method is speculative decoding.
+It changes the speed, not the quality, and it needs some more memory.
+
 ## Prerequisites
 
 - macOS on Apple Silicon, 32 GB RAM or more, and 40 GB of free disk space.
@@ -115,13 +163,6 @@ Settings: `models/glimmer.edn`.
 
 ```sh {"name":"compare-glimmer"}
 bb scripts/evals.clj compare glimmer
-```
-
-This cell starts the variant from `:serve` in `config.edn` on http://127.0.0.1:8080.
-To start another variant, add its id.
-
-```sh {"name":"serve"}
-bb scripts/evals.clj serve
 ```
 
 ### Muse Glimmer 1.5 30B, Ora quantization

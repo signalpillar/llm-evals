@@ -8,7 +8,7 @@
  :server {:host "127.0.0.1" :port 8085 :ctx-size 16384 :threads 4 :ready-timeout-s 600}
 
  ;; The serve command runs this variant.
- :serve {:port 8080 :variant "glimmer-llamacpp-draft"}
+ :serve {:port 8090 :variant "neutrino2-draft"}
 
  ;; Applies to every task.
  :request {:max_tokens 6000 :seed 42}
