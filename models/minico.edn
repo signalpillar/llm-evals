@@ -1,0 +1,28 @@
+;; oxinfer 0.0.53 does not support this model (architecture lfm3).
+{:name "Minico M2.1 1.7B"
+ :downloads [{:repo "Mincofficial/Minico-M2.1-1.7B-GGUF"
+              :revision "6be0a2d192e956ad2137a7c339e837c1c6c14c57"
+              :files ["Minico-M2.1-1.7B-Q6_K.gguf"
+                      "Minico-M2.1-1.7B-Q4_K_M.gguf"]}]
+ :request {:temperature 0.6 :top_p 0.95 :min_p 0.05}
+ :variants
+ [{:id "minico-llamacpp-medium"
+   :engine :llama
+   :model "model/Minico-M2.1-1.7B-Q6_K.gguf"
+   :args ["--no-reasoning-preserve"]
+   :runs 3
+   :request {:chat_template_kwargs {:reasoning_effort "medium"}}}
+  {:id "minico-llamacpp-low"
+   :engine :llama
+   :model "model/Minico-M2.1-1.7B-Q6_K.gguf"
+   :args ["--no-reasoning-preserve"]
+   :runs 3
+   :request {:chat_template_kwargs {:reasoning_effort "low"}}}
+  ;; The model card says that medium can think up to 12,000 tokens on code.
+  {:id "minico-llamacpp-medium-16k"
+   :engine :llama
+   :model "model/Minico-M2.1-1.7B-Q6_K.gguf"
+   :args ["--no-reasoning-preserve"]
+   :runs 3
+   :ctx-size 32768
+   :request {:max_tokens 16000 :chat_template_kwargs {:reasoning_effort "medium"}}}]}

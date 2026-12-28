@@ -2,118 +2,131 @@
 shell: bash
 ---
 
-# Muse Glimmer 1.5 on a base M5 Mac
+# Local LLM evaluations
 
-This experiment runs [Muse Glimmer 1.5 30B](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF) with llama.cpp and compares it with Loyal 6GB.
-Published speeds are for M5 Pro, M5 Max and M5 Ultra.
-The question is whether the model is usable on a base M5 with 34 GB RAM.
+This project runs local models on one Mac with the same tasks and the same measurements.
+The question for each model is whether it is useful on a base M5 with 34 GB RAM.
+
+## Results
+
+This cell writes the table below from the files in `results/`.
+
+```sh {"name":"report"}
+bb scripts/evals.clj report
+```
+
+<!-- results:start -->
+| Variant | logic | code | long-log | tool | Decode (tokens/s) | Prompt (tokens/s) | Output tokens per run | Minutes per run |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| glimmer-llamacpp | 1/1 | 1/1 | 1/1 | 1/1 | 4.9 | 73 | 4860 | 17.9 |
+| glimmer-llamacpp-draft | 1/1 | 1/1 | 1/1 | 1/1 | 7.9 | 73 | 5315 | 12.5 |
+| glimmer-oxinfer | 1/1 | 1/1 | 1/1 | 1/1 | 5.0 | 93 | 5219 | 18.5 |
+| glimmer-oxinfer-draft | 1/1 | 1/1 | 1/1 | 1/1 | 7.3 | 84 | 5388 | 13.3 |
+| loyal-llamacpp | 1/1 | 0/1 | 1/1 | 1/1 | 9.2 | 100 | 7451 | 14.6 |
+| minico-llamacpp-medium | 3/3 | 0/3 | 1/3 | 3/3 | 27.5 (low power) | 975 | 14108 | 8.6 |
+| minico-llamacpp-low | 3/3 | 0/3 | 0/3 | 3/3 | 27.2 | 957 | 10183 | 6.3 |
+<!-- results:end -->
+
+- Each task column shows the passed runs. Glimmer and Loyal ran once, and Minico ran three times.
+- `Prompt` is the speed for the first long-log request, which has 4,600 to 5,900 tokens.
+- `(low power)` marks a run in Low Power Mode. Its speed is not valid.
+- Other apps were open during all runs, so the Mac can be faster than these numbers.
 
 ## Prerequisites
 
-- macOS on Apple Silicon, 32 GB RAM or more, and 20 GB of free disk space.
+- macOS on Apple Silicon, 32 GB RAM or more, and 40 GB of free disk space.
 - `git`, `cmake`, `python3` and the Xcode command line tools.
 - `uv`, to run the `hf` CLI through `uvx`.
 - [Babashka](https://babashka.org) (`bb`) and [runme](https://runme.dev).
-- For the comparison: `~/proj/loyal-6gb`, with its `setup` cell complete.
+- For the oxinfer variants: `oxinfer`.
+- For Loyal: `~/proj/loyal-6gb`, with its `setup` cell complete.
 
-To see all cells, run `runme list`.
-To run one cell, run `runme run <name>`.
+## Setup
 
-## Full setup
-
-This cell runs all setup steps in sequence.
+This cell checks the tools, builds llama.cpp at the pinned release and downloads all models.
 Each step is safe to run again.
 
 ```sh {"name":"setup"}
-bb scripts/glimmer.clj setup
+bb scripts/evals.clj setup
 ```
 
-## Steps
+To get the files of one model only, run `bb scripts/evals.clj fetch-models minico`.
 
-### 1. Check the tools
-
-```sh {"name":"check-tools"}
-bb scripts/glimmer.clj check-tools
-```
-
-### 2. Get llama.cpp
-
-This step clones llama.cpp at the release tag in `config.edn`.
-Muse Glimmer 1.5 needs a build from 18 December 2026 or later.
-
-```sh {"name":"clone-llama"}
-bb scripts/glimmer.clj clone-llama
-```
-
-### 3. Build llama-server
-
-```sh {"name":"build-llama"}
-bb scripts/glimmer.clj build-llama
-```
-
-### 4. Get the models
-
-This step downloads the 4-bit model (14.6 GiB) and the DFlash-2 draft model (1.75 GiB).
-
-```sh {"name":"fetch-models"}
-bb scripts/glimmer.clj fetch-models
-```
-
-## Compare
-
-This cell runs the same four tasks on each variant, one server at a time.
-It writes one file for each variant to `results/`.
-To run one variant, add its id: `bb scripts/glimmer.clj compare glimmer-oxinfer`.
-
-```sh {"name":"compare"}
-bb scripts/glimmer.clj compare
-```
+## Tasks
 
 | Task | Check |
 |---|---|
 | `logic` | The answer contains the correct number. |
 | `code` | The Python function passes tests in a sandbox without network and file writes. |
-| `long-log` | The model finds one entry in a log of 150 lines (approximately 6,000 tokens). |
+| `long-log` | The model finds one entry in a log of 150 lines. |
 | `tool` | The model calls the `web_fetch` tool with the correct URL. |
 
+An answer can have 6,000 tokens, reasoning included.
 The client measures speed in the same way for each engine.
-The time to the first token includes the prompt processing.
 
-## Results
+This cell runs all variants of all models, one server at a time.
+It takes some hours.
 
-This cell prints the results table from the files in `results/`.
-
-```sh {"name":"report"}
-bb scripts/glimmer.clj report
+```sh {"name":"compare"}
+bb scripts/evals.clj compare
 ```
 
-| Variant | Passed | Decode (tokens/s) | Prompt, long-log (tokens/s) | Output tokens | Total time (min) |
-|---|---:|---:|---:|---:|---:|
-| glimmer-llamacpp | 4 of 4 | 4.9 | 73 | 4860 | 17.9 |
-| glimmer-llamacpp-draft | 4 of 4 | 7.9 | 73 | 5315 | 12.5 |
-| glimmer-oxinfer | 4 of 4 | 5.0 | 93 | 5219 | 18.5 |
-| glimmer-oxinfer-draft | 4 of 4 | 7.3 | 84 | 5388 | 13.3 |
-| loyal-llamacpp | 3 of 4 | 9.2 | 100 | 7451 | 14.6 |
+To run one model or one variant, add its name: `bb scripts/evals.clj compare minico`.
 
-Conditions, 27 December 2026: base M5, 34 GB RAM, AC power, Low Power Mode off.
-Other apps were open, and approximately 20 GB of swap was in use.
-Each task ran once, so small differences between variants are not significant.
+## Add a model
 
-- Glimmer passed all four tasks on both engines.
-- Loyal 6GB failed `code`: it used all 6,000 tokens for reasoning and gave no answer.
-- Without the draft model, llama.cpp and oxinfer decode at the same speed.
-- The draft model makes decoding 1.5 to 1.6 times faster.
-  The gain depends on the task: from 1.1 times (`code`, oxinfer) to 3.3 times (`tool`, llama.cpp).
+1. Add `models/<name>.edn` with the downloads, the request settings and the variants.
+2. Run `bb scripts/evals.clj fetch-models <name>`, then `bb scripts/evals.clj compare <name>`.
+3. Run `runme run report`.
+4. Add a section below.
+
+## Models
+
+### Muse Glimmer 1.5 30B
+
+[Model card](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF).
+Settings: `models/glimmer.edn`.
+
+- It passed all four tasks on llama.cpp and on oxinfer.
+- Without the draft model, both engines decode at the same speed.
+- The DFlash-2 draft model makes decoding 1.5 to 1.6 times faster.
 - oxinfer processed the long prompt 14% to 27% faster than llama.cpp.
-- The speeds are lower than this Mac can reach.
-  Loyal decoded at 9 tokens/s here, and at 11 to 15 tokens/s in an earlier benchmark with less load.
 
-## Use the model
+```sh {"name":"compare-glimmer"}
+bb scripts/evals.clj compare glimmer
+```
 
-This cell starts the variant from `:serve` in `config.edn` in the foreground.
-The API is at http://127.0.0.1:8080/v1.
-To stop the server, push `Ctrl-C`.
+This cell starts the variant from `:serve` in `config.edn` on http://127.0.0.1:8080.
+To start another variant, add its id.
 
 ```sh {"name":"serve"}
-bb scripts/glimmer.clj serve
+bb scripts/evals.clj serve
+```
+
+### Loyal 6GB
+
+[Model card](https://huggingface.co/LoyalAI/loyal-6gb).
+Settings: `models/loyal.edn`.
+It needs a patched llama.cpp, which `~/proj/loyal-6gb` builds.
+
+- It passed logic, long-log and tool.
+- It failed code: it used all 6,000 tokens for reasoning and gave no answer.
+
+```sh {"name":"compare-loyal"}
+bb scripts/evals.clj compare loyal
+```
+
+### Minico M2.1 1.7B
+
+[Model card](https://huggingface.co/Mincofficial/Minico-M2.1-1.7B-GGUF).
+Settings: `models/minico.edn`.
+The license does not permit commercial use by companies with an annual revenue of $10 million or more.
+
+- It passed logic and tool in all runs.
+- It failed code in all runs with the limit of 6,000 tokens.
+- `llama-bench` gives 94 tokens/s for Q4_K_M and 72 for Q6_K, on battery with Low Power Mode off.
+  The author states 98 for Q4_K_M on a MacBook Air M5.
+
+```sh {"name":"compare-minico"}
+bb scripts/evals.clj compare minico
 ```

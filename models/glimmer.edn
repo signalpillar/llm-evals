@@ -1,0 +1,24 @@
+{:name "Muse Glimmer 1.5 30B"
+ :downloads [{:repo "meta-models/Muse-Glimmer-1.5-30B-GGUF"
+              :revision "916bf4e6737f6e99751310a7d4c569f21da516aa"
+              :files ["Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
+                      "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"]}]
+ ;; Merged into each request of each variant.
+ :request {:temperature 1.0 :top_p 0.95 :top_k 64 :reasoning_effort "high"}
+ :variants
+ [{:id "glimmer-llamacpp"
+   :engine :llama
+   :model "model/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"}
+  {:id "glimmer-llamacpp-draft"
+   :engine :llama
+   :model "model/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
+   :args ["--model-draft" "model/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
+          "--spec-type" "draft-dflash" "--spec-draft-n-max" "15" "-ngld" "999"]}
+  {:id "glimmer-oxinfer"
+   :engine :oxinfer
+   :model "model/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
+   :model-options "draft=none"}
+  {:id "glimmer-oxinfer-draft"
+   :engine :oxinfer
+   :model "model/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
+   :model-options "draft=model/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"}]}

@@ -1,8 +1,8 @@
 #!/usr/bin/env bb
-;; Run Muse Glimmer 1.5 locally and compare it with Loyal 6GB.
-;; Usage: bb scripts/glimmer.clj <command>
-;; Settings are in config.edn.
-(ns glimmer
+;; Run local models on the same tasks and compare them.
+;; Usage: bb scripts/evals.clj <command> [args]
+;; Shared settings are in config.edn. Each model has a file in models/.
+(ns evals
   (:require [babashka.fs :as fs]
             [babashka.http-client :as http]
             [babashka.process :as p]
@@ -15,6 +15,19 @@
 (def config (edn/read-string (slurp (str (fs/path root "config.edn")))))
 
 (defn path [& parts] (str (apply fs/path root parts)))
+
+(def models
+  "Model definitions by file name, such as glimmer for models/glimmer.edn."
+  (into (sorted-map)
+        (for [f (fs/glob (path "models") "*.edn")]
+          [(fs/strip-ext (fs/file-name f)) (edn/read-string (slurp (str f)))])))
+
+(def variants
+  (vec (for [[model {:keys [request variants]}] models
+             v variants]
+         (-> v
+             (assoc :model-id model)
+             (update :request #(merge request %))))))
 
 (defn sh-out [& args]
   (str/trim (:out (apply p/shell {:dir root :out :string} args))))
@@ -32,11 +45,14 @@
       (fail (str tool " is missing")))))
 
 (defn fetch-models
-  "Download the pinned GGUF files to the Hugging Face cache and link them into model/."
-  []
+  "Download the pinned files to the Hugging Face cache and link them into model/.
+  Without ids, get the files of all models."
+  [ids]
   (do
     (fs/create-dirs (path "model"))
-    (doseq [{:keys [repo revision files]} (:models config)
+    (doseq [[id {:keys [downloads]}] models
+            :when (or (empty? ids) (some #{id} ids))
+            {:keys [repo revision files]} downloads
             file files]
       (let [gguf (last (str/split-lines
                         (sh-out "uvx" "-q" "--from" "huggingface_hub" "hf" "download"
@@ -64,7 +80,7 @@
 
 (defn setup []
   (doseq [[label step] [["check-tools" check-tools] ["clone-llama" clone-llama]
-                        ["build-llama" build-llama] ["fetch-models" fetch-models]]]
+                        ["build-llama" build-llama] ["fetch-models" #(fetch-models nil)]]]
     (println (str "\n== " label))
     (step)))
 
@@ -73,11 +89,12 @@
 (def server (:server config))
 (def base-url (format "http://%s:%d" (:host server) (:port server)))
 
-(defn server-command [{:keys [engine bin model args model-options]}]
-  (let [{:keys [host port ctx-size threads]} server]
+(defn server-command [{:keys [engine bin model args model-options] :as variant}]
+  (let [{:keys [host port threads]} server
+        ctx-size (or (:ctx-size variant) (:ctx-size server))]
     (mapv str
           (case engine
-            :llama (concat [(path bin) "--model" model "--alias" "local"
+            :llama (concat [(path (or bin (get-in config [:llama :server]))) "--model" model "--alias" "local"
                             "--ctx-size" ctx-size "--parallel" 1 "--threads" threads
                             "--gpu-layers" 999 "--flash-attn" "on" "--jinja"
                             "--host" host "--port" port]
@@ -204,12 +221,20 @@
    :free-memory (second (re-find #"free percentage: (\d+%)" (sh-out "memory_pressure" "-Q")))
    :swap-used (second (re-find #"used = (\S+)" (sh-out "sysctl" "vm.swapusage")))})
 
+(defn check-power []
+  (when (:low-power-mode (conditions))
+    (fail "Low Power Mode is on. It makes the speeds invalid. Turn it off and run again.")))
+
 (defn compare-variant [{:keys [id request runs] :or {runs 1} :as variant}]
   (println "\n==" id)
+  (check-power)
   (with-server variant
     (fn []
+      ;; Keep the Mac awake while this process runs.
+      (p/process "caffeinate" "-i" "-w" (str (.pid (java.lang.ProcessHandle/current))))
       (chat (merge request {:messages [{:role "user" :content "Say hi."}] :max_tokens 16}))
-      (let [results
+      (let [start (conditions)
+            results
             (vec (for [{:keys [prompt tools check] :as task} (:tasks config)
                        run (range runs)]
                    (let [content (if (:long-log task) (str (long-log) "\n\n" prompt) prompt)
@@ -225,32 +250,47 @@
         (fs/create-dirs (path "results"))
         (spit (path "results" (str id ".edn"))
               (with-out-str ((requiring-resolve 'clojure.pprint/pprint)
-                             {:variant id :conditions (conditions) :results results})))))))
+                             {:variant id :conditions {:start start :end (conditions)} :results results})))))))
 
-(defn compare-all [ids]
-  (doseq [v (:variants config)
-          :when (or (empty? ids) (some #{(:id v)} ids))]
+(defn compare-all
+  "Run the given models or variants. Without ids, run all."
+  [ids]
+  (doseq [v variants
+          :when (or (empty? ids) (some #{(:id v) (:model-id v)} ids))]
     (compare-variant v)))
 
 ;; ---- Report
 
+(defn row [id]
+  (let [f (path "results" (str id ".edn"))]
+    (when (fs/exists? f)
+      (let [{rs :results c :conditions} (edn/read-string (slurp f))
+            sum #(reduce + (map % rs))
+            runs (/ (count rs) (count (:tasks config)))
+            low-power? (or (:low-power-mode c) (get-in c [:start :low-power-mode]) (get-in c [:end :low-power-mode]))
+            passes (for [{:keys [id]} (:tasks config)
+                         :let [t (filter #(= id (:task %)) rs)]]
+                     (str (count (filter :passed t)) "/" (count t)))
+            long-log (first (filter #(= "long-log" (:task %)) rs))]
+        (format "| %s | %s | %.1f%s | %.0f | %d | %.1f |"
+                id (str/join " | " passes)
+                (/ (sum :tokens) (- (sum :total-s) (sum :ttft-s)))
+                (if low-power? " (low power)" "")
+                (/ (:prompt-tokens long-log) (:ttft-s long-log))
+                (long (/ (sum :tokens) runs)) (/ (sum :total-s) runs 60.0))))))
+
 (defn report
-  "Print a Markdown table from the files in results/."
+  "Write the results table into README.md, between the results markers."
   []
-  (println "| Variant | Passed | Decode (tokens/s) | Prompt, long-log (tokens/s) | Output tokens per run | Time per run (min) |")
-  (println "|---|---:|---:|---:|---:|---:|")
-  (doseq [{:keys [id]} (:variants config)
-          :let [f (path "results" (str id ".edn"))]
-          :when (fs/exists? f)
-          :let [rs (:results (edn/read-string (slurp f)))
-                sum #(reduce + (map % rs))
-                runs (/ (count rs) (count (:tasks config)))
-                long-log (first (filter #(= "long-log" (:task %)) rs))]]
-    (println (format "| %s | %d of %d | %.1f | %.0f | %d | %.1f |"
-                     id (count (filter :passed rs)) (count rs)
-                     (/ (sum :tokens) (- (sum :total-s) (sum :ttft-s)))
-                     (/ (:prompt-tokens long-log) (:ttft-s long-log))
-                     (long (/ (sum :tokens) runs)) (/ (sum :total-s) runs 60.0)))))
+  (let [head (str "| Variant | " (str/join " | " (map :id (:tasks config)))
+                  " | Decode (tokens/s) | Prompt (tokens/s) | Output tokens per run | Minutes per run |")
+        line (str "|---|" (str/join (repeat (+ 4 (count (:tasks config))) "---:|")))
+        table (str/join "\n" (concat [head line] (keep (comp row :id) variants)))
+        [a b] ["<!-- results:start -->" "<!-- results:end -->"]
+        readme (slurp (path "README.md"))
+        [i j] [(str/index-of readme a) (str/index-of readme b)]]
+    (spit (path "README.md") (str (subs readme 0 (+ i (count a))) "\n" table "\n" (subs readme j)))
+    (println table)))
 
 ;; ---- Use the model
 
@@ -259,7 +299,7 @@
   [[id]]
   (let [{:keys [port variant]} (:serve config)
         id (or id variant)
-        v (first (filter #(= id (:id %)) (:variants config)))]
+        v (first (filter #(= id (:id %)) variants))]
     (when-not v (fail (str "unknown variant " id)))
     (println (format "%s: http://127.0.0.1:%d  API: http://127.0.0.1:%d/v1" id port port))
     (let [cmd (server-command v)
@@ -269,13 +309,14 @@
 ;; ---- Entry point
 
 (def commands
-  {"check-tools" check-tools "fetch-models" fetch-models "clone-llama" clone-llama
+  {"check-tools" check-tools "clone-llama" clone-llama
    "build-llama" build-llama "setup" setup "report" report})
 
 (let [[cmd & args] *command-line-args*]
   (cond
     (= cmd "compare") (compare-all args)
     (= cmd "serve") (serve args)
+    (= cmd "fetch-models") (fetch-models args)
     (commands cmd) ((commands cmd))
-    :else (do (println "commands:" (str/join " " (sort (conj (keys commands) "compare" "serve"))))
+    :else (do (println "commands:" (str/join " " (sort (conj (keys commands) "compare" "fetch-models" "serve"))))
               (System/exit (if cmd 1 0)))))

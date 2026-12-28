@@ -1,16 +1,7 @@
-;; Settings for scripts/glimmer.clj.
-{:models
- [{:repo "meta-models/Muse-Glimmer-1.5-30B-GGUF"
-   :revision "916bf4e6737f6e99751310a7d4c569f21da516aa"
-   :files ["Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
-           "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"]}
-  {:repo "Mincofficial/Minico-M2.1-1.7B-GGUF"
-   :revision "6be0a2d192e956ad2137a7c339e837c1c6c14c57"
-   :files ["Minico-M2.1-1.7B-Q6_K.gguf"
-           "Minico-M2.1-1.7B-Q4_K_M.gguf"]}]
-
- :llama {:repo "https://github.com/ggml-org/llama.cpp"
+;; Settings that all models share. Each model has its own file in models/.
+{:llama {:repo "https://github.com/ggml-org/llama.cpp"
          :tag "b13729"
+         :server "llama.cpp/build/bin/llama-server"
          :cmake-flags ["-DCMAKE_BUILD_TYPE=Release" "-DGGML_METAL=ON"]}
 
  ;; One server at a time. Each variant gets the same requests.
@@ -18,59 +9,6 @@
 
  ;; The serve command runs this variant.
  :serve {:port 8080 :variant "glimmer-llamacpp-draft"}
-
- ;; :engine selects how the server starts. :request is merged into each request.
- :variants
- [{:id "glimmer-llamacpp"
-   :engine :llama
-   :bin "llama.cpp/build/bin/llama-server"
-   :model "model/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
-   :request {:temperature 1.0 :top_p 0.95 :top_k 64 :reasoning_effort "high"}}
-  {:id "glimmer-llamacpp-draft"
-   :engine :llama
-   :bin "llama.cpp/build/bin/llama-server"
-   :model "model/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
-   :args ["--model-draft" "model/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
-          "--spec-type" "draft-dflash" "--spec-draft-n-max" "15" "-ngld" "999"]
-   :request {:temperature 1.0 :top_p 0.95 :top_k 64 :reasoning_effort "high"}}
-  {:id "glimmer-oxinfer"
-   :engine :oxinfer
-   :model "model/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
-   :model-options "draft=none"
-   :request {:temperature 1.0 :top_p 0.95 :top_k 64 :reasoning_effort "high"}}
-  {:id "glimmer-oxinfer-draft"
-   :engine :oxinfer
-   :model "model/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
-   :model-options "draft=model/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
-   :request {:temperature 1.0 :top_p 0.95 :top_k 64 :reasoning_effort "high"}}
-  ;; Minico M2.1. :low and :medium are the settings from its model card.
-  {:id "minico-llamacpp-medium"
-   :engine :llama
-   :bin "llama.cpp/build/bin/llama-server"
-   :model "model/Minico-M2.1-1.7B-Q6_K.gguf"
-   :args ["--no-reasoning-preserve"]
-   :runs 3
-   :request {:temperature 0.6 :top_p 0.95 :min_p 0.05
-             :chat_template_kwargs {:reasoning_effort "medium"}}}
-  {:id "minico-llamacpp-low"
-   :engine :llama
-   :bin "llama.cpp/build/bin/llama-server"
-   :model "model/Minico-M2.1-1.7B-Q6_K.gguf"
-   :args ["--no-reasoning-preserve"]
-   :runs 3
-   :request {:temperature 0.6 :top_p 0.95 :min_p 0.05
-             :chat_template_kwargs {:reasoning_effort "low"}}}
-  {:id "minico-oxinfer-medium"
-   :engine :oxinfer
-   :model "model/Minico-M2.1-1.7B-Q6_K.gguf"
-   :runs 3
-   :request {:temperature 0.6 :top_p 0.95 :min_p 0.05 :reasoning_effort "medium"}}
-  ;; Loyal needs its own patched llama.cpp. oxinfer does not support its file format.
-  {:id "loyal-llamacpp"
-   :engine :llama
-   :bin "../loyal-6gb/llama.cpp/build/bin/llama-server"
-   :model "../loyal-6gb/model/loyal-6gb.gguf"
-   :request {:temperature 1.0 :top_p 0.95 :top_k 20 :presence_penalty 1.5}}]
 
  ;; Applies to every task.
  :request {:max_tokens 6000 :seed 42}

@@ -1,0 +1,9 @@
+;; Loyal needs its own patched llama.cpp from ~/proj/loyal-6gb.
+{:name "Loyal 6GB"
+ :downloads []
+ :request {:temperature 1.0 :top_p 0.95 :top_k 20 :presence_penalty 1.5}
+ :variants
+ [{:id "loyal-llamacpp"
+   :engine :llama
+   :bin "../loyal-6gb/llama.cpp/build/bin/llama-server"
+   :model "../loyal-6gb/model/loyal-6gb.gguf"}]}
