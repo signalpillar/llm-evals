@@ -5,7 +5,67 @@ shell: bash
 # Local LLM evaluations
 
 This project runs local models on one Mac with the same tasks and the same measurements.
-The question for each model is whether it is useful on a base M5 with 34 GB RAM.
+The question for each model is whether it is useful on a laptop: a base M5 with 34 GB RAM.
+
+## Quick start
+
+You need a Mac with Apple Silicon, about 10 GB of free disk space, and [Homebrew](https://brew.sh).
+These commands install the tools and Neutrino-2, the fastest model here, and start it:
+
+```sh
+brew install mise
+git clone https://github.com/signalpillar/llm-evals.git
+cd llm-evals
+mise trust && mise install
+mise exec -- runme run setup
+mise exec -- runme run serve
+```
+
+[mise](https://mise.jdx.dev) reads `mise.toml` and installs all other tools at the pinned versions, only for this folder.
+If your shell activates mise, you do not need `mise exec --`.
+The rest of this document leaves it out.
+
+Then connect a chat app to http://127.0.0.1:8090/v1, with the model name `neutrino-2`.
+Or ask from a second terminal:
+
+```sh {"name":"ask"}
+curl -s http://127.0.0.1:8090/v1/chat/completions -H 'Content-Type: application/json' -d '{"model":"neutrino-2","messages":[{"role":"user","content":"Explain speculative decoding in two sentences."}]}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["choices"][0]["message"]["content"])'
+```
+
+Neutrino-2 has a license with limits for companies.
+Read [its section](#neutrino-2-264b) first, or use Glimmer.
+
+## Setup
+
+All results are from one MacBook Air with a base M5 and 34 GB RAM.
+Neutrino-2 used about 5 GiB of memory, and Ora 2.5-bit Glimmer needs more than 10 GiB.
+
+Each cell installs only what one model needs.
+Each step is safe to run again.
+
+Neutrino-2, a download of 4.6 GiB:
+
+```sh {"name":"setup"}
+bb scripts/evals.clj setup neutrino2
+```
+
+Glimmer with the Ora files, a download of 20 GiB.
+It also builds llama.cpp with the Xcode command line tools, which Homebrew installs:
+
+```sh {"name":"setup-glimmer"}
+bb scripts/evals.clj setup glimmer-ora
+```
+
+Gemma on the Neural Engine, a download of 3.7 GiB.
+It needs macOS 27 or later:
+
+```sh {"name":"setup-gemma"}
+bb scripts/evals.clj setup gemma4-e4b-ane
+```
+
+Other models: `bb scripts/evals.clj setup glimmer`, `minico` or `loyal`.
+Without a name, `setup` installs all models and needs about 60 GB of disk space.
+`mise.toml` does not contain oxinfer, so install it yourself for the oxinfer variants.
 
 ## Results
 
@@ -146,26 +206,6 @@ The numbers are from their makers.
 They have the Apache 2.0 license and a small draft model.
 They show if Neutrino-2 is fast because of its closed runtime or because of its model.
 
-## Prerequisites
-
-- macOS on Apple Silicon, 32 GB RAM or more, and 40 GB of free disk space.
-- `git`, `cmake`, `python3` and the Xcode command line tools.
-- `uv`, to run the `hf` CLI through `uvx`.
-- [Babashka](https://babashka.org) (`bb`) and [runme](https://runme.dev).
-- For the oxinfer variants: `oxinfer`.
-- For Loyal: `~/proj/loyal-6gb`, with its `setup` cell complete.
-
-## Setup
-
-This cell checks the tools, builds llama.cpp at the pinned release and downloads all models.
-Each step is safe to run again.
-
-```sh {"name":"setup"}
-bb scripts/evals.clj setup
-```
-
-To get the files of one model only, run `bb scripts/evals.clj fetch-models minico`.
-
 ## Tasks
 
 | Task | Check |
@@ -179,7 +219,7 @@ An answer can have 6,000 tokens, reasoning included.
 The client measures speed in the same way for each engine.
 
 This cell runs all variants of all models, one server at a time.
-It takes some hours.
+It takes some hours and needs all models.
 
 ```sh {"name":"compare"}
 bb scripts/evals.clj compare
@@ -257,7 +297,7 @@ bb scripts/evals.clj compare glimmer
 
 [Model card](https://huggingface.co/oracomputing/Muse-Glimmer-1.5-30B-Ora-GGUF).
 Settings: `models/glimmer-ora.edn`.
-It uses the draft model from `models/glimmer.edn`.
+It uses the draft model of Meta.
 
 - The files are 4.6 GiB (3.1 bits) and 6.3 GiB (2.5 bits) smaller than the Q4_K file.
 - With the draft model, the 2.5-bit file passed all 12 runs, the same as the Q4_K file.
@@ -333,7 +373,44 @@ bb scripts/evals.clj compare neutrino2
 
 [Model card](https://huggingface.co/LoyalAI/loyal-6gb).
 Settings: `models/loyal.edn`.
-It needs a patched llama.cpp, which `~/proj/loyal-6gb` builds.
+It is a 27B model with ternary weights (6.2 GB), based on Qwen 3.8 27B.
+All its files are in the folder `loyal/`.
+
+It needs its own patched llama.cpp:
+
+- The file stores its weights in a rotated (Hadamard) form, with the metadata key `prism.hadamard.sign_mode = explicit-post`.
+  Stock llama.cpp, Ollama, LM Studio, Unsloth and oxinfer 0.0.53 cannot load it.
+- LoyalAI ships a llama.cpp patch in its model repo, with fast `TQ1_0` kernels for CUDA only.
+- `loyal/patches/metal-tq1_0.patch` adds these kernels for the Apple GPU.
+
+This cell gets the model and the patch, and builds the patched llama.cpp in `loyal/llama.cpp`.
+
+```sh {"name":"setup-loyal"}
+bb scripts/evals.clj setup loyal
+```
+
+This cell compares the new Metal kernels with the CPU.
+
+```sh {"name":"loyal-test-metal"}
+bb loyal/scripts/loyal.clj test-metal
+```
+
+Measured with `llama-bench`, on AC power, with other apps open:
+
+| Variant | Prompt length | Prompt (tokens/s) | Decode (tokens/s) |
+|---|---:|---:|---:|
+| LoyalAI patch only (`TQ1_0` math on the CPU) | 64 | 11 - 12 | 2.8 - 4.0 |
+| With the Metal patch | 64 | 94 | 14 - 15 |
+| With the Metal patch | 512 | 130 | 11.5 |
+| Repacked as `TQ2_0` with `loyal/scripts/repack_tq2.py` | 512 | 105 | 9.4 |
+
+The Metal patch is correct in these checks:
+
+- `loyal-test-metal` passes for all `TQ1_0` cases.
+- The original file and a lossless `TQ2_0` repack gave the same 120 tokens at temperature 0.
+- The full `MUL_MAT_ID` test of llama.cpp has 3 failures in `f32` cases, with and without the patch.
+
+Results in the short tasks:
 
 - It passed logic, long-log and tool.
 - It failed code: it used all 6,000 tokens for reasoning and gave no answer.
@@ -358,3 +435,9 @@ The license does not permit commercial use by companies with an annual revenue o
 ```sh {"name":"compare-minico"}
 bb scripts/evals.clj compare minico
 ```
+
+## License
+
+The code of this project has the [MIT license](LICENSE).
+The models are not in this repo, and each one has its own license.
+The patch in `loyal/patches` changes [llama.cpp](https://github.com/ggml-org/llama.cpp), which also has the MIT license.

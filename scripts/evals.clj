@@ -38,8 +38,8 @@
 
 ;; ---- Setup steps
 
-(defn check-tools []
-  (doseq [tool ["git" "cmake" "uvx" "python3"]]
+(defn check-tools [tools]
+  (doseq [tool tools]
     (if-let [found (fs/which tool)]
       (println (format "%-8s %s" tool found))
       (fail (str tool " is missing")))))
@@ -130,12 +130,34 @@
              "--target" "llama-server")
     (p/shell {:dir dir} "build/bin/llama-server" "--version")))
 
-(defn setup []
-  (doseq [[label step] [["check-tools" check-tools] ["clone-llama" clone-llama]
-                        ["build-llama" build-llama] ["install-litert" install-litert]
-                    ["install-neutrino" install-neutrino] ["fetch-models" #(fetch-models nil)]]]
-    (println (str "\n== " label))
-    (step)))
+(defn setup-steps
+  "The setup steps that a model needs, in sequence."
+  [id {:keys [setup variants]}]
+  (let [engines (set (map :engine variants))
+        own-server? (every? :bin variants)]
+    (concat (when (and (:llama engines) (not own-server?))
+              [["build llama.cpp" #(do (check-tools ["git" "cmake"]) (clone-llama) (build-llama))]])
+            (when (:litert engines) [["install LiteRT-LM" install-litert]])
+            (when setup [[(str "run " (str/join " " setup)) #(apply p/shell {:dir root} setup)]])
+            [[(str "download " id) #(fetch-models [id])]]
+            ;; Its sandbox permits the real weight files, so install it after the download.
+            (when (:neutrino engines) [["install Neutrino-2" install-neutrino]])
+            (when (:oxinfer engines)
+              [["check oxinfer" #(println (or (some-> (fs/which "oxinfer") str)
+                                              "oxinfer is missing: the oxinfer variants do not run"))]]))))
+
+(defn setup
+  "Install all that the given models need. Without ids, set up all models."
+  [ids]
+  (doseq [id ids :when (not (models id))]
+    (fail (str "unknown model " id ". Models: " (str/join " " (keys models)))))
+  (check-tools ["uv" "uvx" "python3"])
+  (loop [steps (mapcat (fn [id] (setup-steps id (models id))) (or (seq ids) (keys models))), done #{}]
+    (when-let [[[label step] & more] (seq steps)]
+      (when-not (done label)
+        (println (str "\n== " label))
+        (step))
+      (recur more (conj done label)))))
 
 ;; ---- Servers
 
@@ -407,16 +429,17 @@
 ;; ---- Entry point
 
 (def commands
-  {"check-tools" check-tools "clone-llama" clone-llama
+  {"clone-llama" clone-llama
    "build-llama" build-llama "install-litert" install-litert
-   "install-neutrino" install-neutrino "check-sandbox" check-sandbox "setup" setup "report" report "check-coding" coding/check-reference})
+   "install-neutrino" install-neutrino "check-sandbox" check-sandbox "report" report "check-coding" coding/check-reference})
 
 (let [[cmd & args] *command-line-args*]
   (cond
     (= cmd "compare") (compare-all args)
+    (= cmd "setup") (setup args)
     (= cmd "serve") (serve args)
     (= cmd "code") (code args)
     (= cmd "fetch-models") (fetch-models args)
     (commands cmd) ((commands cmd))
-    :else (do (println "commands:" (str/join " " (sort (conj (keys commands) "code" "compare" "fetch-models" "serve"))))
+    :else (do (println "commands:" (str/join " " (sort (conj (keys commands) "code" "compare" "fetch-models" "serve" "setup"))))
               (System/exit (if cmd 1 0)))))

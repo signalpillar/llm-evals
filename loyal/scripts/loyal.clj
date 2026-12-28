@@ -1,7 +1,7 @@
 #!/usr/bin/env bb
 ;; Build a patched llama.cpp and run the LoyalAI/loyal-6gb model.
-;; Usage: bb scripts/loyal.clj <command> [key value ...]
-;; Run it from the project folder. Settings are in config.edn.
+;; Usage: bb loyal/scripts/loyal.clj <command> [key value ...]
+;; Settings are in loyal/config.edn.
 (ns loyal
   (:require [babashka.fs :as fs]
             [babashka.http-client :as http]
@@ -48,7 +48,7 @@
 
 (defn fetch-runtime []
   (hf "download" "--quiet" (get-in config [:model :repo])
-      "--include" "runtime/*" "--local-dir" root)
+      "--revision" (get-in config [:model :revision]) "--include" "runtime/*" "--local-dir" root)
   (doseq [f (fs/list-dir (path (get-in config [:runtime :dir])))]
     (println (format "%8d  %s" (fs/size f) (fs/file-name f))))
   (println "base commit:" (str/trim (slurp (path (get-in config [:runtime :commit-file]))))))
@@ -56,8 +56,8 @@
 (defn link-model
   "Find the GGUF in the Hugging Face cache (download it if missing) and link it."
   []
-  (let [{:keys [repo file link]} (:model config)
-        gguf (last (str/split-lines (hf "download" "--quiet" repo file)))
+  (let [{:keys [repo revision file link]} (:model config)
+        gguf (last (str/split-lines (hf "download" "--quiet" "--revision" revision repo file)))
         target (path link)]
     (fs/create-dirs (fs/parent target))
     (fs/delete-if-exists target)

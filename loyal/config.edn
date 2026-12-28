@@ -1,5 +1,6 @@
 ;; Settings for scripts/loyal.clj.
 {:model {:repo "LoyalAI/loyal-6gb"
+         :revision "5a1e0aadca6e25468146e0ef18e1f191102de693"
          :file "loyal-6gb.gguf"
          :link "model/loyal-6gb.gguf"}
 
@@ -19,9 +20,9 @@
 
  ;; :threads :perf-cores means the number of performance cores.
  ;; Efficiency cores make CPU work slower.
- :serve {:host "127.0.0.1" :port 8080 :ctx-size 32768 :gpu-layers 99 :threads :perf-cores}
+ :serve {:host "127.0.0.1" :port 8090 :ctx-size 32768 :gpu-layers 99 :threads :perf-cores}
 
- :smoke {:host "127.0.0.1" :port 8081 :ctx-size 8192 :gpu-layers 99 :threads :perf-cores
+ :smoke {:host "127.0.0.1" :port 8085 :ctx-size 8192 :gpu-layers 99 :threads :perf-cores
          :max-tokens 2048
          :prompt "What is 17 * 23? Answer in one sentence."
          :ready-timeout-s 180}
