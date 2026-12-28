@@ -14,6 +14,15 @@
 
 (defn out [dir & cmd] (:out (apply p/shell {:dir dir :out :string} cmd)))
 
+(defn versions
+  "What a result depends on: the project commit, the tasks with their hidden tests, and the agent."
+  []
+  (let [files (cons (path "coding/tasks.edn") (sort (map str (fs/glob (path "coding/hidden") "*.py"))))
+        digest (.digest (java.security.MessageDigest/getInstance "SHA-256") (.getBytes (str/join (map slurp files)) "UTF-8"))]
+    {:repo (:repo config) :commit (:commit config)
+     :tasks-sha256 (subs (format "%064x" (BigInteger. 1 digest)) 0 16)
+     :pi (str/trim (out root "pi" "--version"))}))
+
 (defn prepare
   "A new clone of the project at the pinned commit, with its own Python environment."
   [work]

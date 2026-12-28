@@ -347,7 +347,7 @@
                              (coding/run-task (:port server) v t)))]
           (spit (path "results/coding" (str id (when task-id (str "-" task-id "-only")) ".edn"))
                 (with-out-str ((requiring-resolve 'clojure.pprint/pprint)
-                               {:variant id :conditions {:start start :end (conditions)} :results results}))))))))
+                               {:variant id :project (coding/versions) :conditions {:start start :end (conditions)} :results results}))))))))
 
 ;; ---- Report
 
@@ -396,7 +396,8 @@
   (let [{:keys [port variant]} (:serve config)
         port (if given-port (parse-long given-port) port)
         id (or id variant)
-        v (first (filter #(= id (:id %)) variants))]
+        v (first (filter #(= id (:id %)) variants))
+        v (when v (assoc v :ctx-size (get-in config [:serve :ctx-size])))]
     (when-not v (fail (str "unknown variant " id)))
     (println (format "%s: http://127.0.0.1:%d  API: http://127.0.0.1:%d/v1" id port port))
     (let [cmd (server-command v)

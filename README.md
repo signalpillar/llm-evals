@@ -90,6 +90,7 @@ It loads the model at the first request.
 bb scripts/evals.clj serve gemma4-e4b-ane
 ```
 
+The context is 32,768 tokens (`:serve` in `config.edn`), except for Gemma, where the file fixes 8,192.
 To use another port, add it: `bb scripts/evals.clj serve neutrino2-draft 8091`.
 To start another variant, use its name from the results table.
 
@@ -176,6 +177,8 @@ bb scripts/evals.clj code ora-2.5bpw-draft
 ```
 
 The `report` cell also writes this table.
+Each result file records the commit of the project, a hash of the tasks and hidden tests, and the version of `pi`.
+Compare only results where these are the same.
 The changes that each model made are in `results/coding/*.patch`.
 
 <!-- coding:start -->
