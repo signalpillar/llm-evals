@@ -7,6 +7,8 @@ shell: bash
 This project runs local models on one Mac with the same tasks and the same measurements.
 The question for each model is whether it is useful on a laptop: a base M5 with 34 GB RAM.
 
+The scripts are in Babashka, and we like it a lot: see [WHY.md](WHY.md).
+
 ## Quick start
 
 You need a Mac with Apple Silicon, about 10 GB of free disk space, and [Homebrew](https://brew.sh).
