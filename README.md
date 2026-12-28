@@ -111,7 +111,7 @@ It changes the speed, not the quality, and it needs some more memory.
   Glimmer has 27.9 billion weights, and Neutrino-2 has 26.4 billion.
   Neutrino-2 is more than 5 times faster here.
   Its base model, Inkling-2-Mini, uses only about 3.4 billion weights for each token.
-- A draft model made decoding 1.5 to 2 times faster in these tests.
+- A draft model made decoding about 1.5 to 1.8 times faster in these tests.
 - Tokens per second is not the time to an answer.
   A model that thinks less can finish earlier at the same speed.
 - Agents and long documents need fast prompt processing.
