@@ -83,8 +83,10 @@
 (defn unittest [work port dir & args]
   (let [r @(apply p/process {:dir dir :out :string :err :out}
                   (concat (sandbox work port {"PYTHONPATH" "src:tests" "PYTHONDONTWRITEBYTECODE" "1"})
-                          [(str work "/repo/.venv/bin/python") "-m" "unittest"] args))]
-    {:passed (zero? (:exit r)) :summary (last (str/split-lines (str/trim (:out r)))) :output (:out r)}))
+                          [(str work "/repo/.venv/bin/python") "-m" "unittest"] args))
+        ;; Results are public, so they do not show where the project is on this Mac.
+        output (-> (:out r) (str/replace (str root "/") "") (str/replace (System/getProperty "user.home") "~"))]
+    {:passed (zero? (:exit r)) :summary (last (str/split-lines (str/trim output))) :output output}))
 
 (defn check
   "Run the hidden tests and the original tests against the agent's code. Its changes to tests/ do not count here."
@@ -157,6 +159,8 @@
           :let [{:keys [variant results]} (edn/read-string (slurp f))]
           {:keys [task hidden original minutes turns tool-errors output-tokens timeout]} results]
       (format "| %s | %s | %s | %s | %.1f | %d | %d | %d |" variant task
-              (cond (and (:passed hidden) (:passed original)) "pass" timeout "FAIL (timeout)" :else "FAIL")
-              (let [n (count (re-seq #"(?m) \.\.\. " (:output hidden))) ok (count (re-seq #"(?m) \.\.\. ok$" (:output hidden)))] (str ok "/" n))
+              (cond (and (:passed hidden) (:passed original)) (if timeout "pass (time limit)" "pass") timeout "FAIL (timeout)" :else "FAIL")
+              (let [n (parse-long (second (re-find #"Ran (\d+) test" (:output hidden))))
+                    bad (reduce + (map (comp parse-long second) (re-seq #"(?:failures|errors)=(\d+)" (:summary hidden))))]
+                (str (max 0 (- n bad)) "/" n))
               minutes turns tool-errors output-tokens)))))
