@@ -1,0 +1,186 @@
+---
+shell: bash
+---
+
+# Notes for each model
+
+The results of all models are in the [README](../README.md#results).
+You can run the cells of this page from the project folder, for example `runme run compare-minico`.
+
+| Model | Size | Engine | License |
+|---|---:|---|---|
+| [Muse Glimmer 1.5 30B](#muse-glimmer-15-30b) | 14.6 GiB | llama.cpp, oxinfer | Apache 2.0 |
+| [Glimmer, Ora quantization](#muse-glimmer-15-30b-ora-quantization) | 8.3 or 10.0 GiB | llama.cpp | Apache 2.0 |
+| [Gemma 4 E4B](#gemma-4-e4b-on-the-apple-neural-engine) | 3.7 GiB | LiteRT-LM | Apache 2.0 |
+| [Neutrino-2 26.4B](#neutrino-2-264b) | 4.5 GiB | its own, in a sandbox | limits for companies |
+| [Loyal 6GB](#loyal-6gb) | 5.7 GiB | patched llama.cpp | Apache 2.0 |
+| [Minico M2.1 1.7B](#minico-m21-17b) | 1.0 or 1.3 GiB | llama.cpp | limits for companies |
+
+## Muse Glimmer 1.5 30B
+
+[Model card](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF).
+Settings: `models/glimmer.edn`.
+
+- It passed all four tasks on llama.cpp and on oxinfer.
+- Without the draft model, both engines decode at the same speed.
+- The DFlash-2 draft model makes decoding 1.5 to 1.6 times faster.
+- oxinfer processed the long prompt 14% to 27% faster than llama.cpp.
+
+```sh {"name":"compare-glimmer"}
+bb scripts/evals.clj compare glimmer
+```
+
+## Muse Glimmer 1.5 30B, Ora quantization
+
+[Model card](https://huggingface.co/oracomputing/Muse-Glimmer-1.5-30B-Ora-GGUF).
+Settings: `models/glimmer-ora.edn`.
+It uses the draft model of Meta.
+
+- The files are 4.6 GiB (3.1 bits) and 6.3 GiB (2.5 bits) smaller than the Q4_K file.
+- With the draft model, the 2.5-bit file passed all 12 runs, the same as the Q4_K file.
+- The 3.1-bit file passed 11 of 12 runs.
+  With seed 42 it listed log entries in a loop until the token limit.
+- `llama-bench` on AC power with pauses gives 10.3 tokens/s for 2.5 bits, 9.1 for 3.1 bits and 8.0 for Q4_K.
+  Without pauses, the order was the opposite, because the Mac gets slower during long runs.
+- With the draft model, the three files have almost the same speed.
+
+```sh {"name":"compare-glimmer-ora"}
+bb scripts/evals.clj compare glimmer-ora
+```
+
+## Gemma 4 E4B on the Apple Neural Engine
+
+[Model card](https://huggingface.co/KamilPyc/gemma-4-E4B-it-coreai).
+Settings: `models/gemma4-e4b-ane.edn` and `engines/litert.json`.
+It needs macOS 27 or later.
+Google's LiteRT-LM runs the text part on the Neural Engine, so the GPU stays free.
+The context is 8,192 tokens for the prompt and the answer together.
+
+- It passed logic, long-log and tool, with and without thinking.
+- It failed code in both modes.
+  With thinking, the code accepts a repeated unit such as `1h1h`.
+- Without thinking, all four tasks take less than one minute.
+- It ignores the seed, so more runs give the same text.
+- The server does not send the thinking text.
+
+This cell installs the engine at the versions that the author tested.
+
+```sh {"name":"install-litert"}
+bb scripts/evals.clj install-litert
+```
+
+```sh {"name":"compare-gemma4-e4b-ane"}
+bb scripts/evals.clj compare gemma4-e4b-ane
+```
+
+## Neutrino-2 26.4B
+
+[Model card](https://huggingface.co/FermionResearch/Neutrino-2).
+Settings: `models/neutrino2.edn`.
+The license is free for personal use and research.
+Larger companies need a paid license.
+
+It is a compressed Inkling-2-Mini, a mixture-of-experts model.
+Each layer has 128 experts, and 8 of them work on each token.
+The middle 12 of its 24 layers run three times with the same weights.
+
+The model runs only in its own runtime, and a part of that runtime is a closed binary.
+Thus it runs in the macOS sandbox `engines/neutrino.sb`:
+
+```mermaid
+flowchart LR
+    subgraph SB["macOS sandbox"]
+        N["Neutrino-2 runtime"]
+    end
+    App["Your chat app"] <-->|local port only| N
+    W[("Two weight files")] -->|read| N
+    N <-->|read and write| H[("engines/neutrino-home")]
+    N -. blocked .-x I["Internet"]
+    N -. blocked .-x F["Your files and keys"]
+```
+
+- It can read its runtime and its two weight files, but no other user files.
+- It can write only in `engines/neutrino-home` and the system temp folders.
+- It has no network, except its server on this Mac.
+
+It passed all 12 runs with the draft model, and all four tasks without it.
+The draft model makes decoding 1.7 times faster.
+The model card states 102 tokens/s on a MacBook Air M5 for JSON text, and 44 without the draft model.
+This project measured 58 and 35 on its own tasks.
+
+This cell installs the pinned runtime from wheels and then checks the sandbox.
+
+```sh {"name":"install-neutrino"}
+bb scripts/evals.clj install-neutrino
+```
+
+```sh {"name":"compare-neutrino2"}
+bb scripts/evals.clj compare neutrino2
+```
+
+## Loyal 6GB
+
+[Model card](https://huggingface.co/LoyalAI/loyal-6gb).
+Settings: `models/loyal.edn`.
+It is a 27B model with ternary weights (6.2 GB), based on Qwen 3.8 27B.
+All its files are in the folder `loyal/`.
+
+It needs its own patched llama.cpp:
+
+- The file stores its weights in a rotated (Hadamard) form, with the metadata key `prism.hadamard.sign_mode = explicit-post`.
+  Stock llama.cpp, Ollama, LM Studio, Unsloth and oxinfer 0.0.53 cannot load it.
+- LoyalAI ships a llama.cpp patch in its model repo, with fast `TQ1_0` kernels for CUDA only.
+- `loyal/patches/metal-tq1_0.patch` adds these kernels for the Apple GPU.
+
+This cell gets the model and the patch, and builds the patched llama.cpp in `loyal/llama.cpp`.
+
+```sh {"name":"setup-loyal"}
+bb scripts/evals.clj setup loyal
+```
+
+This cell compares the new Metal kernels with the CPU.
+
+```sh {"name":"loyal-test-metal"}
+bb loyal/scripts/loyal.clj test-metal
+```
+
+Measured with `llama-bench`, on AC power, with other apps open:
+
+| Variant | Prompt length | Prompt (tokens/s) | Decode (tokens/s) |
+|---|---:|---:|---:|
+| LoyalAI patch only (`TQ1_0` math on the CPU) | 64 | 11 - 12 | 2.8 - 4.0 |
+| With the Metal patch | 64 | 94 | 14 - 15 |
+| With the Metal patch | 512 | 130 | 11.5 |
+| Repacked as `TQ2_0` with `loyal/scripts/repack_tq2.py` | 512 | 105 | 9.4 |
+
+The Metal patch is correct in these checks:
+
+- `loyal-test-metal` passes for all `TQ1_0` cases.
+- The original file and a lossless `TQ2_0` repack gave the same 120 tokens at temperature 0.
+- The full `MUL_MAT_ID` test of llama.cpp has 3 failures in `f32` cases, with and without the patch.
+
+Results in the short tasks:
+
+- It passed logic, long-log and tool.
+- It failed code: it used all 6,000 tokens for reasoning and gave no answer.
+
+```sh {"name":"compare-loyal"}
+bb scripts/evals.clj compare loyal
+```
+
+## Minico M2.1 1.7B
+
+[Model card](https://huggingface.co/Mincofficial/Minico-M2.1-1.7B-GGUF).
+Settings: `models/minico.edn`.
+The license does not permit commercial use by companies with an annual revenue of $10 million or more.
+
+- It passed logic and tool in all runs.
+- It failed code in all runs, also with a limit of 16,000 tokens.
+  With enough room it writes working code, but the code accepts invalid input such as `1h 30m` and `-5s`.
+- It passed long-log in 1 of 3 runs with 6,000 tokens, and in 2 of 3 runs with 16,000.
+- `llama-bench` gives 94 tokens/s for Q4_K_M and 72 for Q6_K, on battery with Low Power Mode off.
+  The author states 98 for Q4_K_M on a MacBook Air M5.
+
+```sh {"name":"compare-minico"}
+bb scripts/evals.clj compare minico
+```
