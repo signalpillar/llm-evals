@@ -29,7 +29,7 @@
   (when (fs/exists? work) (fs/delete-tree work {:force true}))
   (fs/create-dirs (fs/path work "home"))
   (let [repo (str (fs/path work "repo"))]
-    (p/shell "git" "clone" "-q" "--no-hardlinks" (path (:repo config)) repo)
+    (p/shell "git" "clone" "-q" (:repo config) repo)
     (p/shell {:dir repo} "git" "checkout" "-q" "-B" "work" (:commit config))
     (p/shell {:dir repo} "git" "remote" "remove" "origin")
     (p/shell {:dir repo} "uv" "venv" "-q" "--python" "3.13" ".venv")

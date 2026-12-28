@@ -1,6 +1,6 @@
 ;; Coding tasks for an agent in a copy of a real project.
 ;; The agent sees only :prompt. The tests in coding/hidden check the result.
-{:repo "../ouou-lint"
+{:repo "https://github.com/signalpillar/ouou-lint.git"
  :commit "02ffd407c1fa7e8548a75db018d8a3fb3b954fa2"
  :ctx-size 32768
  :timeout-min 40

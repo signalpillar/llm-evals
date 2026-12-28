@@ -189,8 +189,8 @@ To run one model or one variant, add its name: `bb scripts/evals.clj compare min
 
 ## Coding test
 
-An agent works on real tasks in a copy of `~/proj/ouou-lint`, at a pinned commit.
-The agent is `pi`, with the tools read, bash, edit and write, and with its own empty settings.
+An agent works on real tasks in a copy of [ouou-lint](https://github.com/signalpillar/ouou-lint), at a pinned commit.
+The agent is [pi](https://pi.dev), with the tools read, bash, edit and write, and with its own empty settings.
 Each run has a context of 32,768 tokens and a limit of 40 minutes.
 
 | Task | Type | Work |
