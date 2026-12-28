@@ -145,7 +145,7 @@ The license does not permit commercial use by companies with an annual revenue o
 
 - It passed logic and tool in all runs.
 - It failed code in all runs, also with a limit of 16,000 tokens.
-  With enough room it writes working code, but the code accepts invalid input such as `5x`.
+  With enough room it writes working code, but the code accepts invalid input such as `1h 30m` and `-5s`.
 - It passed long-log in 1 of 3 runs with 6,000 tokens, and in 2 of 3 runs with 16,000.
 - `llama-bench` gives 94 tokens/s for Q4_K_M and 72 for Q6_K, on battery with Low Power Mode off.
   The author states 98 for Q4_K_M on a MacBook Air M5.
