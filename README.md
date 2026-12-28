@@ -18,6 +18,8 @@ bb scripts/evals.clj report
 <!-- results:start -->
 | Variant | logic | code | long-log | tool | Decode (tokens/s) | Prompt (tokens/s) | Output tokens per run | Minutes per run |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
+| gemma4-e4b-ane-think | 1/1 | 0/1 | 1/1 | 1/1 | 22.3 (total time) | - | 6307 | 4.7 |
+| gemma4-e4b-ane | 1/1 | 0/1 | 1/1 | 1/1 | 45.9 | 1373 | 2143 | 0.9 |
 | glimmer-llamacpp | 1/1 | 1/1 | 1/1 | 1/1 | 4.9 | 73 | 4860 | 17.9 |
 | glimmer-llamacpp-draft | 3/3 | 3/3 | 3/3 | 3/3 | 10.1 | 94 | 4795 | 8.3 |
 | glimmer-oxinfer | 1/1 | 1/1 | 1/1 | 1/1 | 5.0 | 93 | 5219 | 18.5 |
@@ -135,6 +137,13 @@ Settings: `models/gemma4-e4b-ane.edn` and `engines/litert.json`.
 It needs macOS 27 or later.
 Google's LiteRT-LM runs the text part on the Neural Engine, so the GPU stays free.
 The context is 8,192 tokens for the prompt and the answer together.
+
+- It passed logic, long-log and tool, with and without thinking.
+- It failed code in both modes.
+  With thinking, the code accepts a repeated unit such as `1h1h`.
+- Without thinking, all four tasks take less than one minute.
+- It ignores the seed, so more runs give the same text.
+- The server does not send the thinking text.
 
 This cell installs the engine at the versions that the author tested.
 

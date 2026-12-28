@@ -1,0 +1,62 @@
+{:variant "gemma4-e4b-ane",
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "63%",
+   :swap-used "18857.00M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "64%",
+   :swap-used "18849.00M"}},
+ :results
+ [{:passed true,
+   :task "logic",
+   :content
+   "Let $S$ be the set of integers from 1 to 1000. We want to find the number of integers in $S$ that are divisible by 3 or by 5, but not by 7.\n\nLet $A$ be the set of integers in $S$ divisible by 3.\nLet $B$ be the set of integers in $S$ divisible by 5.\nLet $C$ be the set of integers in $S$ divisible by 7.\n\nWe are looking for the number of elements in $(A \\cup B) \\setminus C$, which is $|A \\cup B| - |(A \\cup B) \\cap C|$.\n\nFirst, we find the number of elements in each set using the formula $\\lfloor \\frac{n}{k} \\rfloor$:\n$|A| = \\lfloor \\frac{1000}{3} \\rfloor = 333$\n$|B| = \\lfloor \\frac{1000}{5} \\rfloor = 200$\n$|C| = \\lfloor \\frac{1000}{7} \\rfloor = 142$\n\nNext, we find the number of elements in the intersections:\n$|A \\cap B| = \\lfloor \\frac{1000}{\\text{lcm}(3, 5)} \\rfloor = \\lfloor \\frac{1000}{15} \\rfloor = 66$\n$|A \\cap C| = \\lfloor \\frac{1000}{\\text{lcm}(3, 7)} \\rfloor = \\lfloor \\frac{1000}{21} \\rfloor = 47$\n$|B \\cap C| = \\lfloor \\frac{1000}{\\text{lcm}(5, 7)} \\rfloor = \\lfloor \\frac{1000}{35} \\rfloor = 28$\n$|A \\cap B \\cap C| = \\lfloor \\frac{1000}{\\text{lcm}(3, 5, 7)} \\rfloor = \\lfloor \\frac{1000}{105} \\rfloor = 9$\n\nNow, we find $|A \\cup B|$ using the Principle of Inclusion-Exclusion:\n$|A \\cup B| = |A| + |B| - |A \\cap B| = 333 + 200 - 66 = 467$\n\nNext, we find $|(A \\cup B) \\cap C|$. Using the distributive property, $(A \\cup B) \\cap C = (A \\cap C) \\cup (B \\cap C)$:\n$|(A \\cap C) \\cup (B \\cap C)| = |A \\cap C| + |B \\cap C| - |(A \\cap C) \\cap (B \\cap C)|$\nSince $(A \\cap C) \\cap (B \\cap C) = A \\cap B \\cap C$, we have:\n$|(A \\cup B) \\cap C| = |A \\cap C| + |B \\cap C| - |A \\cap B \\cap C| = 47 + 28 - 9 = 75 - 9 = 66$\n\nFinally, we find the number of integers divisible by 3 or by 5, but not by 7:\n$|(A \\cup B) \\setminus C| = |A \\cup B| - |(A \\cup B) \\cap C| = 467 - 66 = 401$\n\n401",
+   :ttft-s 0.6278999999631196,
+   :tools [],
+   :reasoning "",
+   :finish "stop",
+   :prompt-tokens 42,
+   :tokens 794,
+   :decode-tps 57.062838956977984,
+   :total-s 14.524961249902844}
+  {:passed false,
+   :task "code",
+   :content
+   "```python\nimport re\n\ndef parse_duration(s):\n    \"\"\"\n    Converts a duration string (e.g., '1h30m', '45s', '2d4h') to the total number of seconds as an int.\n    The units are d, h, m, s. Each unit can occur at most once, and the units must be in the order d, h, m, s.\n    \"\"\"\n    if not s:\n        raise ValueError(\"Input string cannot be empty\")\n\n    # Define conversion factors to seconds\n    factors = {\n        'd': 86400,  # 24 * 60 * 60\n        'h': 3600,   # 60 * 60\n        'm': 60,\n        's': 1\n    }\n\n    total_seconds = 0\n    # Regex to find a number followed by an optional unit character\n    # We use findall to get all matches in order\n    matches = re.findall(r'(\\d+)([dhms]?)', s)\n\n    # Check if the entire string is consumed by the matches\n    # This helps catch invalid characters or misplaced numbers/units\n    reconstructed_s = \"\".join([m[0] + m[1] for m in matches])\n    if reconstructed_s != s:\n        raise ValueError(\"Invalid duration format\")\n\n    # Process matches in the order they appear\n    for value_str, unit in matches:\n        if not value_str:\n            # Should not happen with the current regex, but for safety\n            raise ValueError(\"Invalid duration format: missing value\")\n        \n        value = int(value_str)\n        \n        if unit not in factors:\n            # This case is technically covered by the regex [dhms]?, but good for robustness\n            raise ValueError(f\"Invalid unit: {unit}\")\n        \n        total_seconds += value * factors[unit]\n\n    # Final check for unit order and uniqueness (since regex allows any order if we don're not strict)\n    # The problem states: \"Each unit can occur at most once, and the units must be in the order d, h, m, s.\"\n    \n    found_units = []\n    for _, unit in matches:\n        if unit in found_units:\n            raise ValueError(\"Each unit can occur at most once\")\n        found_units.append(unit)\n\n    expected_order = ['d', 'h', 'm', 's']\n    \n    # Check if the sequence of found units matches the required subsequence of d, h, m, s\n    # and if any unit outside of d, h, m, s was present (already checked by factors/regex)\n    \n    # A simpler way to check order and uniqueness simultaneously:\n    # Filter out empty strings from found_units and check if it's a subsequence of expected_order\n    # AND if the length matches (to ensure no extra units)\n    \n    # Since we iterate in order, we just need to ensure that if we see a unit, \n    # it's the next one expected in the sequence d, h, m, s, ignoring units not present.\n    \n    expected_index = 0\n    for unit in found_units:\n        if expected_index >= len(expected_order) or unit != expected_order[expected_index]:\n            # This handles cases like 'h1d' or 'd2h' if they were somehow parsed\n            # More specifically, it ensures that if 'h' appears, 'd' must have appeared before it.\n            # Since the problem says \"must be in the order d, h, m, s\", we check if the sequence matches a prefix of d,h,m,s\n            # or if it's a valid permutation respecting the order.\n            \n            # Let's check if the sequence of units is a subsequence of d,h,m,s\n            # and if the length matches (which implies it IS the subsequence)\n            \n            # Re-evaluating the strict order requirement: \"the units must be in the order d, h, m, s\"\n            # This usually means if both 'd' and 'h' are present, 'd' must come first.\n            \n            # We can use a pointer/index approach on the expected_order string\n            \n            # Reset and use a cleaner check for strict order:\n            pass # The loop below handles this more robustly\n            \n    # Final strict order check:\n    # Create a string of units present in order\n    present_units_str = \"\".join(found_units)\n    \n    # Check if present_units_str is a subsequence of \"dhms\" AND if the length matches\n    # This is equivalent to checking if present_units_str is equal to the string formed by \n    # filtering \"dhms\" to only include characters in present_units_str, which is too complex.\n    \n    # The simplest interpretation of \"in the order d, h, m, s\" when units can be missing:\n    # If we iterate through the expected units ('d', 'h', 'm', 's'), the units found in the string\n    # must appear in that relative order.\n    \n    expected_units_list = list(expected_order)\n    expected_unit_idx = 0\n    \n    for unit in present_units_str:\n        if expected_unit_idx >= len(expected_units_list) or unit != expected_units_list[expected_unit_idx]:\n            # If the current unit is not the next expected unit in the sequence d, h, m, s\n            # it violates the order.\n            raise ValueError(\"Units must be in the order d, h, m, s\")\n        expected_unit_idx += 1\n\n    return total_seconds\n\n```",
+   :ttft-s 0.8896800831425935,
+   :tools [],
+   :reasoning "",
+   :finish "stop",
+   :prompt-tokens 109,
+   :tokens 1310,
+   :decode-tps 40.08941762386163,
+   :total-s 33.541808375157416}
+  {:passed true,
+   :task "long-log",
+   :content "req-7f3a9",
+   :ttft-s 4.419538999907672,
+   :tools [],
+   :reasoning "",
+   :finish "stop",
+   :prompt-tokens 6066,
+   :tokens 8,
+   :decode-tps 37.576562121513085,
+   :total-s 4.605904166819528}
+  {:passed true,
+   :task "tool",
+   :content "",
+   :ttft-s 1.8084795840550214,
+   :tools
+   [{:name "web_fetch",
+     :arguments
+     "{\"url\": \"https://huggingface.co/LoyalAI/loyal-6gb\"}"}],
+   :reasoning "",
+   :finish "tool_calls",
+   :prompt-tokens 97,
+   :tokens 31,
+   :decode-tps nil,
+   :total-s 1.808599584037438}]}

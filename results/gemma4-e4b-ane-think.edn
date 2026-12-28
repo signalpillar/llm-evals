@@ -1,0 +1,62 @@
+{:variant "gemma4-e4b-ane-think",
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "62%",
+   :swap-used "18865.00M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "64%",
+   :swap-used "18857.00M"}},
+ :results
+ [{:passed true,
+   :task "logic",
+   :content
+   "To solve this problem, we need to find the number of integers in the set $S = \\{1, 2, \\dots, 1000\\}$ that are divisible by 3 or by 5, but not by 7.\n\nLet $A$ be the set of integers in $S$ divisible by 3.\nLet $B$ be the set of integers in $S$ divisible by 5.\nLet $C$ be the set of integers in $S$ divisible by 7.\n\nWe are looking for the size of the set $(A \\cup B) \\setminus C$.\nThis can be calculated as $|A \\cup B| - |(A \\cup B) \\cap C|$.\n\nFirst, we calculate the sizes of the individual sets and their intersections using the formula $\\lfloor 1000/n \\rfloor$.\n\n1. **Calculate $|A \\cup B|$ (Divisible by 3 or 5):**\n   $|A| = \\lfloor 1000/3 \\rfloor = 333$\n   $|B| = \\lfloor 1000/5 \\rfloor = 200$\n   $|A \\cap B| = \\lfloor 1000/\\text{lcm}(3, 5) \\rfloor = \\lfloor 1000/15 \\rfloor = 66$\n   $|A \\cup B| = |A| + |B| - |A \\cap B| = 333 + 200 - 66 = 467$.\n\n2. **Calculate $|(A \\cup B) \\cap C|$ (Divisible by 3 or 5, AND 7):**\n   Using the distributive property, $(A \\cup B) \\cap C = (A \\cap C) \\cup (B \\cap C)$.\n   We need to find $|(A \\cap C) \\cup (B \\cap C)| = |A \\cap C| + |B \\cap C| - |A \\cap C \\cap B \\cap C|$.\n\n   a. $|A \\cap C|$ (Divisible by 3 and 7, i.e., 21):\n      $|A \\cap C| = \\lfloor 1000/21 \\rfloor = 47$\n\n   b. $|B \\cap C|$ (Divisible by 5 and 7, i.e., 35):\n      $|B \\cap C| = \\lfloor 1000/35 \\rfloor = 28$\n\n   c. $|A \\cap B \\cap C|$ (Divisible by 3, 5, and 7, i.e., 105):\n      $|A \\cap B \\cap C| = \\lfloor 1000/105 \\rfloor = 9$\n\n   Now, calculate $|(A \\cap C) \\cup (B \\cap C)|$:\n   $|(A \\cup B) \\cap C| = 47 + 28 - 9 = 75 - 9 = 66$.\n\n3. **Calculate the final result:**\n   The number of integers divisible by 3 or 5, but not by 7, is:\n   $|A \\cup B| - |(A \\cup B) \\cap C| = 467 - 66 = 401$.\n\n401",
+   :ttft-s 61.57929083285853,
+   :tools [],
+   :reasoning "",
+   :finish "stop",
+   :prompt-tokens 48,
+   :tokens 2165,
+   :decode-tps 66.79965469128794,
+   :total-s 94.52699833293445}
+  {:passed false,
+   :task "code",
+   :content
+   "```python\ndef parse_duration(s: str) -> int:\n    \"\"\"\n    Converts a duration string (e.g., '1h30m', '2d4h') to the total number of seconds.\n\n    Args:\n        s: The duration string.\n\n    Returns:\n        The total duration in seconds as an integer.\n\n    Raises:\n        ValueError: If the input is empty or malformed.\n    \"\"\"\n    if not s:\n        raise ValueError(\"Input string cannot be empty.\")\n\n    total_seconds = 0\n    i = 0\n    valid_units = ['d', 'h', 'm', 's']\n    last_unit_index = -1\n\n    while i < len(s):\n        # 1. Parse the numeric value\n        start_num = i\n        while i < len(s) and s[i].isdigit():\n            i += 1\n        \n        if start_num == i:\n            # No number found before a unit\n            raise ValueError(f\"Invalid duration format: expected number at position {start_num}\")\n        \n        value = int(s[start_num:i])\n        \n        # 2. Parse the unit\n        if i >= len(s):\n            # Number at the end of the string without a unit\n            raise ValueError(\"Invalid duration format: expected unit after number\")\n            \n        unit = s[i]\n        i += 1\n\n        # 3. Validate unit and check order\n        if unit not in valid_units:\n            raise ValueError(f\"Invalid unit '{unit}' in duration string.\")\n        \n        current_unit_index = valid_units.index(unit)\n        \n        # Check if the unit is appearing before a previous unit (d -> h -> m -> s)\n        if current_unit_index < last_unit_index:\n            raise ValueError(f\"Units must be in the order d, h, m, s. Found {unit} after {valid_units[last_unit_index]}.\")\n        \n        # 4. Accumulate seconds\n        if unit == 'd':\n            total_seconds += value * 86400\n        elif unit == 'h':\n            total_seconds += value * 3600\n        elif unit == 'm':\n            total_seconds += value * 60\n        elif unit == 's':\n            total_seconds += value\n            \n        last_unit_index = current_unit_index\n\n    return total_seconds\n```",
+   :ttft-s 65.59485595813021,
+   :tools [],
+   :reasoning "",
+   :finish "stop",
+   :prompt-tokens 115,
+   :tokens 2062,
+   :decode-tps 79.92423601244369,
+   :total-s 91.74789054202847}
+  {:passed true,
+   :task "long-log",
+   :content "req-7f3a9",
+   :ttft-s 90.98097762512043,
+   :tools [],
+   :reasoning "",
+   :finish "stop",
+   :prompt-tokens 6072,
+   :tokens 1979,
+   :decode-tps 8190.1229497815375,
+   :total-s 91.32490983302705}
+  {:passed true,
+   :task "tool",
+   :content "",
+   :ttft-s 4.783624165924266,
+   :tools
+   [{:name "web_fetch",
+     :arguments
+     "{\"url\": \"https://huggingface.co/LoyalAI/loyal-6gb\"}"}],
+   :reasoning "",
+   :finish "tool_calls",
+   :prompt-tokens 99,
+   :tokens 101,
+   :decode-tps nil,
+   :total-s 4.881521416129544}]}
