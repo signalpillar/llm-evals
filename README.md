@@ -35,6 +35,8 @@ bb scripts/evals.clj report
 - Each task column shows the passed runs. The second number is the number of runs.
 - `Prompt` is the speed for the first long-log request, which has 4,600 to 5,900 tokens.
 - `(low power)` marks a run in Low Power Mode. Its speed is not valid.
+- `(total time)` marks a server that hides the thinking text.
+  Its speed includes the time to process the prompt, so the real decode speed is higher.
 - Other apps were open during all runs, so the Mac can be faster than these numbers.
 
 ## Prerequisites

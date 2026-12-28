@@ -1,4 +1,6 @@
 ;; Runs on the Apple Neural Engine with Google's LiteRT-LM.
+;; This path ignores the seed: each run gives the same text, so one run is enough.
+;; The server does not send the thinking text, only the answer (:hidden-thinking).
 ;; The context is fixed at 8,192 tokens, for the prompt and the answer together.
 {:name "Gemma 4 E4B on the Apple Neural Engine"
  :downloads [{:repo "KamilPyc/gemma-4-E4B-it-coreai"
@@ -9,9 +11,8 @@
  :variants
  [{:id "gemma4-e4b-ane-think"
    :engine :litert
-   :runs 3
+   :hidden-thinking true
    :request {:reasoning_effort "high"}}
   {:id "gemma4-e4b-ane"
    :engine :litert
-   :runs 3
    :request {:reasoning_effort "none"}}]}

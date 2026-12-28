@@ -140,6 +140,13 @@
 
 (defn now [] (/ (System/nanoTime) 1e9))
 
+(defn tokens-per-second
+  "Without :ttft-s, or when the server hides the thinking, the only valid time is the total."
+  [hidden-thinking? {:keys [tokens total-s ttft-s decode-tps]}]
+  (if (or hidden-thinking? (nil? ttft-s) (nil? decode-tps))
+    (when (and tokens (pos? total-s)) (/ tokens total-s))
+    decode-tps))
+
 (defn chat
   "Send a streaming request. Time it in the client, in the same way for each engine."
   [body]
@@ -236,7 +243,7 @@
   (when (:low-power-mode (conditions))
     (fail "Low Power Mode is on. It makes the speeds invalid. Turn it off and run again.")))
 
-(defn compare-variant [{:keys [id request runs] :or {runs 1} :as variant}]
+(defn compare-variant [{:keys [id request runs hidden-thinking] :or {runs 1} :as variant}]
   (println "\n==" id)
   (check-power)
   (with-server variant
@@ -255,7 +262,7 @@
                          r (assoc r :task (:id task) :passed (passed? check r))]
                      (println (format "%-9s %-4s %5d tokens %6.1f tok/s  first token %5.1f s  total %6.1f s"
                                       (:id task) (if (:passed r) "PASS" "FAIL") (or (:tokens r) 0)
-                                      (double (or (:decode-tps r) 0)) (double (or (:ttft-s r) 0))
+                                      (double (or (tokens-per-second hidden-thinking r) 0)) (double (or (:ttft-s r) 0))
                                       (double (:total-s r))))
                      r)))]
         (fs/create-dirs (path "results"))
@@ -267,12 +274,12 @@
   "Run the given models or variants. Without ids, run all."
   [ids]
   (doseq [v variants
-          :when (or (empty? ids) (some #{(:id v) (:model-id v)} ids))]
+          :when (or (empty? ids) (some #(or (= % (:id v)) (= % (:model-id v))) ids))]
     (compare-variant v)))
 
 ;; ---- Report
 
-(defn row [id]
+(defn row [{:keys [id hidden-thinking]}]
   (let [f (path "results" (str id ".edn"))]
     (when (fs/exists? f)
       (let [{rs :results c :conditions} (edn/read-string (slurp f))
@@ -283,11 +290,11 @@
                          :let [t (filter #(= id (:task %)) rs)]]
                      (str (count (filter :passed t)) "/" (count t)))
             long-log (first (filter #(= "long-log" (:task %)) rs))]
-        (format "| %s | %s | %.1f%s | %.0f | %d | %.1f |"
+        (format "| %s | %s | %.1f%s | %s | %d | %.1f |"
                 id (str/join " | " passes)
-                (/ (sum :tokens) (- (sum :total-s) (sum :ttft-s)))
-                (if low-power? " (low power)" "")
-                (/ (:prompt-tokens long-log) (:ttft-s long-log))
+                (/ (sum :tokens) (- (sum :total-s) (if hidden-thinking 0 (sum #(or (:ttft-s %) 0)))))
+                (str (when low-power? " (low power)") (when hidden-thinking " (total time)"))
+                (if hidden-thinking "-" (format "%.0f" (/ (:prompt-tokens long-log) (:ttft-s long-log))))
                 (long (/ (sum :tokens) runs)) (/ (sum :total-s) runs 60.0))))))
 
 (defn report
@@ -296,7 +303,7 @@
   (let [head (str "| Variant | " (str/join " | " (map :id (:tasks config)))
                   " | Decode (tokens/s) | Prompt (tokens/s) | Output tokens per run | Minutes per run |")
         line (str "|---|" (str/join (repeat (+ 4 (count (:tasks config))) "---:|")))
-        table (str/join "\n" (concat [head line] (keep (comp row :id) variants)))
+        table (str/join "\n" (concat [head line] (keep row variants)))
         [a b] ["<!-- results:start -->" "<!-- results:end -->"]
         readme (slurp (path "README.md"))
         [i j] [(str/index-of readme a) (str/index-of readme b)]]
