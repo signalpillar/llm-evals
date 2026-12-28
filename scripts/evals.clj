@@ -369,18 +369,24 @@
                 (if hidden-thinking "-" (format "%.0f" (/ (:prompt-tokens long-log) (:ttft-s long-log))))
                 (long (/ (sum :tokens) runs)) (/ (sum :total-s) runs 60.0))))))
 
-(defn report
-  "Write the results table into README.md, between the results markers."
-  []
-  (let [head (str "| Variant | " (str/join " | " (map :id (:tasks config)))
-                  " | Decode (tokens/s) | Prompt (tokens/s) | Output tokens per run | Minutes per run |")
-        line (str "|---|" (str/join (repeat (+ 4 (count (:tasks config))) "---:|")))
-        table (str/join "\n" (concat [head line] (keep row variants)))
-        [a b] ["<!-- results:start -->" "<!-- results:end -->"]
+(defn put-table
+  "Replace the text between the markers of the given name in README.md."
+  [marker table]
+  (let [[a b] [(str "<!-- " marker ":start -->") (str "<!-- " marker ":end -->")]
         readme (slurp (path "README.md"))
         [i j] [(str/index-of readme a) (str/index-of readme b)]]
     (spit (path "README.md") (str (subs readme 0 (+ i (count a))) "\n" table "\n" (subs readme j)))
     (println table)))
+
+(defn report
+  "Write the two results tables into README.md."
+  []
+  (let [head (str "| Variant | " (str/join " | " (map :id (:tasks config)))
+                  " | Decode (tokens/s) | Prompt (tokens/s) | Output tokens per run | Minutes per run |")
+        line (str "|---|" (str/join (repeat (+ 4 (count (:tasks config))) "---:|")))]
+    (put-table "results" (str/join "\n" (concat [head line] (keep row variants))))
+    (println)
+    (put-table "coding" (coding/table))))
 
 ;; ---- Use the model
 

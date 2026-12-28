@@ -142,6 +142,47 @@ bb scripts/evals.clj compare
 
 To run one model or one variant, add its name: `bb scripts/evals.clj compare minico`.
 
+## Coding test
+
+An agent works on real tasks in a copy of `~/proj/ouou-lint`, at a pinned commit.
+The agent is `pi`, with the tools read, bash, edit and write, and with its own empty settings.
+Each run has a context of 32,768 tokens and a limit of 40 minutes.
+
+| Task | Type | Work |
+|---|---|---|
+| `file-names` | bug | The linter skips files with a space or a non-ASCII character in the name. |
+| `large-hunk` | bug | The linter cuts a large change, and does not check the rest. |
+| `json-output` | feature | Add `--format json`, with tests and documentation. |
+
+A task passes when the hidden tests in `coding/hidden` and the original tests of the project pass.
+The agent cannot see the hidden tests.
+The agent and all code that it runs are in the sandbox `engines/agent.sb`.
+It can use only the folder of its run and the local model server.
+
+This cell proves the hidden tests: they fail on the original code and pass with `coding/reference.patch`.
+
+```sh {"name":"check-coding"}
+bb scripts/evals.clj check-coding
+```
+
+These cells run all three tasks with one model.
+
+```sh {"name":"code-neutrino2"}
+bb scripts/evals.clj code neutrino2-draft
+```
+
+```sh {"name":"code-ora"}
+bb scripts/evals.clj code ora-2.5bpw-draft
+```
+
+The `report` cell also writes this table.
+The changes that each model made are in `results/coding/*.patch`.
+
+<!-- coding:start -->
+| Variant | Task | Result | Hidden tests | Minutes | Turns | Tool errors | Output tokens |
+|---|---|---|---|---:|---:|---:|---:|
+<!-- coding:end -->
+
 ## Add a model
 
 1. Add `models/<name>.edn` with the downloads, the request settings and the variants.
