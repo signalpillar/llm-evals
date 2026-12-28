@@ -22,6 +22,10 @@ bb scripts/evals.clj report
 | glimmer-llamacpp-draft | 1/1 | 1/1 | 1/1 | 1/1 | 7.9 | 73 | 5315 | 12.5 |
 | glimmer-oxinfer | 1/1 | 1/1 | 1/1 | 1/1 | 5.0 | 93 | 5219 | 18.5 |
 | glimmer-oxinfer-draft | 1/1 | 1/1 | 1/1 | 1/1 | 7.3 | 84 | 5388 | 13.3 |
+| ora-3.1bpw-draft | 1/1 | 1/1 | 0/1 | 1/1 | 11.4 | 71 | 9168 | 14.7 |
+| ora-2.5bpw-draft | 1/1 | 1/1 | 1/1 | 1/1 | 8.7 | 76 | 4432 | 9.7 |
+| ora-3.1bpw | 1/1 | 1/1 | 0/1 | 1/1 | 5.5 | 80 | 8792 | 28.1 |
+| ora-2.5bpw | 1/1 | 1/1 | 1/1 | 1/1 | 5.9 | 79 | 4665 | 14.3 |
 | loyal-llamacpp | 1/1 | 0/1 | 1/1 | 1/1 | 9.2 | 100 | 7451 | 14.6 |
 | minico-llamacpp-medium | 3/3 | 0/3 | 1/3 | 3/3 | 48.8 | 1234 | 14108 | 4.8 |
 | minico-llamacpp-low | 3/3 | 0/3 | 0/3 | 3/3 | 49.8 | 1603 | 10183 | 3.4 |
@@ -104,6 +108,22 @@ To start another variant, add its id.
 bb scripts/evals.clj serve
 ```
 
+### Muse Glimmer 1.5 30B, Ora quantization
+
+[Model card](https://huggingface.co/oracomputing/Muse-Glimmer-1.5-30B-Ora-GGUF).
+Settings: `models/glimmer-ora.edn`.
+It uses the draft model from `models/glimmer.edn`.
+
+- The files are 4.6 GiB (3.1 bits) and 6.3 GiB (2.5 bits) smaller than the Q4_K file.
+- The 2.5-bit file passed all four tasks.
+- The 3.1-bit file failed long-log: it listed log entries in a loop until the token limit.
+  The runs with and without the draft model gave the same text, so this is one sample, not two.
+- The decode speed in the table is too high for `ora-3.1bpw-draft`, because the draft model predicts a loop easily.
+
+```sh {"name":"compare-glimmer-ora"}
+bb scripts/evals.clj compare glimmer-ora
+```
+
 ### Loyal 6GB
 
 [Model card](https://huggingface.co/LoyalAI/loyal-6gb).
@@ -124,7 +144,9 @@ Settings: `models/minico.edn`.
 The license does not permit commercial use by companies with an annual revenue of $10 million or more.
 
 - It passed logic and tool in all runs.
-- It failed code in all runs with the limit of 6,000 tokens.
+- It failed code in all runs, also with a limit of 16,000 tokens.
+  With enough room it writes working code, but the code accepts invalid input such as `5x`.
+- It passed long-log in 1 of 3 runs with 6,000 tokens, and in 2 of 3 runs with 16,000.
 - `llama-bench` gives 94 tokens/s for Q4_K_M and 72 for Q6_K, on battery with Low Power Mode off.
   The author states 98 for Q4_K_M on a MacBook Air M5.
 
