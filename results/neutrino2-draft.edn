@@ -1,0 +1,172 @@
+{:variant "neutrino2-draft",
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "59%",
+   :swap-used "18833.00M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "59%",
+   :swap-used "18825.00M"}},
+ :results
+ [{:passed true,
+   :task "logic",
+   :content
+   "Multiples of 3: 333  \nMultiples of 5: 200  \nMultiples of 15: 66  \n\nSo multiples of 3 or 5: \\(333+200-66=467\\).\n\nAmong these, multiples of 7: multiples of 21: 47; multiples of 35: 28; subtract multiples of 105: 9.  \n\\(47+28-9=66\\).\n\n\\(467-66=401\\)\n\n401",
+   :ttft-s 0.3469424170907587,
+   :tools [],
+   :reasoning
+   "We need answer math. Need compute carefully.\n\nProblem: Count integers from 1 to 1000 divisible by 3 or by 5, but not by 7.\n\nInclusion-exclusion. Let A = divisible by 3, B = divisible by 5. Want (A ∪ B) ∩ not divisible by 7.\n\nCount = |A ∪ B| - |(A ∪ B) ∩ divisible by 7|.\n|A| = floor(1000/3)=333 (3*333=999). |B|=200 (5*200=1000). |A∩B| divisible by 15: floor(1000/15)=66 (15*66=990). |A∪B|=333+200-66=467.\nNow divisible by 7 and (3 or 5): divisible by 7 and 3 => by 21: floor(1000/21)=47 (21*47=987). divisible by 7 and 5 => by 35: floor(1000/35)=28 (35*28=980). divisible by 7,3,5 => by 105: floor(1000/105)=9 (105*9=945). Union =47+28-9=66.\nAnswer =467-66=401.\nNeed end with number. Provide concise explanation and final line number. Ensure final ends with number exactly? User says End with the number. So final should end with 401. Could include explanation then final line \"401\". Do that.",
+   :finish "stop",
+   :prompt-tokens 65,
+   :tokens 452,
+   :decode-tps 74.86171435233916,
+   :total-s 6.446807625005022}
+  {:passed true,
+   :task "logic",
+   :content
+   "Multiples of 3 or 5: \\(333+200-66=467\\).  \nOf these, multiples of 7: \\(47+28-9=66\\).  \nSo the count is \\(467-66=401\\).\n\n401",
+   :ttft-s 0.3523693331517279,
+   :tools [],
+   :reasoning
+   "We need answer math. Need compute carefully. Problem: count integers from 1 to 1000 divisible by 3 or 5, but not by 7. Means (divisible by 3 or 5) AND not divisible by 7. Need count.\n\nLet A = multiples of 3, B = multiples of 5. Want (A ∪ B) ∩ complement(C) where C = multiples of 7. Count = |A ∪ B| - |(A ∪ B) ∩ C|.\n\nCompute within 1..1000.\n|A| = floor(1000/3)=333 (3*333=999). |B|=floor(1000/5)=200. |A∩B| = multiples of 15 = floor(1000/15)=66 (15*66=990). So |A∪B|=333+200-66=467.\nNow (A∪B)∩C = multiples of 7 that are divisible by 3 or 5. Count = |multiples of 7 divisible by 3| + |multiples of 7 divisible by 5| - |multiples of 7 divisible by 3 and 5|.\nMultiples of 7 and 3 = multiples of 21: floor(1000/21)=47 (21*47=987). Multiples of 7 and 5 = multiples of 35: floor(1000/35)=28 (35*28=980). Multiples of 7 and 3 and 5 = multiples of 105: floor(1000/105)=9 (105*9=945). So =47+28-9=66.\nSubtract: 467-66=401. Check alternative inclusion-exclusion directly: count divisible by 3 not 7 + divisible by 5 not 7 - divisible by 15 not 7? Let's verify: (A∪B) not C = (A not C) ∪ (B not C). |A not C| =333 - multiples of 21 =333-47=286. |B not C| =200 - multiples of 35 =200-28=172. Intersection (A∩B∩not C)=multiples of 15 not multiples of 105 =66-9=57. Sum=286+172-57=401. Yes.\nNeed end with number. Probably final can include concise explanation and end with 401. Ensure last token/number is 401. The user specifically says End with the number. So final should end with \"401\". Could include explanation then final line 401. Ensure no text after.",
+   :finish "stop",
+   :prompt-tokens 65,
+   :tokens 639,
+   :decode-tps 73.26624419177433,
+   :total-s 9.096192124998197}
+  {:passed true,
+   :task "logic",
+   :content
+   "Divisible by 3 or 5: 333 + 200 − 66 = 467.  \nOf these, divisible by 7: 47 + 28 − 9 = 66.  \n467 − 66 = 401\n\n401",
+   :ttft-s 0.3395654170308262,
+   :tools [],
+   :reasoning
+   "We need answer math. Need compute count of integers 1..1000 divisible by 3 or 5, but not by 7. Need end with number. Let's reason carefully.\n\nWe need count A = {n in [1,1000]: 3|n or 5|n, and 7∤n}.\n\nUse inclusion-exclusion. Let D3, D5, D7.\nCount (D3 ∪ D5) ∩ complement(D7).\n= total divisible by 3 or 5 minus those divisible by 3 or 5 AND divisible by 7.\nCount D3∪D5 = floor(1000/3)+floor(1000/5)-floor(1000/15).\nfloor(1000/3)=333 (3*333=999), /5=200, /15=66 (15*66=990). =333+200-66=467.\nNow count divisible by 7 and (divisible by 3 or 5) = divisible by 21 or 35. Count = floor(1000/21)+floor(1000/35)-floor(1000/lcm(21,35)=105). floor(1000/21)=47 (21*47=987), /35=28 (35*28=980), /105=9 (105*9=945). =47+28-9=66.\nSubtract: 467-66=401.\nCheck alternatively inclusion-exclusion with 7 not divisible. Answer 401. Need final maybe concise with calculation and end with number exactly. User says end with the number. So final should end with \"401\". Ensure last token is number. Could include explanation then final line 401. Need no extra after.",
+   :finish "stop",
+   :prompt-tokens 65,
+   :tokens 452,
+   :decode-tps 66.31635611858115,
+   :total-s 7.202997458167374}
+  {:passed true,
+   :task "code",
+   :content
+   "```python\nimport re\n\ndef parse_duration(s):\n    if not isinstance(s, str):\n        raise ValueError(\"Duration must be a string\")\n    match = re.fullmatch(r'(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?', s)\n    if not match or all(group is None for group in match.groups()):\n        raise ValueError(\"Invalid duration string\")\n    days = int(match.group(1) or 0)\n    hours = int(match.group(2) or 0)\n    minutes = int(match.group(3) or 0)\n    seconds = int(match.group(4) or 0)\n    return days * 86400 + hours * 3600 + minutes * 60 + seconds\n```",
+   :ttft-s 0.5105329579673707,
+   :tools [],
+   :reasoning
+   "The user wants a Python function parse_duration(s). Need reply with one Python code block only. Need ensure correctness.\n\nRequirements: convert string like '1h30m', '45s', '2d4h' to total seconds int. Units d,h,m,s. Each unit can occur at most once, units must be in order d,h,m,s. Raise ValueError for any other input, including empty string.\n\nNeed produce code block only, no explanation. Need decide implementation.\n\nParsing: Use regex to validate. Need handle digits only? Input string likely consists of digits and units. Each unit at most once and order d,h,m,s. Need raise ValueError for invalid. We can use regex: r'^(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$' but need ensure at least one unit? Empty string invalid. Also if string contains only digits e.g. '123' invalid. The regex with all optional would match '123'? No because digits not matched unless followed by unit. Actually '123' no unit, regex fails -> ValueError. Good. But '1h2h' fails due order? regex optional h only once, so '1h2h' fails. '1m2h' fails order because after optional d, optional h, optional m, optional s; '1m2h': after h group empty, m group matches '1m', then s group expects '2h' no. fails. Good.\n\nBut regex with groups can be simplified. Need ensure leading zeros? Probably okay. Each unit at most once. Could allow '0d'? yes. Empty string invalid: regex matches empty if all optional, so need check match and non-empty. Also require at least one unit. We can check match and at least one group non-None. Or use regex requiring at least one unit: r'^(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$' then if not match or all groups None: raise. Also maybe '1' no. Good.\n\nNeed consider negative? digits only. Good.\n\nImplement:\nimport re\ndef parse_duration(s):\n    if not isinstance(s, str): raise ValueError(...) maybe not required. If s not str, re.match raises TypeError; requirement ValueError for any other input. Could explicitly raise ValueError if not isinstance(s,str). Do that.\n    match = re.fullmatch(r'(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?', s)\n    if not match or all(g is None for g in match.groups()):\n        raise ValueError('Invalid duration string')\n    d=int(match.group(1) or 0) etc.\n    return d*86400+h*3600+m*60+s\nNeed variable s conflicts with parameter s. Use seconds variable.\n\nPotential issue regex fullmatch with all optional can match empty string; handled. Also can match string with units in wrong order? It enforces order due optional sequence. Good.\n\nNeed one Python code block only. No extra text. Ensure no explanations. Final only code block.",
+   :finish "stop",
+   :prompt-tokens 136,
+   :tokens 998,
+   :decode-tps 65.91621899779415,
+   :total-s 15.701597957871854}
+  {:passed true,
+   :task "code",
+   :content
+   "```python\nimport re\n\ndef parse_duration(s):\n    if not isinstance(s, str) or not s:\n        raise ValueError(\"invalid duration string\")\n    m = re.fullmatch(r'(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?', s)\n    if not m or not m.group():\n        raise ValueError(\"invalid duration string\")\n    d = int(m.group(1) or 0)\n    h = int(m.group(2) or 0)\n    m_ = int(m.group(3) or 0)\n    s_ = int(m.group(4) or 0)\n    if not any((m.group(1), m.group(2), m.group(3), m.group(4))):\n        raise ValueError(\"invalid duration string\")\n    return d * 86400 + h * 3600 + m_ * 60 + s_\n```",
+   :ttft-s 0.5098840829450637,
+   :tools [],
+   :reasoning
+   "The user wants a Python function parse_duration(s). Need reply with one Python code block only. Need ensure correctness.\n\nRequirements:\n- convert string such as '1h30m', '45s', '2d4h' to total seconds int.\n- units d,h,m,s. Each unit can occur at most once, units must be in order d,h,m,s. Raise ValueError for any other input, including empty string.\n\nNeed implement robustly. Need decide behavior for invalid formats: e.g. '1h1m' valid? order d,h,m,s and each at most once: '1h1m' is valid (h then m) yes. '1m1h' invalid order. '1h1h' invalid duplicate. '1x' invalid. '1.5s' invalid? digits only? likely integer seconds. Use regex maybe.\n\nNeed one code block only. No explanation.\n\nImplementation:\nimport re\ndef parse_duration(s):\n    if not isinstance(s, str): raise ValueError(...)\n    if not s: raise ValueError\n    # pattern: optional d units etc. Since each at most once and order, use regex:\n    pattern = r'^(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$'\n    m = re.match(pattern, s)\n    if not m or not m.group(): raise ValueError\n    # at least one unit? empty string already caught; pattern could match empty but m.group() empty.\n    if m.group() == '': raise ValueError\n    d=int(m.group(1) or 0); h=...; etc\n    # ensure at least one component present? pattern with all groups empty matches '', caught.\n    return d*86400+h*3600+m*60+s\n\nBut pattern allows '0h'? valid? digits include 0, yes. It allows '0'? no, no unit, pattern won't match '0'. Empty caught. It allows '1h2h'? no because h group once. It allows '1d2h3m4s' valid. It allows '1d2m' valid order d,m. Good.\n\nPotential issue: string with spaces '1 h' invalid, regex no. Good.\n\nNeed maybe ValueError for non-string? User didn't explicitly require but okay.\n\nOne code block only. Could include import re inside code block. Fine.\n\nNeed no extra text.",
+   :finish "stop",
+   :prompt-tokens 136,
+   :tokens 858,
+   :decode-tps 66.42143546147133,
+   :total-s 13.412891458021477}
+  {:passed true,
+   :task "code",
+   :content
+   "```python\nimport re\n\ndef parse_duration(s):\n    if not isinstance(s, str):\n        raise ValueError(\"s must be a string\")\n    match = re.fullmatch(r'(?:([0-9]+)d)?(?:([0-9]+)h)?(?:([0-9]+)m)?(?:([0-9]+)s)?', s)\n    if not match or all(g is None for g in match.groups()):\n        raise ValueError(\"invalid duration string\")\n    d, h, m, sec = match.groups()\n    total = 0\n    if d is not None:\n        total += int(d) * 86400\n    if h is not None:\n        total += int(h) * 3600\n    if m is not None:\n        total += int(m) * 60\n    if sec is not None:\n        total += int(sec)\n    return total\n```",
+   :ttft-s 0.48483041604049504,
+   :tools [],
+   :reasoning
+   "The user wants a Python function parse_duration(s) that converts duration string to total seconds. Need reply with one Python code block only. Need ensure correctness.\n\nRequirements:\n- units d,h,m,s. Each unit can occur at most once, units must be in order d,h,m,s. Raise ValueError for any other input, including empty string.\n- Examples: '1h30m' -> 1*3600+30*60 = 5430. '45s' ->45. '2d4h' -> 2*86400+4*3600=172800+14400=187200.\n- Need handle invalid: empty string, invalid chars, wrong order, duplicate units, maybe leading/trailing spaces? \"any other input\" likely no spaces. We can reject spaces. Need define regex.\n- Use regex to parse optional parts: d? h? m? s? with order. Could use re.fullmatch(r'(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?', s). But this allows empty string (all optional) and also e.g. '1h2m3s' ok. It allows '1h2h'? No because h group only once. Duplicate units impossible. Wrong order impossible because groups fixed order. Empty string matches fullmatch with all optional -> need reject empty. But also '0' matches? It would match empty groups? Actually '0' doesn't match any group, fullmatch fails -> ValueError. Good. But need ensure at least one unit present: check any group non-None.\n- Need consider digits: \\d+ could match unicode digits? In Python re, \\d matches Unicode digits by default. That's probably okay but maybe better use [0-9]+ to avoid. Use [0-9]+.\n- Need raise ValueError for any other input including empty string. Implement:\nimport re\ndef parse_duration(s):\n    if not isinstance(s, str): raise ValueError(...)\n    match = re.fullmatch(r'(?:([0-9]+)d)?(?:([0-9]+)h)?(?:([0-9]+)m)?(?:([0-9]+)s)?', s)\n    if not match: raise ValueError(...)\n    d,h,m,s = match.groups()\n    if all(g is None for g in match.groups()): raise ValueError('empty duration')\n    total = 0\n    if d is not None: total += int(d)*86400\n    ...\n    return total\nPotential issue: '1d2d'? regex: first d group matches '1d', then h group optional no, m no, s no. Remaining '2d' doesn't match -> fullmatch fails -> ValueError. Good. '1h1h' fails. '1m1h' fails order. '1h2' fails.\nCould also allow '0s' etc. Fine.\nNeed reply with one Python code block only. No explanations. Include import re inside code block. Ensure no extra text.",
+   :finish "stop",
+   :prompt-tokens 136,
+   :tokens 986,
+   :decode-tps 61.746837301900506,
+   :total-s 16.43777854111977}
+  {:passed true,
+   :task "long-log",
+   :content "req-7f3a9",
+   :ttft-s 12.901176957879215,
+   :tools [],
+   :reasoning
+   "The user wants the request id of the one entry with status FAILED for service 'billing'. Need scan log carefully.\n\nLet's list billing entries and statuses:\n2026-12-01T10:00:01 billing req-03dde OK\n10:00:05 billing req-0b99a OK\n10:00:09 billing req-13556 OK\n10:00:13 billing req-1b112 OK\n10:00:17 billing req-22cce OK\n10:00:21 billing req-2a88a OK\n10:00:25 billing req-32446 OK\n10:00:29 billing req-3a002 OK\n10:00:33 billing req-41bbe OK\n10:00:37 billing req-4977a OK\n10:00:41 billing req-51336 OK\n10:00:45 billing req-58ef2 OK\n10:00:49 billing req-60aae OK\n10:00:53 billing req-6866a OK\n10:00:57 billing req-70226 OK\n10:01:01 billing req-77de2 OK\n10:01:05 billing req-7f99e OK\n10:01:09 billing req-8755a OK\n10:01:13 billing req-8f116 OK\n10:01:17 billing req-96cd2 OK\n10:01:21 billing req-9e88e OK\n10:01:25 billing req-a644a OK\n10:01:29 billing req-ae006 OK\n10:01:33 billing req-b5bc2 OK\n10:01:37 billing req-7f3a9 FAILED ms=401\n10:01:41 billing req-c533a OK\n10:01:45 billing req-ccef6 OK\n10:01:49 billing req-d4ab2 OK\n10:01:53 billing req-dc66e OK\n10:01:57 billing req-e422a OK\n10:02:01 billing req-ebde6 OK\n10:02:05 billing req-f39a2 OK\n10:02:09 billing req-fb55e OK\n10:02:13 billing req-0311a OK\n10:02:17 billing req-0acd6 OK\n10:02:21 billing req-12892 OK\n10:02:25 billing req-1a44e OK\n10:02:29 billing req-2200a OK\n\nOnly one FAILED billing: req-7f3a9. Need reply with request id only. Ensure no extra text.",
+   :finish "stop",
+   :prompt-tokens 4580,
+   :tokens 619,
+   :decode-tps 47.08739358525814,
+   :total-s 26.026357166003436}
+  {:passed true,
+   :task "long-log",
+   :content "req-7f3a9",
+   :ttft-s 12.810141250025481,
+   :tools [],
+   :reasoning
+   "The user wants the request id of the single entry with status FAILED for service 'billing'. Need scan log carefully.\n\nList billing entries:\n2026-12-01T10:00:01Z billing req-03dde OK\n10:00:05 billing req-0b99a OK\n10:00:09 billing req-13556 OK\n10:00:13 billing req-1b112 OK\n10:00:17 billing req-22cce OK\n10:00:21 billing req-2a88a OK\n10:00:25 billing req-32446 OK\n10:00:29 billing req-3a002 OK\n10:00:33 billing req-41bbe OK\n10:00:37 billing req-4977a OK\n10:00:41 billing req-51336 OK\n10:00:45 billing req-58ef2 OK\n10:00:49 billing req-60aae OK\n10:00:53 billing req-6866a OK\n10:00:57 billing req-70226 OK\n10:01:01 billing req-77de2 OK\n10:01:05 billing req-7f99e OK\n10:01:09 billing req-8755a OK\n10:01:13 billing req-8f116 OK\n10:01:17 billing req-96cd2 OK\n10:01:21 billing req-9e88e OK\n10:01:25 billing req-a644a OK\n10:01:29 billing req-ae006 OK\n10:01:33 billing req-b5bc2 OK\n10:01:37 billing req-7f3a9 FAILED ms=401\n10:01:41 billing req-c533a OK\n10:01:45 billing req-ccef6 OK\n10:01:49 billing req-d4ab2 OK\n10:01:53 billing req-dc66e OK\n10:01:57 billing req-e422a OK\n10:02:01 billing req-ebde6 OK\n10:02:05 billing req-f39a2 OK\n10:02:09 billing req-fb55e OK\n10:02:13 billing req-0311a OK\n10:02:17 billing req-0acd6 OK\n10:02:21 billing req-12892 OK\n10:02:25 billing req-1a44e OK\n10:02:29 billing req-2200a OK\n\nOnly billing FAILED is req-7f3a9. Need reply with request id only. Ensure no extra text.",
+   :finish "stop",
+   :prompt-tokens 4580,
+   :tokens 613,
+   :decode-tps 42.54974922625057,
+   :total-s 27.194463083986193}
+  {:passed true,
+   :task "long-log",
+   :content "req-7f3a9",
+   :ttft-s 14.701253332896158,
+   :tools [],
+   :reasoning
+   "The user wants the request id of the single entry with status FAILED for service 'billing'. Need scan log carefully.\n\nLet's list billing entries and statuses:\n2026-12-01T10:00:01 billing req-03dde OK\n10:00:05 billing req-0b99a OK\n10:00:09 billing req-13556 OK\n10:00:13 billing req-1b112 OK\n10:00:17 billing req-22cce OK\n10:00:21 billing req-2a88a OK\n10:00:25 billing req-32446 OK\n10:00:29 billing req-3a002 OK\n10:00:33 billing req-41bbe OK\n10:00:37 billing req-4977a OK\n10:00:41 billing req-51336 OK\n10:00:45 billing req-58ef2 OK\n10:00:49 billing req-60aae OK\n10:00:53 billing req-6866a OK\n10:00:57 billing req-70226 OK\n10:01:01 billing req-77de2 OK\n10:01:05 billing req-7f99e OK\n10:01:09 billing req-8755a OK\n10:01:13 billing req-8f116 OK\n10:01:17 billing req-96cd2 OK\n10:01:21 billing req-9e88e OK\n10:01:25 billing req-a644a OK\n10:01:29 billing req-ae006 OK\n10:01:33 billing req-b5bc2 OK\n10:01:37 billing req-7f3a9 FAILED\n10:01:41 billing req-c533a OK\n10:01:45 billing req-ccef6 OK\n10:01:49 billing req-d4ab2 OK\n10:01:53 billing req-dc66e OK\n10:01:57 billing req-e422a OK\n10:02:01 billing req-ebde6 OK\n10:02:05 billing req-f39a2 OK\n10:02:09 billing req-fb55e OK\n10:02:13 billing req-0311a OK\n10:02:17 billing req-0acd6 OK\n10:02:21 billing req-12892 OK\n10:02:25 billing req-1a44e OK\n10:02:29 billing req-2200a OK\n\nOnly billing FAILED is req-7f3a9 at 10:01:37. Need reply with request id only. Ensure no extra text.",
+   :finish "stop",
+   :prompt-tokens 4580,
+   :tokens 622,
+   :decode-tps 42.19081729556664,
+   :total-s 29.420687458012253}
+  {:passed true,
+   :task "tool",
+   :content "",
+   :ttft-s 0.6466963330749422,
+   :tools
+   [{:name "web_fetch",
+     :arguments
+     "{\"url\": \"https://huggingface.co/LoyalAI/loyal-6gb\"}"}],
+   :reasoning
+   "The user asks to read a Hugging Face page and tell license. Need fetch. Use web_fetch.",
+   :finish "tool_calls",
+   :prompt-tokens 158,
+   :tokens 70,
+   :decode-tps 60.98495561024476,
+   :total-s 1.7781979171559215}
+  {:passed true,
+   :task "tool",
+   :content "",
+   :ttft-s 0.6271652500145137,
+   :tools
+   [{:name "web_fetch",
+     :arguments
+     "{\"url\": \"https://huggingface.co/LoyalAI/loyal-6gb\"}"}],
+   :reasoning
+   "The user asks to read a Hugging Face page and tell license. Need fetch. Use web_fetch.",
+   :finish "tool_calls",
+   :prompt-tokens 158,
+   :tokens 70,
+   :decode-tps 60.28343477790818,
+   :total-s 1.7718117500189692}
+  {:passed true,
+   :task "tool",
+   :content "",
+   :ttft-s 0.6741875419393182,
+   :tools
+   [{:name "web_fetch",
+     :arguments
+     "{\"url\": \"https://huggingface.co/LoyalAI/loyal-6gb\"}"}],
+   :reasoning
+   "The user wants me to read a Hugging Face page and tell the license. Need use web_fetch.",
+   :finish "tool_calls",
+   :prompt-tokens 158,
+   :tokens 70,
+   :decode-tps 66.39899640419995,
+   :total-s 1.7134085828438401}]}

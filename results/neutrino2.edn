@@ -1,0 +1,66 @@
+{:variant "neutrino2",
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "60%",
+   :swap-used "18825.00M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "61%",
+   :swap-used "18817.00M"}},
+ :results
+ [{:passed true,
+   :task "logic",
+   :content
+   "Multiples of 3 or 5: \\(333+200-66=467\\).  \nOf these, multiples of 7 are multiples of 21 or 35: \\(47+28-9=66\\).  \nSo: \\(467-66=401\\).\n\n401",
+   :ttft-s 0.4536800840869546,
+   :tools [],
+   :reasoning
+   "We need answer math. Need compute carefully. Problem: How many integers from 1 to 1000 divisible by 3 or by 5, but not by 7? Need count = |A ∪ B| - |(A ∪ B) ∩ C| where A multiples of 3, B multiples of 5, C multiples of 7. Alternatively count numbers divisible by 3 or 5 and not divisible by 7.\n\nLet's compute.\nTotal 1..1000.\nMultiples of 3: floor(1000/3)=333 (3*333=999). Multiples of 5: 200. Multiples of 15: floor(1000/15)=66 (15*66=990). Union A∪B = 333+200-66=467.\nNeed exclude those also divisible by 7. Count (multiples of 3 or 5) and multiple of 7 = multiples of 21 or 35? Since divisible by 7 and (3 or 5). Count multiples of 7 that are divisible by 3 or 5 = |multiples of 21 ∪ multiples of 35|.\nMultiples of 21: floor(1000/21)=47 (21*47=987). Multiples of 35: floor(1000/35)=28 (35*28=980). Multiples of lcm(21,35)=105: floor(1000/105)=9 (105*9=945). Union =47+28-9=66.\nAnswer =467-66=401.\nCheck alternative inclusion-exclusion: count divisible by 3 or 5 not 7 = total divisible by 3 not 7 + divisible by5 not 7 - divisible by15 not7? Let's verify.\nMultiples of3 not7: multiples of3 (333) - multiples of21 (47)=286. Multiples of5 not7: 200 - multiples of35 (28)=172. Subtract multiples of15 not7: multiples of15 (66) - multiples of105 (9)=57. 286+172-57=401. Good.\nNeed final with number ending. User says End with the number. So final can include brief explanation and end with 401. Ensure last token number. No extra after.",
+   :finish "stop",
+   :prompt-tokens 65,
+   :tokens 578,
+   :decode-tps 35.610403853561934,
+   :total-s 16.735985750099644}
+  {:passed true,
+   :task "code",
+   :content
+   "```python\nimport re\n\ndef parse_duration(s):\n    if not isinstance(s, str) or not s:\n        raise ValueError(\"invalid duration\")\n    match = re.fullmatch(r'(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?', s)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    d, h, m, sec = match.groups()\n    if d is None and h is None and m is None and sec is None:\n        raise ValueError(\"invalid duration\")\n    return int(d or 0) * 86400 + int(h or 0) * 3600 + int(m or 0) * 60 + int(sec or 0)\n```",
+   :ttft-s 0.7855427500326186,
+   :tools [],
+   :reasoning
+   "The user wants a Python function parse_duration(s) that converts a string like '1h30m', '45s', '2d4h' to total seconds as int. Units d,h,m,s. Each unit can occur at most once, units must be in order d,h,m,s. Raise ValueError for any other input, including empty string. Reply with one Python code block only.\n\nNeed ensure code correct. Let's design.\n\nParsing approach: use regex maybe. But must enforce order and at most once. Simplest: parse with regex tokens.\n\nPossible implementation:\nimport re\n\ndef parse_duration(s):\n    if not isinstance(s, str): raise ValueError\n    if not s: raise ValueError\n    # pattern: optional d units, h units, m units, s units, each at most once, digits\n    # units in order d,h,m,s; each unit at most once.\n    pattern = r'^(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$'\n    m = re.fullmatch(pattern, s)\n    if not m: raise ValueError(...)\n    d,h,m,s = m.groups()\n    # at least one group must be non-None\n    if d is None and h is None and m is None and s is None:\n        raise ValueError(...)\n    return int(d or 0)*86400 + int(h or 0)*3600 + int(m or 0)*60 + int(s or 0)\n\nCheck edge: '0s' valid? It has s='0', total 0. Should be valid? Each unit can occur at most once, order ok. Empty string invalid. What about '1h2h'? regex fullmatch? pattern allows (\\d+)h only once, so no. '1m2h' order wrong invalid. '1d1h1m1s' valid. '1d1d' invalid. '1d1h' valid. '1' invalid. '1.5h' invalid. Negative invalid. Good.\n\nBut note pattern allows '1h' where h='1'. Fine. It also allows all groups None -> empty string, then check at least one.\n\nNeed maybe disallow leading zeros? Not specified. Fine.\n\nReply with one Python code block only. No explanation. Use code block only. Ensure no extra text.",
+   :finish "stop",
+   :prompt-tokens 136,
+   :tokens 786,
+   :decode-tps 34.61055401763217,
+   :total-s 23.519158458104357}
+  {:passed true,
+   :task "long-log",
+   :content "req-7f3a9",
+   :ttft-s 13.910359333036467,
+   :tools [],
+   :reasoning
+   "The user wants the request id of the single entry with status FAILED for service 'billing'. Let me scan the log.\n\nBilling entries:\n2026-12-01T10:00:01Z billing req-03dde OK\n10:00:05 billing req-0b99a OK\n10:00:09 billing req-13556 OK\n10:00:13 billing req-1b112 OK\n10:00:17 billing req-22cce OK\n10:00:21 billing req-2a88a OK\n10:00:25 billing req-32446 OK\n10:00:29 billing req-3a002 OK\n10:00:33 billing req-41bbe OK\n10:00:37 billing req-4977a OK\n10:00:41 billing req-51336 OK\n10:00:45 billing req-58ef2 OK\n10:00:49 billing req-60aae OK\n10:00:53 billing req-6866a OK\n10:00:57 billing req-70226 OK\n10:01:01 billing req-77de2 OK\n10:01:05 billing req-7f99e OK\n10:01:09 billing req-8755a OK\n10:01:13 billing req-8f116 OK\n10:01:17 billing req-96cd2 OK\n10:01:21 billing req-9e88e OK\n10:01:25 billing req-a644a OK\n10:01:29 billing req-ae006 OK\n10:01:33 billing req-b5bc2 OK\n10:01:37 billing req-7f3a9 FAILED ms=401\n10:01:41 billing req-c533a OK\n10:01:45 billing req-ccef6 OK\n10:01:49 billing req-d4ab2 OK\n10:01:53 billing req-dc66e OK\n10:01:57 billing req-e422a OK\n10:02:01 billing req-ebde6 OK\n10:02:05 billing req-f39a2 OK\n10:02:09 billing req-fb55e OK\n10:02:13 billing req-0311a OK\n10:02:17 billing req-0acd6 OK\n10:02:21 billing req-12892 OK\n10:02:25 billing req-1a44e OK\n10:02:29 billing req-2200a OK\n\nThe only billing FAILED is req-7f3a9 at 10:01:37.\n\nNeed reply with request id only.",
+   :finish "stop",
+   :prompt-tokens 4580,
+   :tokens 617,
+   :decode-tps 33.39110992217444,
+   :total-s 32.41278858296573}
+  {:passed true,
+   :task "tool",
+   :content "",
+   :ttft-s 0.5810832078568637,
+   :tools
+   [{:name "web_fetch",
+     :arguments
+     "{\"url\": \"https://huggingface.co/LoyalAI/loyal-6gb\"}"}],
+   :reasoning
+   "The user asks to read a Hugging Face page and tell me the license. Need fetch. Use web_fetch.",
+   :finish "tool_calls",
+   :prompt-tokens 158,
+   :tokens 72,
+   :decode-tps 42.40995252515647,
+   :total-s 2.280377124901861}]}

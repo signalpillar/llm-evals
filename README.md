@@ -9,6 +9,16 @@ The question for each model is whether it is useful on a base M5 with 34 GB RAM.
 
 ## Results
 
+Conclusions on 28 December 2026:
+
+- **Neutrino-2 is the best result:** it passed all tasks in all runs, in 0.9 minutes per run.
+  Its runtime is closed, so it runs in a sandbox.
+- **Ora 2.5-bit Glimmer is the best result with an open runtime:** it also passed all tasks, in 7.5 minutes per run.
+- **Gemma 4 E4B on the Neural Engine reads long text fastest of the models that passed long-log each time.**
+  It failed code.
+- Four tasks are a small test.
+  They show if a model is usable, not which model is better at difficult work.
+
 This cell writes the table below from the files in `results/`.
 
 ```sh {"name":"report"}
@@ -32,6 +42,8 @@ bb scripts/evals.clj report
 | minico-llamacpp-medium | 3/3 | 0/3 | 1/3 | 3/3 | 48.8 | 1234 | 14108 | 4.8 |
 | minico-llamacpp-low | 3/3 | 0/3 | 0/3 | 3/3 | 49.8 | 1603 | 10183 | 3.4 |
 | minico-llamacpp-medium-16k | 3/3 | 0/3 | 2/3 | 3/3 | 49.5 | 1759 | 25850 | 8.7 |
+| neutrino2-draft | 3/3 | 3/3 | 3/3 | 3/3 | 57.9 | 355 | 2149 | 0.9 |
+| neutrino2 | 1/1 | 1/1 | 1/1 | 1/1 | 34.7 | 329 | 2053 | 1.2 |
 <!-- results:end -->
 
 - Each task column shows the passed runs. The second number is the number of runs.
@@ -168,6 +180,11 @@ Thus it runs in the macOS sandbox `engines/neutrino.sb`:
 - It can read its runtime and its two weight files, but no other user files.
 - It can write only in `engines/neutrino-home` and the system temp folders.
 - It has no network, except its server on this Mac.
+
+It passed all 12 runs with the draft model, and all four tasks without it.
+The draft model makes decoding 1.7 times faster.
+The model card states 102 tokens/s on a MacBook Air M5 for JSON text, and 44 without the draft model.
+This project measured 58 and 35 on its own tasks.
 
 This cell installs the pinned runtime from wheels and then checks the sandbox.
 
