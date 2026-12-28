@@ -169,9 +169,10 @@
         ctx-size (or (:ctx-size variant) (:ctx-size server))]
     (mapv str
           (case engine
+            ;; Do not set --flash-attn on: with Inkling it moves work to the CPU and halves the speed.
             :llama (concat [(path (or bin (get-in config [:llama :server]))) "--model" model "--alias" "local"
                             "--ctx-size" ctx-size "--parallel" 1 "--threads" threads
-                            "--gpu-layers" 999 "--flash-attn" "on" "--jinja"
+                            "--gpu-layers" 999 "--jinja"
                             "--host" host "--port" port]
                            args)
             :litert [(path "engines/litert-venv/bin/litert-lm") "serve" "--config" (path "engines/litert.json")
