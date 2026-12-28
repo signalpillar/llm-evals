@@ -1,0 +1,17 @@
+;; The runtime contains a closed binary, so it runs in the sandbox engines/neutrino.sb.
+{:name "Neutrino-2 26.4B"
+ :downloads [{:repo "FermionResearch/Neutrino-2"
+              :revision "1c3d929300a9c4629a469b33ca6c247f81939990"
+              :files ["neutrino-2-mac.weights"]}
+             {:repo "FermionResearch/Neutrino-2-Draft"
+              :revision "3fe722ca90d186221731f2a438c72f28e44756d3"
+              :files ["neutrino-2-draft-mac-v4.weights"]}]
+ ;; Temperature 0.6 is the default of its server.
+ :request {:model "neutrino-2" :temperature 0.6 :reasoning_effort "medium"}
+ :variants
+ [{:id "neutrino2-draft"
+   :engine :neutrino
+   :runs 3}
+  {:id "neutrino2"
+   :engine :neutrino
+   :args ["--no-spec"]}]}

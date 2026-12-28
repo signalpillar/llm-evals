@@ -44,6 +44,49 @@
       (println (format "%-8s %s" tool found))
       (fail (str tool " is missing")))))
 
+(defn neutrino-sandbox
+  "Command prefix that runs a program in the Neutrino sandbox with an empty environment."
+  []
+  (let [home (path "engines/neutrino-home")
+        venv (path "engines/neutrino-venv")
+        ;; The real files are in the shared Hugging Face cache. Permit only these two.
+        real (fn [f] (let [link (path "model" f)] (if (fs/exists? link) (fs/real-path link) link)))
+        param (fn [k v] ["-D" (str k "=" v)])]
+    (fs/create-dirs home)
+    (concat ["/usr/bin/env" "-i" "PATH=/usr/bin:/bin:/usr/sbin:/sbin" (str "HOME=" home) (str "FERMION_HOME=" home)
+             (str "FERMION_MODEL_DIR=" (path "model")) "FERMION_NO_UPDATE_CHECK=1" "HF_HUB_OFFLINE=1"
+             "/usr/bin/sandbox-exec"]
+            (param "HOME" home) (param "VENV" venv)
+            (param "PYTHON" (fs/parent (fs/parent (fs/real-path (fs/path venv "bin/python")))))
+            (param "MODEL" (path "model"))
+            (param "WEIGHTS" (real "neutrino-2-mac.weights"))
+            (param "DRAFT" (real "neutrino-2-draft-mac-v4.weights"))
+            ["-f" (path "engines/neutrino.sb")])))
+
+(defn check-sandbox
+  "Prove that the Neutrino sandbox blocks user files and the internet."
+  []
+  (doseq [[what want cmd] [["list the home folder" false ["/bin/ls" (str (fs/home))]]
+                           ["list ~/.ssh" false ["/bin/ls" (str (fs/path (fs/home) ".ssh"))]]
+                           ["read the project files" false ["/bin/cat" (path "README.md")]]
+                           ["write in the project" false ["/usr/bin/touch" (path "sandbox-probe")]]
+                           ["open an internet connection" false ["/usr/bin/nc" "-z" "-G" "3" "1.1.1.1" "443"]]
+                           ["get a web page" false ["/usr/bin/curl" "-sS" "-m" "5" "https://huggingface.co"]]
+                           ["write in its own folder" true ["/usr/bin/touch" (path "engines/neutrino-home/probe")]]]]
+    (let [ok? (zero? (:exit @(apply p/process {:out :string :err :string} (concat (neutrino-sandbox) cmd))))]
+      (if (= ok? want)
+        (println (format "%-28s %s" what (if ok? "allowed" "blocked")))
+        (fail (str "The sandbox is not correct: " what))))))
+
+(defn install-neutrino
+  "Install the Neutrino-2 runtime from wheels only, so that no package code runs, then check the sandbox."
+  []
+  (let [venv (path "engines/neutrino-venv")]
+    (when-not (fs/exists? venv) (p/shell "uv" "venv" "-q" "--python" "3.13" venv))
+    (p/shell "uv" "pip" "install" "-q" "--only-binary" ":all:"
+             "--python" (str venv "/bin/python") "-r" (path "engines/neutrino.txt"))
+    (check-sandbox)))
+
 (defn install-litert
   "Install Google's LiteRT-LM at the pinned versions into engines/litert-venv."
   []
@@ -89,7 +132,8 @@
 
 (defn setup []
   (doseq [[label step] [["check-tools" check-tools] ["clone-llama" clone-llama]
-                        ["build-llama" build-llama] ["install-litert" install-litert] ["fetch-models" #(fetch-models nil)]]]
+                        ["build-llama" build-llama] ["install-litert" install-litert]
+                    ["install-neutrino" install-neutrino] ["fetch-models" #(fetch-models nil)]]]
     (println (str "\n== " label))
     (step)))
 
@@ -110,6 +154,12 @@
                            args)
             :litert [(path "engines/litert-venv/bin/litert-lm") "serve" "--config" (path "engines/litert.json")
                      "--host" host "--port" port]
+            ;; The default ceiling cuts each answer at 4,096 tokens.
+            :neutrino (concat (neutrino-sandbox)
+                              [(path "engines/neutrino-venv/bin/python") (path "engines/neutrino-venv/bin/fermion")
+                               "serve" "neutrino-2" "--ctx" ctx-size "--max-new-ceiling" 16384
+                               "--host" host "--port" port]
+                              args)
             :oxinfer ["oxinfer" "serve" "--host" host "--port" port "--no-tls" "--no-open"
                       "--no-auto-update" "--no-update-check" "--no-auto-models" "--no-cluster"
                       "--prompt-cache" "none" "--parallel" 1 "--preload"
@@ -313,9 +363,10 @@
 ;; ---- Use the model
 
 (defn serve
-  "Run one variant in the foreground on the :serve port."
-  [[id]]
+  "Run one variant in the foreground on the given port, or on the :serve port."
+  [[id given-port]]
   (let [{:keys [port variant]} (:serve config)
+        port (if given-port (parse-long given-port) port)
         id (or id variant)
         v (first (filter #(= id (:id %)) variants))]
     (when-not v (fail (str "unknown variant " id)))
@@ -328,7 +379,8 @@
 
 (def commands
   {"check-tools" check-tools "clone-llama" clone-llama
-   "build-llama" build-llama "install-litert" install-litert "setup" setup "report" report})
+   "build-llama" build-llama "install-litert" install-litert
+   "install-neutrino" install-neutrino "check-sandbox" check-sandbox "setup" setup "report" report})
 
 (let [[cmd & args] *command-line-args*]
   (cond

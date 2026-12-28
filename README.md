@@ -155,6 +155,30 @@ bb scripts/evals.clj install-litert
 bb scripts/evals.clj compare gemma4-e4b-ane
 ```
 
+### Neutrino-2 26.4B
+
+[Model card](https://huggingface.co/FermionResearch/Neutrino-2).
+Settings: `models/neutrino2.edn`.
+The license is free for personal use and research.
+Larger companies need a paid license.
+
+The model runs only in its own runtime, and a part of that runtime is a closed binary.
+Thus it runs in the macOS sandbox `engines/neutrino.sb`:
+
+- It can read its runtime and its two weight files, but no other user files.
+- It can write only in `engines/neutrino-home` and the system temp folders.
+- It has no network, except its server on this Mac.
+
+This cell installs the pinned runtime from wheels and then checks the sandbox.
+
+```sh {"name":"install-neutrino"}
+bb scripts/evals.clj install-neutrino
+```
+
+```sh {"name":"compare-neutrino2"}
+bb scripts/evals.clj compare neutrino2
+```
+
 ### Loyal 6GB
 
 [Model card](https://huggingface.co/LoyalAI/loyal-6gb).

@@ -2,3 +2,4 @@ llama.cpp/
 model/
 logs/
 engines/*-venv/
+engines/neutrino-home/
