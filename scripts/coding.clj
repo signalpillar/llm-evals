@@ -1,0 +1,142 @@
+;; Coding test: an agent (pi) and a local model work on tasks in a copy of a real project.
+;; Tasks are in coding/tasks.edn. scripts/evals.clj starts the model server and calls run-task.
+(ns coding
+  (:require [babashka.fs :as fs]
+            [babashka.process :as p]
+            [cheshire.core :as json]
+            [clojure.edn :as edn]
+            [clojure.java.io :as io]
+            [clojure.string :as str]))
+
+(def root (str (fs/parent (fs/parent (fs/absolutize *file*)))))
+(defn path [& parts] (str (apply fs/path root parts)))
+(def config (edn/read-string (slurp (path "coding/tasks.edn"))))
+
+(defn out [dir & cmd] (:out (apply p/shell {:dir dir :out :string} cmd)))
+
+(defn prepare
+  "A new clone of the project at the pinned commit, with its own Python environment."
+  [work]
+  (when (fs/exists? work) (fs/delete-tree work {:force true}))
+  (fs/create-dirs (fs/path work "home"))
+  (let [repo (str (fs/path work "repo"))]
+    (p/shell "git" "clone" "-q" "--no-hardlinks" (path (:repo config)) repo)
+    (p/shell {:dir repo} "git" "checkout" "-q" "-B" "work" (:commit config))
+    (p/shell {:dir repo} "git" "remote" "remove" "origin")
+    (p/shell {:dir repo} "uv" "venv" "-q" "--python" "3.13" ".venv")
+    (p/shell {:dir repo} "uv" "pip" "install" "-q" "--python" ".venv/bin/python" "-e" ".")
+    repo))
+
+(defn sandbox
+  "Command prefix: the agent sandbox with an empty environment."
+  [work port env]
+  (let [node (fs/parent (fs/parent (fs/real-path (fs/which "node"))))
+        python (fs/parent (fs/parent (fs/real-path (fs/path work "repo/.venv/bin/python"))))]
+    (concat ["/usr/bin/env" "-i" (str "PATH=" node "/bin:/opt/homebrew/bin:/usr/bin:/bin") (str "HOME=" work "/home")
+             "LANG=en_US.UTF-8" "GIT_AUTHOR_NAME=agent" "GIT_AUTHOR_EMAIL=agent@localhost"
+             "GIT_COMMITTER_NAME=agent" "GIT_COMMITTER_EMAIL=agent@localhost"]
+            (for [[k v] env] (str k "=" v))
+            ["/usr/bin/sandbox-exec" "-D" (str "WORK=" work) "-D" (str "NODE=" node) "-D" (str "PYTHON=" python)
+             "-D" (str "SERVER=localhost:" port) "-f" (path "engines/agent.sb")])))
+
+(defn write-agent-config
+  "Settings for pi that know only the local model. The user's own pi settings are not used."
+  [work port {:keys [request coding]}]
+  (let [dir (fs/path work "home/agent")]
+    (fs/create-dirs dir)
+    (spit (str (fs/path dir "models.json"))
+          (json/generate-string
+           {:providers
+            {:local {:baseUrl (str "http://127.0.0.1:" port "/v1") :api "openai-completions" :apiKey "local"
+                     :compat {:supportsDeveloperRole false :supportsReasoningEffort true :maxTokensField "max_tokens"}
+                     :models [{:id (:model request "local") :reasoning true
+                               :contextWindow (:ctx-size config) :maxTokens 8192
+                               :samplingParams (dissoc request :model :reasoning_effort)}]}}}))
+    (str dir)))
+
+(defn metrics [events]
+  (let [events (keep #(try (json/parse-string % true) (catch Exception _ nil)) (str/split-lines (slurp events)))
+        replies (for [{:keys [type message]} events :when (and (= type "message_end") (= "assistant" (:role message)))] message)]
+    {:turns (count replies)
+     :output-tokens (reduce + (keep #(get-in % [:usage :output]) replies))
+     :max-context (reduce max 0 (keep #(get-in % [:usage :totalTokens]) replies))
+     :tool-calls (count (filter #(= "tool_execution_end" (:type %)) events))
+     :tool-errors (count (filter #(and (= "tool_execution_end" (:type %)) (:isError %)) events))
+     :last-stop (:stopReason (last replies))
+     :error (:errorMessage (last replies))}))
+
+(defn unittest [work port dir & args]
+  (let [r @(apply p/process {:dir dir :out :string :err :out}
+                  (concat (sandbox work port {"PYTHONPATH" "src:tests" "PYTHONDONTWRITEBYTECODE" "1"})
+                          [(str work "/repo/.venv/bin/python") "-m" "unittest"] args))]
+    {:passed (zero? (:exit r)) :summary (last (str/split-lines (str/trim (:out r)))) :output (:out r)}))
+
+(defn check
+  "Run the hidden tests and the original tests against the agent's code. Its changes to tests/ do not count here."
+  [work port id]
+  (let [dir (str (fs/path work "check"))
+        repo (str (fs/path work "repo"))
+        hidden (str "test_hidden_" (str/replace id "-" "_"))]
+    (when (fs/exists? dir) (fs/delete-tree dir {:force true}))
+    (fs/create-dirs dir)
+    (doseq [f (fs/list-dir repo) :when (not (#{".git" ".venv" "tests"} (fs/file-name f)))]
+      (if (fs/directory? f) (fs/copy-tree f (fs/path dir (fs/file-name f))) (fs/copy f dir)))
+    (fs/create-dirs (fs/path dir "tests"))
+    (doseq [f (str/split-lines (out repo "git" "ls-tree" "--name-only" (:commit config) "tests/"))]
+      (spit (str (fs/path dir f)) (out repo "git" "show" (str (:commit config) ":" f))))
+    (fs/copy (path "coding/hidden" (str hidden ".py")) (fs/path dir "tests"))
+    {:hidden (unittest work port dir "-v" hidden)
+     :original (unittest work port dir "test_lint" "test_score" "test_extracted")
+     :own (unittest work port repo "discover" "-s" "tests")}))
+
+(defn run-task [port {:keys [id coding request] :as variant} task]
+  (let [work (path "coding/work" (str id "-" (:id task)))
+        repo (prepare work)
+        agent-dir (write-agent-config work port variant)
+        events (str (fs/path work "events.jsonl"))
+        start (System/nanoTime)
+        proc (apply p/process {:dir repo :out (io/file events) :err (io/file (str work "/agent.log")) :in ""}
+                    (concat (sandbox work port {"PI_CODING_AGENT_DIR" agent-dir "PI_OFFLINE" "1"})
+                            [(str (fs/real-path (fs/which "node"))) (str (fs/real-path (fs/which "pi")))
+                             "--provider" "local" "--model" (:model request "local")
+                             "--thinking" (:thinking coding "medium") "--mode" "json" "--no-session"
+                             "--no-extensions" "--no-mcp" "--no-skills" "--offline" "--no-approve"
+                             "--tools" "read,bash,edit,write" (:prompt task)]))
+        done (deref proc (* 60000 (:timeout-min config)) nil)
+        _ (when-not done (p/destroy-tree proc) (deref proc 10000 nil))
+        minutes (/ (- (System/nanoTime) start) 6e10)]
+    (p/shell {:dir repo} "git" "add" "-A")
+    (fs/create-dirs (path "results/coding"))
+    (spit (path "results/coding" (str id "-" (:id task) ".patch")) (out repo "git" "diff" "--cached" (:commit config)))
+    (let [r (merge {:task (:id task) :minutes minutes :timeout (nil? done) :exit (:exit done)}
+                   (metrics events) (check work port (:id task)))]
+      (println (format "%-12s %-4s  hidden %-28s original %-4s own %-4s  %5.1f min  %d turns  %d tokens%s"
+                       (:id task) (if (and (-> r :hidden :passed) (-> r :original :passed)) "PASS" "FAIL")
+                       (-> r :hidden :summary) (if (-> r :original :passed) "ok" "FAIL") (if (-> r :own :passed) "ok" "FAIL")
+                       minutes (:turns r) (:output-tokens r) (if (:timeout r) "  TIMEOUT" "")))
+      r)))
+
+(defn check-reference
+  "Prove that the hidden tests fail on the original code and pass with the reference solution."
+  []
+  (let [work (path "coding/work/reference")
+        repo (prepare work)
+        result (fn [] (mapv #(-> (check work 1 (:id %)) :hidden :passed) (:tasks config)))
+        before (result)]
+    (p/shell {:dir repo} "git" "apply" (path "coding/reference.patch"))
+    (let [after (result)]
+      (println "original code: " before "\nreference:     " after)
+      (when-not (and (every? false? before) (every? true? after)) (System/exit 1)))))
+
+(defn table []
+  (str/join
+   "\n"
+   (concat
+    ["| Variant | Task | Result | Hidden tests | Minutes | Turns | Tool errors | Output tokens |" "|---|---|---|---|---:|---:|---:|---:|"]
+    (for [f (sort (map str (fs/glob (path "results/coding") "*.edn")))
+          :let [{:keys [variant results]} (edn/read-string (slurp f))]
+          {:keys [task hidden original minutes turns tool-errors output-tokens timeout]} results]
+      (format "| %s | %s | %s | %s | %.1f | %d | %d | %d |" variant task
+              (cond (and (:passed hidden) (:passed original)) "pass" timeout "FAIL (timeout)" :else "FAIL")
+              (let [n (count (re-seq #"(?m) \.\.\. " (:output hidden))) ok (count (re-seq #"(?m) \.\.\. ok$" (:output hidden)))] (str ok "/" n))
+              minutes turns tool-errors output-tokens)))))

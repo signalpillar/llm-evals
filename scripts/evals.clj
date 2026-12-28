@@ -327,6 +327,28 @@
           :when (or (empty? ids) (some #(or (= % (:id v)) (= % (:model-id v))) ids))]
     (compare-variant v)))
 
+;; ---- Coding test
+
+(load-file (path "scripts/coding.clj"))
+
+(defn code
+  "Run the coding tasks with the given variants: code <variant> [task]"
+  [[id task-id]]
+  (let [v (first (filter #(= id (:id %)) variants))
+        v (assoc v :ctx-size (:ctx-size coding/config))]
+    (when-not (:id v) (fail (str "unknown variant " id)))
+    (println "\n==" id)
+    (check-power)
+    (with-server v
+      (fn []
+        (p/process "caffeinate" "-i" "-w" (str (.pid (java.lang.ProcessHandle/current))))
+        (let [start (conditions)
+              results (vec (for [t (:tasks coding/config) :when (or (nil? task-id) (= task-id (:id t)))]
+                             (coding/run-task (:port server) v t)))]
+          (spit (path "results/coding" (str id (when task-id (str "-" task-id "-only")) ".edn"))
+                (with-out-str ((requiring-resolve 'clojure.pprint/pprint)
+                               {:variant id :conditions {:start start :end (conditions)} :results results}))))))))
+
 ;; ---- Report
 
 (defn row [{:keys [id hidden-thinking]}]
@@ -380,13 +402,14 @@
 (def commands
   {"check-tools" check-tools "clone-llama" clone-llama
    "build-llama" build-llama "install-litert" install-litert
-   "install-neutrino" install-neutrino "check-sandbox" check-sandbox "setup" setup "report" report})
+   "install-neutrino" install-neutrino "check-sandbox" check-sandbox "setup" setup "report" report "check-coding" coding/check-reference})
 
 (let [[cmd & args] *command-line-args*]
   (cond
     (= cmd "compare") (compare-all args)
     (= cmd "serve") (serve args)
+    (= cmd "code") (code args)
     (= cmd "fetch-models") (fetch-models args)
     (commands cmd) ((commands cmd))
-    :else (do (println "commands:" (str/join " " (sort (conj (keys commands) "compare" "fetch-models" "serve"))))
+    :else (do (println "commands:" (str/join " " (sort (conj (keys commands) "code" "compare" "fetch-models" "serve"))))
               (System/exit (if cmd 1 0)))))

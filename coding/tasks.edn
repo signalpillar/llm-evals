@@ -1,0 +1,13 @@
+;; Coding tasks for an agent in a copy of a real project.
+;; The agent sees only :prompt. The tests in coding/hidden check the result.
+{:repo "../ouou-lint"
+ :commit "02ffd40"
+ :ctx-size 32768
+ :timeout-min 40
+ :tasks
+ [{:id "file-names"
+   :prompt "Bug report: `ouou-lint lint` silently skips some changed files. When a changed file has a space in its name (for example `my notes.yaml`) or a non-ASCII character (for example `café.yaml`), a rule with the path glob `*.yaml` is never applied to it. The input is the normal output of `git diff`. Reproduce the bug with real `git diff` output, find the cause and fix it, so that these files are linted and findings show their real names. Add tests. Run the tests with `.venv/bin/python -m unittest discover -s tests`."}
+  {:id "large-hunk"
+   :prompt "In src/ouou_lint/lint.py, `chunk` cuts a hunk that is longer than the limit, so the rest of that hunk is never judged. Change `chunk` so that nothing is lost: split an oversized hunk at line ends into several pieces. Each chunk must be at most `limit` characters long, and each piece must start with the `@@ ... @@` header line of its hunk. If a single line is too long for one piece, split that line into parts, and start each part with the same first character (`+`, `-` or space) as the line. Small hunks must still be grouped as they are now. Update the tests and the docstring. Run the tests with `.venv/bin/python -m unittest discover -s tests`."}
+  {:id "json-output"
+   :prompt "Add an option `--format {text,json}` to `ouou-lint lint`. The default is `text` and its output must not change. With `json`, print one JSON array to stdout and nothing else on stdout. Each finding is an object with the fields `path`, `rule` (the rule key), `score` (a number), `why`, `fix` and `source` (an object with `name` and `url`). Without findings, print `[]`. The exit codes do not change. Add tests and document the option in README.md. Run the tests with `.venv/bin/python -m unittest discover -s tests`."}]}

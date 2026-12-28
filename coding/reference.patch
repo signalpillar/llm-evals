@@ -1,0 +1,113 @@
+diff --git a/README.md b/README.md
+index 77a450d..b5a2ca9 100644
+--- a/README.md
++++ b/README.md
+@@ -225,3 +225,5 @@ Use `.venv/bin/ouou-lint`, not an installed `ouou-lint`, so the schema comes fro
+ 
+ MIT.
+ The example rules paraphrase third-party guidelines; see each rule's `source.url` for the original and its license.
++
++`ouou-lint lint --format json` prints the findings as a JSON array.
+diff --git a/src/ouou_lint/cli.py b/src/ouou_lint/cli.py
+index 5432b15..d069245 100644
+--- a/src/ouou_lint/cli.py
++++ b/src/ouou_lint/cli.py
+@@ -31,8 +31,11 @@ def cmd_lint(args):
+         print('ouou-lint: the diff on stdin has no changed files, so nothing was checked (--require-diff)', file=sys.stderr)
+         return 2
+     findings = lint.lint_diff(diff, rules, lint.jev_asker())
+-    for finding in findings:
+-        print(lint.format_finding(finding))
++    if args.format == 'json':
++        print(json.dumps([lint.finding_data(f) for f in findings], indent=2, ensure_ascii=False))
++    else:
++        for finding in findings:
++            print(lint.format_finding(finding))
+     return 1 if findings else 0
+ 
+ 
+@@ -58,6 +61,7 @@ def build_parser():
+     li = sub.add_parser('lint', help='lint a unified diff (stdin) against rules with Jev')
+     li.add_argument('--rules', nargs='+', required=True, metavar='FILE', help='rule files (JSON), merged')
+     li.add_argument('--require-diff', action='store_true', help='exit 2 when stdin has no changed files (an empty diff is a mistake, not a pass)')
++    li.add_argument('--format', choices=['text', 'json'], default='text', help='output format (default text)')
+     li.set_defaults(func=cmd_lint)
+     s = sub.add_parser('score', help='score rules on hand-labelled examples and suggest thresholds')
+     s.add_argument('--rules', nargs='+', required=True, metavar='FILE', help='rule files (JSON), merged')
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..1a7d5ef 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -24,23 +24,55 @@ READING_GUIDE = ('Unified diff of one file. Lines starting with + were added, -
+ Finding = namedtuple('Finding', 'rule path score')
+ 
+ 
++def _real_path(raw):
++    """The file name from a `+++` line. Git ends a name with a space with a tab, and quotes unusual names."""
++    raw = raw.rstrip('\t')
++    if raw.startswith('"') and raw.endswith('"'):
++        escapes = {'n': '\n', 't': '\t', 'r': '\r', 'a': '\a', 'b': '\b', 'f': '\f', 'v': '\v', '"': '"', '\\': '\\'}
++        decode = lambda m: chr(int(m[1], 8)) if m[1][0].isdigit() else escapes[m[1]]
++        chars = re.sub(r'\\([0-7]{3}|.)', decode, raw[1:-1].encode().decode('latin-1'))
++        raw = chars.encode('latin-1').decode('utf-8', errors='replace')
++    return raw.removeprefix('b/')
++
++
+ def split_diff(text):
+     """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
++        match = re.search(r'(?m)^\+\+\+ (b/.+|"b/.+"\t?)$', section)
+         if not match:
+             continue
+         hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        files[_real_path(match.group(1))] = hunks
+     return files
+ 
+ 
++def _pieces(hunk, limit):
++    """The hunk in pieces of at most `limit` chars, each with the hunk header; long lines are split."""
++    if len(hunk) <= limit:
++        return [hunk]
++    header, *lines = hunk.splitlines(True)
++    room = limit - len(header)
++    parts = []
++    for line in lines:
++        if len(line) <= room:
++            parts.append(line)
++            continue
++        body, width = line[1:].rstrip('\n'), room - 2
++        parts += [f'{line[0]}{body[i:i + width]}\n' for i in range(0, len(body), width)]
++    pieces, current = [], header
++    for part in parts:
++        if len(current) + len(part) > limit:
++            pieces.append(current)
++            current = header
++        current += part
++    return pieces + [current]
++
++
+ def chunk(hunks, limit=MAX_CHUNK_CHARS):
+-    """Group hunks into chunks of at most `limit` chars; a single oversized hunk is cut."""
++    """Group hunks into chunks of at most `limit` chars; an oversized hunk is split, and nothing is lost."""
+     chunks, current = [], ''
+-    for hunk in hunks:
+-        hunk = hunk[:limit]
++    for hunk in (piece for h in hunks for piece in _pieces(h, limit)):
+         if current and len(current) + len(hunk) > limit:
+             chunks.append(current)
+             current = ''
+@@ -86,6 +118,11 @@ def format_finding(f):
+             f'  source: {f.rule.source.name} {f.rule.source.url}')
+ 
+ 
++def finding_data(f):
++    return {'path': f.path, 'rule': f.rule.key, 'score': f.score, 'why': f.rule.why, 'fix': f.rule.fix,
++            'source': {'name': f.rule.source.name, 'url': f.rule.source.url}}
++
++
+ def jev_asker(environ=os.environ):
+     """An `ask` that sends questions to Jev; JEV_API_KEY is required, JEV_ENDPOINT and JEV_MODEL are optional."""
+     key = environ.get('JEV_API_KEY')

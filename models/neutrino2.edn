@@ -11,6 +11,7 @@
  :variants
  [{:id "neutrino2-draft"
    :engine :neutrino
+   :coding {:thinking "medium"}
    :runs 3}
   {:id "neutrino2"
    :engine :neutrino
