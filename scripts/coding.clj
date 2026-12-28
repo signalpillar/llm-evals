@@ -112,7 +112,7 @@
         start (System/nanoTime)
         proc (apply p/process {:dir repo :out (io/file events) :err (io/file (str work "/agent.log")) :in ""}
                     (concat (sandbox work port {"PI_CODING_AGENT_DIR" agent-dir "PI_OFFLINE" "1"})
-                            [(str (fs/real-path (fs/which "node"))) (str (fs/real-path (fs/which "pi")))
+                            [(str (fs/real-path (fs/which "pi")))
                              "--provider" "local" "--model" (:model request "local")
                              "--thinking" (:thinking coding "medium") "--mode" "json" "--no-session"
                              "--no-extensions" "--no-mcp" "--no-skills" "--offline" "--no-approve"
@@ -120,6 +120,11 @@
         done (deref proc (* 60000 (:timeout-min config)) nil)
         _ (when-not done (p/destroy-tree proc) (deref proc 10000 nil))
         minutes (/ (- (System/nanoTime) start) 6e10)]
+    ;; Without a reply from the model there is no result to record.
+    (when (zero? (:turns (metrics events)))
+      (println (str "error: the agent got no reply from the model. Its log " work "/agent.log starts with:\n"
+                    (str/join "\n" (take 8 (str/split-lines (slurp (str work "/agent.log")))))))
+      (throw (ex-info "no agent run" {})))
     (p/shell {:dir repo} "git" "add" "-A")
     (fs/create-dirs (path "results/coding"))
     (spit (path "results/coding" (str id "-" (:id task) ".patch")) (out repo "git" "diff" "--cached" (:commit config)))
