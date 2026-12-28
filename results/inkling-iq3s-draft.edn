@@ -1,0 +1,66 @@
+{:variant "inkling-iq3s-draft",
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "32%",
+   :swap-used "21998.38M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "32%",
+   :swap-used "21942.38M"}},
+ :results
+ [{:passed true,
+   :task "logic",
+   :content
+   "Multiples of 3: 333  \nMultiples of 5: 200  \nMultiples of 15: 66  \nMultiples of 3 or 5: 333 + 200 − 66 = 467  \n\nAmong these, multiples of 7: multiples of 21 = 47, multiples of 35 = 28, multiples of 105 = 9, so 47 + 28 − 9 = 66.  \n\n467 − 66 = 401\n\n401",
+   :ttft-s 0.7398822500836104,
+   :tools [],
+   :reasoning
+   "We need answer math. Need compute carefully. Problem: integers 1 to 1000 divisible by 3 or 5, but not by 7. Count = |A ∪ B| - |(A ∪ B) ∩ C| where A=div by3, B=div by5, C=div by7. Alternatively count divisible by 3 or5, then subtract those also divisible by7.\n\nTotal by3: floor(1000/3)=333 (3*333=999). by5:200. by15: floor(1000/15)=66 (15*66=990). Union=333+200-66=467.\nDivisible by 3 and7: by21: floor(1000/21)=47 (21*47=987). by5 and7: by35: floor(1000/35)=28 (35*28=980). by3 and5 and7: by105: floor(1000/105)=9 (105*9=945). Count in (A∪B) and C = |A∩C| + |B∩C| - |A∩B∩C| = 47+28-9=66. Result=467-66=401.\nCheck via inclusion-exclusion alternative: divisible by 3 or5 but not7 = (div3 not7)+(div5 not7) maybe with overlap. Count div3 not7 =333 - |3&7|(47)=286. Count div5 not7 =200 -28=172. Sum=458. Subtract double-counted numbers divisible by both3&5 but not7: |A∩B| =66; subtract those divisible by7: |A∩B∩C|=9 ->57. Result=458-57=401. Good.\nNeed end with number. We can give concise explanation and final line just number? User says End with the number. We can provide computation ending with 401. Ensure final answer ends with number. No extra after.",
+   :finish "stop",
+   :prompt-tokens 46,
+   :tokens 548,
+   :decode-tps 20.429354156556553,
+   :total-s 27.655111582949758}
+  {:passed true,
+   :task "code",
+   :content
+   "```python\nimport re\n\ndef parse_duration(s):\n    if not isinstance(s, str):\n        raise ValueError(f\"Invalid duration: {s!r}\")\n    match = re.fullmatch(r\"(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?\", s)\n    if match is None:\n        raise ValueError(f\"Invalid duration: {s!r}\")\n    days, hours, minutes, seconds = match.groups()\n    if days is None and hours is None and minutes is None and seconds is None:\n        raise ValueError(f\"Invalid duration: {s!r}\")\n    return (\n        (int(days) * 86400 if days is not None else 0)\n        + (int(hours) * 3600 if hours is not None else 0)\n        + (int(minutes) * 60 if minutes is not None else 0)\n        + (int(seconds) if seconds is not None else 0)\n    )\n```",
+   :ttft-s 1.057801292045042,
+   :tools [],
+   :reasoning
+   "The user wants a Python function parse_duration(s) converting strings like '1h30m', '45s', '2d4h' to total seconds. Units d,h,m,s. Each unit can occur at most once, units must be in order d,h,m,s. Raise ValueError for any other input including empty string. Reply with one Python code block only.\n\nNeed ensure robust parsing. Let's design.\n\nApproach: use regex or manual. Valid string: concatenation of optional segments each matching digits+unit where units are in order d,h,m,s, each at most once, at least one segment required. Are digits allowed to be zero? Probably yes? '0s' total 0? It says string such as... raise ValueError for any other input. '0s' is valid format: digit 0 with unit s. Should return 0. '00d'? Digits likely no leading zeros restriction. Spec doesn't say. Allow any digits. Each unit at most once and in order. Order d,h,m,s and each at most once: Could be '4h2d'? No order violation -> ValueError. '1h1m' ok. '1h1h' repeated -> ValueError. Empty -> ValueError. Non-str? Maybe raise ValueError? \"for any other input\" could include non-string; raising ValueError for non-string? If input is None, regex would TypeError. We can explicitly check isinstance(s,str) and raise ValueError. That fits \"any other input\".\n\nImplementation via regex: r'^(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$' with at least one group non-None. But is that enough for \"each unit can occur at most once and order d,h,m,s\"? Since each unit has a single optional group, repeated unit impossible, and order enforced by fixed pattern. But subtle: pattern allows 'd' followed by nothing? e.g. 'd' without digits doesn't match because (\\d+) mandatory if group present? But optional group (?:(\\d+)d)? can match empty string, not 'd'. 'd' alone: optional d group won't match (needs digits), h group no, m no, s no, then end fails -> ValueError. Good. '1x' fails.\n\nHowever regex pattern with optional groups allows empty total ('(?:...)?' all optional) matches empty string. Need at least one digit group. Check if all groups None -> ValueError.\n\nOne nuance: Pattern allows e.g. '1d0h'? yes order ok, each once. Fine. '000s' -> digits 0, returns 0. Valid. '1h30m' returns 3600+1800=5400. '2d4h' returns 172800+14400=187200? 2*86400=172800; 4*3600=14400; total 187200.\n\nPotential issue: group for m (minutes) vs s seconds; 'm' could be minutes, 's' seconds. Yes units are d,h,m,s; standard d=day, h=hour, m=minute, s=second.\n\nCould use manual parsing to avoid regex backtracking, but regex fine.\n\nNeed one Python code block only. No extra text. Code block should contain function only maybe imports? Regex import inside. Keep concise.\n\nEnsure ValueError for bool? isinstance(True,str) false -> ValueError. Fine.\n\nLet's craft:\n\nimport re\n\ndef parse_duration(s):\n    if not isinstance(s, str):\n        raise ValueError(...)\n    m = re.fullmatch(r'(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?', s)\n    if m is None:\n        raise ValueError(f'Invalid duration: {s!r}')\n    d,h,mi,sec = m.groups()\n    if d is None and h is None and mi is None and sec is None:\n        raise ValueError(...)\n    return (int(d)*86400 if d else 0) + ...\n\nNote: use variable name m for minute but conflicts with regex match variable. Use minutes. Seconds: 's' group name cannot use s? fine.\n\nEdge: s empty: fullmatch of all-optional pattern against '' returns match with all groups None; then check all None -> raise. Good. Or regex could be r'^(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$' with fullmatch; fine.\n\nIs allowing leading zeros acceptable? Likely. If they expect '0h'? maybe valid. No mention. Keep allowed.\n\nOnly code block. Done.",
+   :finish "stop",
+   :prompt-tokens 117,
+   :tokens 1413,
+   :decode-tps 19.156781064526278,
+   :total-s 74.76557229203172}
+  {:passed true,
+   :task "long-log",
+   :content "req-7f3a9",
+   :ttft-s 24.13850795896724,
+   :tools [],
+   :reasoning
+   "We need answer request id of one entry with status FAILED for service 'billing'. Need scan logs carefully. We can think here.\n\nList billing entries and statuses:\n2026-12-01T10:00:01 billing req-03dde OK ms=49\n10:00:05 billing req-0b99a OK ms=197\n10:00:09 billing req-13556 OK ms=345\n10:00:13 billing req-1b112 OK ms=93\n10:00:17 billing req-22cce OK ms=241\n10:00:21 billing req-2a88a OK ms=389\n10:00:25 billing req-32446 OK ms=137\n10:00:29 billing req-3a002 OK ms=285\n10:00:33 billing req-41bbe OK ms=33\n10:00:37 billing req-4977a OK ms=181\n10:00:41 billing req-51336 OK ms=329\n10:00:45 billing req-58ef2 OK ms=77\n10:00:49 billing req-60aae OK ms=225\n10:00:53 billing req-6866a OK ms=373\n10:00:57 billing req-70226 OK ms=121\n10:01:01 billing req-77de2 OK ms=269\n10:01:05 billing req-7f99e OK ms=17\n10:01:09 billing req-8755a OK ms=165\n10:01:13 billing req-8f116 OK ms=313\n10:01:17 billing req-96cd2 OK ms=61\n10:01:21 billing req-9e88e OK ms=209\n10:01:25 billing req-a644a OK ms=357\n10:01:29 billing req-ae006 OK ms=105\n10:01:33 billing req-b5bc2 OK ms=253\n10:01:37 billing req-7f3a9 FAILED ms=401  (yes)\n10:01:41 billing req-c533a OK ms=149\n10:01:45 billing req-ccef6 OK ms=297\n10:01:49 billing req-d4ab2 OK ms=45\n10:01:53 billing req-dc66e OK ms=193\n10:01:57 billing req-e422a OK ms=341\n10:02:01 billing req-ebde6 OK ms=89\n10:02:05 billing req-f39a2 OK ms=237\n10:02:09 billing req-fb55e OK ms=385\n10:02:13 billing req-0311a OK ms=133\n10:02:17 billing req-0acd6 OK ms=281\n10:02:21 billing req-12892 OK ms=29\n10:02:25 billing req-1a44e OK ms=177\n10:02:29 billing req-2200a OK ms=325\n\nOnly failed billing is req-7f3a9. Need reply with request id only. Ensure not id req-?? The log line: 2026-12-01T10:01:37Z service=billing id=req-7f3a9 status=FAILED ms=401. Yes.\n\nFinal should only request id. No extra.",
+   :finish "stop",
+   :prompt-tokens 4561,
+   :tokens 785,
+   :decode-tps 23.75066080664544,
+   :total-s 57.1482623340562}
+  {:passed true,
+   :task "tool",
+   :content "",
+   :ttft-s 1.4143567909486592,
+   :tools
+   [{:name "web_fetch",
+     :arguments
+     "{\"url\":\"https://huggingface.co/LoyalAI/loyal-6gb\"}"}],
+   :reasoning
+   "The user wants me to read a Hugging Face model page and tell me the license. Let me fetch the URL.",
+   :finish "tool_calls",
+   :prompt-tokens 139,
+   :tokens 73,
+   :decode-tps 23.021550528929144,
+   :total-s 4.664524666033685}]}

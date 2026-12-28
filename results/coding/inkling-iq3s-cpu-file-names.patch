@@ -1,0 +1,74 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..15db1da 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -24,15 +24,67 @@ READING_GUIDE = ('Unified diff of one file. Lines starting with + were added, -
+ Finding = namedtuple('Finding', 'rule path score')
+ 
+ 
++_ESCAPES = {'a': 0x07, 'b': 0x08, 'f': 0x0c, 'n': 0x0a, 'r': 0x0d, 't': 0x09, 'v': 0x0b,
++           '\\': 0x5c, '"': 0x22, "'": 0x27}
++
++
++def _unquote_path(token):
++    """Git's C-style quoted path: octal bytes (\DDD) plus standard escapes; the bytes are UTF-8."""
++    out = bytearray()
++    i = 0
++    while i < len(token):
++        c = token[i]
++        if c != '\\':
++            out.extend(c.encode('utf-8'))
++            i += 1
++            continue
++        digits = token[i + 1:i + 4]
++        if len(digits) == 3 and digits.isdigit() and all(ch in '01234567' for ch in digits):
++            out.append(int(digits, 8))
++            i += 4
++            continue
++        esc = token[i + 1]
++        if esc in _ESCAPES:
++            out.append(_ESCAPES[esc])
++            i += 2
++            continue
++        out.append(ord(esc))
++        i += 2
++    return out.decode('utf-8')
++
++
++def _path_from_line(line):
++    """The path the file changed to, from a `+++` line; None when the file was deleted (`/dev/null`).
++
++    git quotes a path with non-ASCII or special bytes (`"b/caf\\303\\251.yaml"`) and adds a
++    trailing tab after a path with spaces (`b/my notes.yaml\t`), and leaves plain paths alone.
++    """
++    line = line.strip()
++    match = re.match(r'\+\+\+ (.*)$', line)
++    if not match:
++        return None
++    rest = match.group(1)
++    if rest.startswith('"'):
++        path = _unquote_path(rest[1:-1])
++    else:
++        path = rest.rstrip('\t')
++    if path == '/dev/null':
++        return None
++    return path[2:] if path.startswith('b/') else path
++
++
+ def split_diff(text):
+     """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
++        match = re.search(r'(?m)^\+\+\+ (.+)$', section)
+         if not match:
+             continue
++        path = _path_from_line(match.group(0))
++        if path is None:
++            continue
+         hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        files[path] = hunks
+     return files
+ 
+ 

@@ -1,0 +1,121 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..1725f90 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -6,6 +6,7 @@ and a rule fires when Jev's confidence reaches the rule's threshold.
+ Rule files are validated by the pydantic model in guidelines.py.
+ Rule file format and usage: README.md.
+ """
++import codecs
+ import fnmatch
+ import json
+ import os
+@@ -24,15 +25,47 @@ READING_GUIDE = ('Unified diff of one file. Lines starting with + were added, -
+ Finding = namedtuple('Finding', 'rule path score')
+ 
+ 
++def _unquote_path(line):
++    """Decode a quoted git diff path (`"b/caf\\303\\251.yaml"`) into a real path."""
++    raw = line[1:-1]
++    decoded = codecs.escape_decode(raw.encode('ascii'))[0]
++    return decoded.decode('utf-8')
++
++
++def _b_path(section):
++    """The `b/` path from a section's `+++` line; None for deleted/new files.
++
++    Git quotes the path (`"b/caf\\303\\251.yaml"`) when it contains bytes outside the printable
++    range, and leaves a trailing TAB after unquoted paths that contain a space; both forms are decoded.
++    """
++    match = re.search(r'(?m)^\+\+\+ (.*)$', section)
++    if not match:
++        return None
++    line = match.group(1)
++    if line == '/dev/null':
++        return None
++    if line.startswith('"'):
++        if not line.endswith('"'):
++            return None
++        path = _unquote_path(line)
++    else:
++        path = line.rstrip('\t')
++    if path.startswith('b/'):
++        path = path[2:]
++    else:
++        return None
++    return path
++
++
+ def split_diff(text):
+     """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
+-        if not match:
++        path = _b_path(section)
++        if path is None:
+             continue
+         hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        files[path] = hunks
+     return files
+ 
+ 
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..30178ae 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -153,3 +153,53 @@ class LintDiff(unittest.TestCase):
+ 
+ if __name__ == '__main__':
+     unittest.main()
++
++
++def real_diff_with_odd_paths():
++    """A real `git diff` (not a hand-written one) over files whose names contain a space and non-ASCII."""
++    import subprocess
++
++    tmp = Path(tempfile.mkdtemp())
++
++    def git(*args):
++        return subprocess.check_output(['git', *args], cwd=tmp, text=True)
++
++    git('init', '-q')
++    git('config', 'user.email', 't@t')
++    git('config', 'user.name', 't')
++    (tmp / 'workflows').mkdir()
++    (tmp / 'workflows' / 'my notes.yaml').write_text('a: 1\n')
++    (tmp / 'workflows' / 'café.yaml').write_text('b: 2\n')
++    git('add', '-A')
++    git('commit', '-qm', 'init')
++    (tmp / 'workflows' / 'my notes.yaml').write_text('a: 1\na: 2\n')
++    (tmp / 'workflows' / 'café.yaml').write_text('b: 2\nb: 3\n')
++    return git('diff')
++
++
++class SplitDiffOddPaths(unittest.TestCase):
++    def test_spaced_and_non_ascii_paths_are_parsed_from_real_git_diff(self):
++        files = lint.split_diff(real_diff_with_odd_paths())
++        self.assertEqual(set(files), {'workflows/my notes.yaml', 'workflows/café.yaml'})
++        self.assertTrue(all(len(hunks) == 1 for hunks in files.values()))
++
++    def test_rules_with_a_glob_apply_to_spaced_and_non_ascii_paths(self):
++        diff = real_diff_with_odd_paths()
++        files = lint.split_diff(diff)
++        rule = rules({**RULE, 'paths': ['*.yaml']})[0]
++        self.assertEqual(lint.coverage(diff, [rule]), (2, 2))
++        for path in files:
++            self.assertEqual([r.key for r in lint.rules_for(path, [rule])], ['r1'])
++
++    def test_finding_shows_the_real_path_for_spaced_and_non_ascii_files(self):
++        diff = real_diff_with_odd_paths()
++
++        def ask(state, questions):
++            return {'answers': {k: {'noul': 0.9} for k in questions}}
++
++        findings = lint.lint_diff(diff, rules({**RULE, 'paths': ['*.yaml']}), ask)
++        self.assertEqual(sorted(f.path for f in findings),
++                         ['workflows/café.yaml', 'workflows/my notes.yaml'])
++        text = '\n'.join(lint.format_finding(f) for f in findings)
++        self.assertIn('workflows/café.yaml', text)
++        self.assertIn('workflows/my notes.yaml', text)

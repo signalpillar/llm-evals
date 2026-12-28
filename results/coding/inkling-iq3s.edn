@@ -1,0 +1,96 @@
+{:variant "inkling-iq3s",
+ :project
+ {:repo "https://github.com/signalpillar/ouou-lint.git",
+  :commit "02ffd407c1fa7e8548a75db018d8a3fb3b954fa2",
+  :tasks-sha256 "20904dbd5264fc61",
+  :pi "1.7.0"},
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "24%",
+   :swap-used "21934.38M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "15%",
+   :swap-used "29103.06M"}},
+ :results
+ [{:tool-calls 21,
+   :turns 21,
+   :max-context 19425,
+   :exit 0,
+   :task "file-names",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "...................................\n----------------------------------------------------------------------\nRan 35 tests in 0.179s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.051s\n\nOK\n"},
+   :output-tokens 8532,
+   :last-stop "stop",
+   :hidden
+   {:passed false,
+    :summary "FAILED (failures=1)",
+    :output
+    "test_deleted_file_is_still_skipped (test_hidden_file_names.HiddenFileNames.test_deleted_file_is_still_skipped) ... ok\ntest_findings_show_real_names (test_hidden_file_names.HiddenFileNames.test_findings_show_real_names) ... ok\ntest_space_and_accent_from_the_report (test_hidden_file_names.HiddenFileNames.test_space_and_accent_from_the_report) ... ok\ntest_split_diff_gives_real_names (test_hidden_file_names.HiddenFileNames.test_split_diff_gives_real_names) ... FAIL\n\n======================================================================\nFAIL: test_split_diff_gives_real_names (test_hidden_file_names.HiddenFileNames.test_split_diff_gives_real_names)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/inkling-iq3s-file-names/check/tests/test_hidden_file_names.py\", line 21, in test_split_diff_gives_real_names\n    self.assertEqual(sorted(lint.split_diff(git_diff(NAMES))), sorted(NAMES))\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['café.yaml', 'my notes.yaml', 'plain.yaml'] != ['a \"quoted\" name.yaml', 'café.yaml', 'dir [58 chars]aml']\n\nFirst differing element 0:\n'café.yaml'\n'a \"quoted\" name.yaml'\n\nSecond list contains 3 additional elements.\nFirst extra element 3:\n'my notes.yaml'\n\n- ['café.yaml', 'my notes.yaml', 'plain.yaml']\n+ ['a \"quoted\" name.yaml',\n+  'café.yaml',\n+  'dir with space/ü.yaml',\n+  'my notes.yaml',\n+  'plain.yaml',\n+  '日本 語.yaml']\n\n----------------------------------------------------------------------\nRan 4 tests in 0.114s\n\nFAILED (failures=1)\n"},
+   :tool-errors 1,
+   :error nil,
+   :minutes 10.212502890283334,
+   :timeout false}
+  {:tool-calls 3,
+   :turns 4,
+   :max-context 15431,
+   :exit 0,
+   :task "large-hunk",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.054s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.057s\n\nOK\n"},
+   :output-tokens 8321,
+   :last-stop "length",
+   :hidden
+   {:passed false,
+    :summary "FAILED (failures=3)",
+    :output
+    "test_long_line_is_split_with_its_marker (test_hidden_large_hunk.HiddenLargeHunk.test_long_line_is_split_with_its_marker) ... FAIL\ntest_mixed_sizes_keep_all_lines (test_hidden_large_hunk.HiddenLargeHunk.test_mixed_sizes_keep_all_lines) ... FAIL\ntest_no_line_is_lost (test_hidden_large_hunk.HiddenLargeHunk.test_no_line_is_lost) ... FAIL\ntest_small_hunks_are_still_grouped (test_hidden_large_hunk.HiddenLargeHunk.test_small_hunks_are_still_grouped) ... ok\n\n======================================================================\nFAIL: test_long_line_is_split_with_its_marker (test_hidden_large_hunk.HiddenLargeHunk.test_long_line_is_split_with_its_marker)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/inkling-iq3s-large-hunk/check/tests/test_hidden_large_hunk.py\", line 23, in test_long_line_is_split_with_its_marker\n    self.assertEqual(''.join(p[1:] for p in parts), body)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 'abcd[64 chars]qrstu' != 'abcd[64 chars]qrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghij[382 chars]cdef'\n- abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstu\n+ abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdef\n\n\n======================================================================\nFAIL: test_mixed_sizes_keep_all_lines (test_hidden_large_hunk.HiddenLargeHunk.test_mixed_sizes_keep_all_lines)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/inkling-iq3s-large-hunk/check/tests/test_hidden_large_hunk.py\", line 33, in test_mixed_sizes_keep_all_lines\n    self.assertEqual(got, ['+1'] + [f'+b{i:02}' for i in range(60)] + ['+2'])\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['+1'[111 chars]', '+2'] != ['+1'[111 chars]', '+b14', '+b15', '+b16', '+b17', '+b18', '+b[325 chars]'+2']\n\nFirst differing element 15:\n'+2'\n'+b14'\n\nSecond list contains 46 additional elements.\nFirst extra element 16:\n'+b15'\n\nDiff is 678 characters long. Set self.maxDiff to None to see it.\n\n======================================================================\nFAIL: test_no_line_is_lost (test_hidden_large_hunk.HiddenLargeHunk.test_no_line_is_lost)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/inkling-iq3s-large-hunk/check/tests/test_hidden_large_hunk.py\", line 15, in test_no_line_is_lost\n    self.assertEqual(got, lines)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^\nAssertionError: Lists differ: ['+li[251 chars]'+lin'] != ['+li[251 chars]'+line 017\\n', '+line 018\\n', '+line 019\\n', '[1193 chars]9\\n']\n\nFirst differing element 17:\n'+lin'\n'+line 017\\n'\n\nSecond list contains 82 additional elements.\nFirst extra element 18:\n'+line 018\\n'\n\nDiff is 1811 characters long. Set self.maxDiff to None to see it.\n\n----------------------------------------------------------------------\nRan 4 tests in 0.001s\n\nFAILED (failures=3)\n"},
+   :tool-errors 0,
+   :error nil,
+   :minutes 9.258996134033334,
+   :timeout false}
+  {:tool-calls 9,
+   :turns 10,
+   :max-context 19388,
+   :exit 0,
+   :task "json-output",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "....................................\n----------------------------------------------------------------------\nRan 36 tests in 0.055s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.059s\n\nOK\n"},
+   :output-tokens 5123,
+   :last-stop "stop",
+   :hidden
+   {:passed true,
+    :summary "OK",
+    :output
+    "test_findings (test_hidden_json_output.HiddenJsonOutput.test_findings) ... ok\ntest_no_findings (test_hidden_json_output.HiddenJsonOutput.test_no_findings) ... ok\ntest_readme_names_the_option (test_hidden_json_output.HiddenJsonOutput.test_readme_names_the_option) ... coding/work/inkling-iq3s-json-output/check/tests/test_hidden_json_output.py:29: ResourceWarning: unclosed file <_io.TextIOWrapper name='README.md' mode='r' encoding='UTF-8'>\n  self.assertIn('--format', open('README.md').read())\nResourceWarning: Enable tracemalloc to get the object allocation traceback\nok\ntest_text_is_unchanged (test_hidden_json_output.HiddenJsonOutput.test_text_is_unchanged) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.005s\n\nOK\n"},
+   :tool-errors 0,
+   :error nil,
+   :minutes 7.143934225683333,
+   :timeout false}]}
