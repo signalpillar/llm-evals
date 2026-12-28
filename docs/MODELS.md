@@ -13,6 +13,7 @@ You can run the cells of this page from the project folder, for example `runme r
 | [Glimmer, Ora quantization](#muse-glimmer-15-30b-ora-quantization) | 8.3 or 10.0 GiB | llama.cpp | Apache 2.0 |
 | [Gemma 4 E4B](#gemma-4-e4b-on-the-apple-neural-engine) | 3.7 GiB | LiteRT-LM | Apache 2.0 |
 | [Neutrino-2 26.4B](#neutrino-2-264b) | 4.5 GiB | its own, in a sandbox | limits for companies |
+| [Inkling-2-Mini 26.4B](#inkling-2-mini-264b-iq3_s) | 10.6 GiB | llama.cpp | Apache 2.0 |
 | [Loyal 6GB](#loyal-6gb) | 5.7 GiB | patched llama.cpp | Apache 2.0 |
 | [Minico M2.1 1.7B](#minico-m21-17b) | 1.0 or 1.3 GiB | llama.cpp | limits for companies |
 
@@ -118,6 +119,23 @@ bb scripts/evals.clj install-neutrino
 
 ```sh {"name":"compare-neutrino2"}
 bb scripts/evals.clj compare neutrino2
+```
+
+## Inkling-2-Mini 26.4B, IQ3_S
+
+[Model card](https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF).
+Settings: `models/inkling.edn`.
+It is the base model of Neutrino-2, and it runs in the normal llama.cpp without a sandbox.
+
+- It passed all 12 short runs, and also all four tasks with its draft model.
+- `llama-bench` gives 26 tokens/s on a rested Mac, and 20 after some minutes of continuous work.
+- Its draft model gives no gain on this Mac: about the same speed for code, and slower for prose.
+- Do not start it with `--flash-attn on`.
+  This setting moves work to the CPU: 7 tokens/s for a long prompt, and 18 with the automatic setting.
+- In the [coding test](../README.md#coding-test) it solved 3 of 3 tasks in one run and 1 of 3 in the next.
+
+```sh {"name":"compare-inkling"}
+bb scripts/evals.clj compare inkling
 ```
 
 ## Loyal 6GB

@@ -10,7 +10,8 @@ This project runs local models on one Mac, with the same tasks and the same meas
 > [!TIP]
 > The short answer for a base M5 with 34 GB RAM: **Neutrino-2**.
 > It passed all short tasks at 58 tokens/s and uses about 5 GiB of memory.
-> For an agent that changes code, **Glimmer (Ora 2.5-bit)** was better, but much slower: it solved 3 of 3 tasks, and Neutrino-2 solved 1.
+> The best choice with an open runtime is **Inkling-2-Mini**: it also passed all short tasks, at 20 tokens/s.
+> For an agent that changes code, **Glimmer (Ora 2.5-bit)** looks best so far, but it is slow and has only one run.
 
 [Quick start](#quick-start) · [Results](#results) · [Choose a model](#choose-a-model) · [How it works](#how-it-works) · [Coding test](#coding-test) · [What we learned](#what-we-learned) · [Notes for each model](docs/MODELS.md) · [Why we like this setup](WHY.md)
 
@@ -49,6 +50,7 @@ The best variant of each model, on 28 December 2026:
 | Model | Logic | Code | Long log | Tool call | Tokens/s | Minutes for all four |
 |---|:---:|:---:|:---:|:---:|---:|---:|
 | **Neutrino-2** | ✅ | ✅ | ✅ | ✅ | 58 | **0.9** |
+| **Inkling-2-Mini, IQ3_S** | ✅ | ✅ | ✅ | ✅ | 20 | 2.5 |
 | **Glimmer, Ora 2.5-bit** | ✅ | ✅ | ✅ | ✅ | 10 | 7.5 |
 | Glimmer, Q4_K | ✅ | ✅ | ✅ | ✅ | 10 | 8.3 |
 | Glimmer, Ora 3.1-bit | ✅ | ✅ | ⚠️ 2 of 3 | ✅ | 12 | 8.9 |
@@ -60,9 +62,9 @@ The best variant of each model, on 28 December 2026:
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#5B2EFF"}}}}%%
 xychart-beta
     title "Minutes for all four tasks - shorter is better"
-    x-axis ["Neutrino-2", "Gemma 4", "Ora 2.5-bit", "Glimmer Q4_K", "Minico", "Ora 3.1-bit", "Loyal"]
+    x-axis ["Neutrino-2", "Gemma 4", "Inkling", "Ora 2.5", "Glimmer", "Minico", "Ora 3.1", "Loyal"]
     y-axis "Minutes" 0 --> 15
-    bar [0.9, 0.9, 7.5, 8.3, 8.7, 8.9, 14.6]
+    bar [0.9, 0.9, 2.5, 7.5, 8.3, 8.7, 8.9, 14.6]
 ```
 
 > [!NOTE]
@@ -86,6 +88,8 @@ xychart-beta
 | ora-2.5bpw-draft | 3/3 | 3/3 | 3/3 | 3/3 | 10.4 | 94 | 4435 | 7.5 |
 | ora-3.1bpw | 1/1 | 1/1 | 0/1 | 1/1 | 5.5 | 80 | 8792 | 28.1 |
 | ora-2.5bpw | 1/1 | 1/1 | 1/1 | 1/1 | 5.9 | 79 | 4665 | 14.3 |
+| inkling-iq3s | 3/3 | 3/3 | 3/3 | 3/3 | 19.9 | 171 | 2770 | 2.5 |
+| inkling-iq3s-draft | 1/1 | 1/1 | 1/1 | 1/1 | 20.6 | 189 | 2819 | 2.7 |
 | loyal-llamacpp | 1/1 | 0/1 | 1/1 | 1/1 | 9.2 | 100 | 7451 | 14.6 |
 | minico-llamacpp-medium | 3/3 | 0/3 | 1/3 | 3/3 | 48.8 | 1234 | 14108 | 4.8 |
 | minico-llamacpp-low | 3/3 | 0/3 | 0/3 | 3/3 | 49.8 | 1603 | 10183 | 3.4 |
@@ -113,11 +117,11 @@ bb scripts/evals.clj report
 
 ```mermaid
 flowchart TD
-    A([What do you need?]) --> B{"Is a closed runtime<br/>in a sandbox OK?"}
-    B -->|yes| N["<b>Neutrino-2</b><br/>runme run serve"]
-    B -->|no| C{"Mainly questions about<br/>text up to 8K tokens?"}
-    C -->|yes| G["<b>Gemma 4 E4B</b><br/>runme run serve-gemma"]
-    C -->|no| O["<b>Glimmer, Ora 2.5-bit</b><br/>runme run serve-glimmer"]
+    A([What do you need?]) --> B{"An agent that<br/>changes code?"}
+    B -->|yes| O["<b>Glimmer, Ora 2.5-bit</b><br/>slow, but solved all tasks<br/>runme run serve-glimmer"]
+    B -->|no| C{"Is a closed runtime<br/>in a sandbox OK?"}
+    C -->|yes| N["<b>Neutrino-2</b><br/>runme run serve"]
+    C -->|no| I["<b>Inkling-2-Mini</b><br/>runme run serve-inkling"]
 ```
 
 Install a model once, then start it.
@@ -133,6 +137,16 @@ bb scripts/evals.clj setup neutrino2
 bb scripts/evals.clj serve neutrino2-draft
 ```
 
+**Inkling-2-Mini, IQ3_S** - a download of 11 GiB and a build of llama.cpp, model name `local`
+
+```sh {"name":"setup-inkling"}
+bb scripts/evals.clj setup inkling
+```
+
+```sh {"name":"serve-inkling"}
+bb scripts/evals.clj serve inkling-iq3s
+```
+
 **Glimmer, Ora 2.5-bit** - a download of 20 GiB and a build of llama.cpp, model name `local`
 
 ```sh {"name":"setup-glimmer"}
@@ -143,7 +157,8 @@ bb scripts/evals.clj setup glimmer-ora
 bb scripts/evals.clj serve ora-2.5bpw-draft
 ```
 
-**Gemma 4 E4B** - a download of 3.7 GiB, needs macOS 27 or later, model name `model/gemma-4-E4B-it_coreai_8k_vision.litertlm`
+**Gemma 4 E4B** - for quick questions about long text, while the GPU stays free.
+A download of 3.7 GiB, needs macOS 27 or later, model name `model/gemma-4-E4B-it_coreai_8k_vision.litertlm`
 
 ```sh {"name":"setup-gemma"}
 bb scripts/evals.clj setup gemma4-e4b-ane
@@ -226,9 +241,9 @@ The quality stays the same, and it needs some more memory.
 ## Coding test
 
 > [!NOTE]
-> **Glimmer (Ora 2.5-bit) solved 3 of 3 tasks, and Neutrino-2 solved 1 of 3.**
-> Neutrino-2 was about 4 times faster on the task that both solved.
-> Each model ran each task only once, so this is a first impression.
+> **Glimmer (Ora 2.5-bit) solved 3 of 3 tasks, Neutrino-2 solved 1 of 3, and Inkling-2-Mini solved 4 of 6.**
+> These numbers are not a ranking yet.
+> Inkling solved all three tasks in one run and only one task in the next, so one run for each task is too few.
 
 An agent works on real tasks in a copy of [ouou-lint](https://github.com/signalpillar/ouou-lint), at a pinned commit.
 The agent is [pi](https://pi.dev), with a context of 32,768 tokens and a limit of 40 minutes for each task.
@@ -255,6 +270,12 @@ flowchart LR
 <!-- coding:start -->
 | Variant | Task | Result | Hidden tests | Minutes | Turns | Tool errors | Output tokens |
 |---|---|---|---|---:|---:|---:|---:|
+| inkling-iq3s-cpu | file-names | pass (time limit) | 4/4 | 40.0 | 20 | 2 | 7510 |
+| inkling-iq3s-cpu | large-hunk | pass | 4/4 | 34.9 | 8 | 1 | 9761 |
+| inkling-iq3s-cpu | json-output | pass | 4/4 | 18.5 | 13 | 0 | 4629 |
+| inkling-iq3s | file-names | FAIL | 3/4 | 10.2 | 21 | 1 | 8532 |
+| inkling-iq3s | large-hunk | FAIL | 1/4 | 9.3 | 4 | 0 | 8321 |
+| inkling-iq3s | json-output | pass | 4/4 | 7.1 | 10 | 0 | 5123 |
 | neutrino2-draft | file-names | FAIL | 1/4 | 8.9 | 30 | 1 | 18329 |
 | neutrino2-draft | large-hunk | FAIL | 2/4 | 13.4 | 16 | 3 | 19021 |
 | neutrino2-draft | json-output | pass | 4/4 | 5.9 | 26 | 4 | 7288 |
@@ -264,6 +285,10 @@ flowchart LR
 <!-- coding:end -->
 
 - **`pass (time limit)`**: the code was correct, but the agent was still checking it after 40 minutes.
+- **`inkling-iq3s-cpu`** is the same model with a wrong server setting that moved work to the CPU.
+  Its times are not valid, but its answers are, so both runs count.
+- **Inkling on `large-hunk`**: in the second run it used all 8,192 tokens of one reply for thinking, and changed no code.
+- **Inkling on `file-names`**: in the second run its fix worked for the names in the report, but not for a folder with a space or a name with quotes.
 - **Neutrino-2 on `file-names`**: it reproduced the bug, then ran the same command 15 times until its context was full.
   It changed no code.
 - **Neutrino-2 on `large-hunk`**: its context was full before its fix was correct.
@@ -274,6 +299,10 @@ These cells run all three tasks with one model:
 
 ```sh {"name":"code-neutrino2"}
 bb scripts/evals.clj code neutrino2-draft
+```
+
+```sh {"name":"code-inkling"}
+bb scripts/evals.clj code inkling-iq3s
 ```
 
 ```sh {"name":"code-ora"}
@@ -305,6 +334,10 @@ The changes that each model made are in `results/coding/*.patch`.
   Glimmer has 27.9 billion weights, and Neutrino-2 has 26.4 billion.
   Neutrino-2 is more than 5 times faster here.
   Its base model, Inkling-2-Mini, uses only about 3.4 billion weights for each token.
+- A closed runtime is not the main reason for the speed of Neutrino-2.
+  Without draft models, Neutrino-2 makes 35 tokens/s, Inkling-2-Mini in llama.cpp 20, and Glimmer 5 to 6.
+- A draft model does not always help.
+  Inkling-2-Mini has the same speed with and without it.
 - A draft model made decoding about 1.5 to 1.8 times faster in these tests.
 - Tokens per second is not the time to an answer.
   A model that thinks less can finish earlier at the same speed.
@@ -323,6 +356,11 @@ The changes that each model made are in `results/coding/*.patch`.
   A model in a loop gets a high speed and a wrong answer.
 - Some servers do not send the thinking text.
   Then the client can measure only the total time.
+- A wrong server setting can look like a slow model.
+  `--flash-attn on` moved a part of Inkling to the CPU and more than halved its speed.
+  High CPU use of the server showed it.
+- One agent run for each task is not enough.
+  The same model solved 3 of 3 tasks, and then 1 of 3.
 - Short tasks do not predict agent work.
   Neutrino-2 passed all short tasks, but got stuck in a loop in a long agent run.
 - Check that a failure comes from the model.
@@ -337,12 +375,10 @@ The numbers are from their makers.
 
 | Model | Size | Why |
 |---|---:|---|
-| [Inkling-2-Mini GSQ-RCO](https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF), IQ3_S | 10.6 GiB | The base model of Neutrino-2, for llama.cpp. It keeps 99.2% of the original score. |
 | [Inkling-2-Mini GSQ-RCO](https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF), Q2_K_XL | 9.1 GiB | A smaller file that keeps 98.0%. |
 | [Caveling-2-Mini GSQ-RCO](https://huggingface.co/caveman-so/caveling-2-mini-GSQ-RCO-GGUF), IQ3_S | 10.8 GiB | Inkling-2-Mini, changed to think less. |
 
 They have the Apache 2.0 license and a small draft model.
-They show if Neutrino-2 is fast because of its closed runtime or because of its model.
 
 ## Add a model
 
