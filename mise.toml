@@ -1,0 +1,11 @@
+# The tools of this project, at the versions that made the results.
+# Install them with: mise trust && mise install
+[tools]
+babashka = "1.13.232"
+uv = "0.14.0"
+"aqua:runmedev/runme" = "3.17.8"
+# Only for models that run on llama.cpp.
+"aqua:Kitware/CMake" = "4.5.2"
+# Only for the coding test.
+node = "22.24.0"
+"npm:@earendil-works/pi-coding-agent" = "1.7.0"

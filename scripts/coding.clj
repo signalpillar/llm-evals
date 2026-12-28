@@ -36,6 +36,12 @@
     (p/shell {:dir repo} "uv" "pip" "install" "-q" "--python" ".venv/bin/python" "-e" ".")
     repo))
 
+(defn pi-packages
+  "The node_modules folder that contains the agent pi."
+  []
+  (let [real (str (fs/real-path (fs/which "pi")))]
+    (subs real 0 (+ (str/index-of real "/node_modules") (count "/node_modules")))))
+
 (defn sandbox
   "Command prefix: the agent sandbox with an empty environment."
   [work port env]
@@ -45,7 +51,7 @@
              "LANG=en_US.UTF-8" "GIT_AUTHOR_NAME=agent" "GIT_AUTHOR_EMAIL=agent@localhost"
              "GIT_COMMITTER_NAME=agent" "GIT_COMMITTER_EMAIL=agent@localhost"]
             (for [[k v] env] (str k "=" v))
-            ["/usr/bin/sandbox-exec" "-D" (str "WORK=" work) "-D" (str "NODE=" node) "-D" (str "PYTHON=" python)
+            ["/usr/bin/sandbox-exec" "-D" (str "WORK=" work) "-D" (str "NODE=" node) "-D" (str "PYTHON=" python) "-D" (str "PI=" (pi-packages))
              "-D" (str "SERVER=localhost:" port) "-f" (path "engines/agent.sb")])))
 
 (defn write-agent-config

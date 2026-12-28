@@ -1,13 +1,14 @@
 (version 1)
 ;; Sandbox for the coding agent and for all commands and code that the model runs.
-;; Parameters: WORK (the folder of this run), NODE, PYTHON, SERVER (the address of the local model).
+;; Parameters: WORK (the folder of this run), NODE, PYTHON, PI (the agent), SERVER (the address of the local model).
 (allow default)
 ;; No network, except the local model server.
 (deny network*)
 (allow network-outbound (remote ip (param "SERVER")))
-;; No user files, except this run and the Node and Python programs.
+;; No user files, except this run and the Node, Python and pi programs.
 (deny file-read-data (subpath "/Users") (subpath "/Volumes"))
-(allow file-read-data (subpath (param "WORK")) (subpath (param "NODE")) (subpath (param "PYTHON")))
+(allow file-read-data (subpath (param "WORK")) (subpath (param "NODE")) (subpath (param "PYTHON"))
+  (subpath (param "PI")))
 ;; Writes only in the folder of this run and the system temp folders.
 (deny file-write*)
 (allow file-write* (subpath (param "WORK")) (subpath "/private/var/folders") (subpath "/private/tmp") (subpath "/dev"))
