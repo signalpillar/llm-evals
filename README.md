@@ -126,6 +126,24 @@ It uses the draft model from `models/glimmer.edn`.
 bb scripts/evals.clj compare glimmer-ora
 ```
 
+### Gemma 4 E4B on the Apple Neural Engine
+
+[Model card](https://huggingface.co/KamilPyc/gemma-4-E4B-it-coreai).
+Settings: `models/gemma4-e4b-ane.edn` and `engines/litert.json`.
+It needs macOS 27 or later.
+Google's LiteRT-LM runs the text part on the Neural Engine, so the GPU stays free.
+The context is 8,192 tokens for the prompt and the answer together.
+
+This cell installs the engine at the versions that the author tested.
+
+```sh {"name":"install-litert"}
+bb scripts/evals.clj install-litert
+```
+
+```sh {"name":"compare-gemma4-e4b-ane"}
+bb scripts/evals.clj compare gemma4-e4b-ane
+```
+
 ### Loyal 6GB
 
 [Model card](https://huggingface.co/LoyalAI/loyal-6gb).

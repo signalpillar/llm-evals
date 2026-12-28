@@ -44,6 +44,15 @@
       (println (format "%-8s %s" tool found))
       (fail (str tool " is missing")))))
 
+(defn install-litert
+  "Install Google's LiteRT-LM at the pinned versions into engines/litert-venv."
+  []
+  (let [venv (path "engines/litert-venv")]
+    (when-not (fs/exists? venv) (p/shell "uv" "venv" "-q" "--python" "3.13" venv))
+    (p/shell "uv" "pip" "install" "-q" "--prerelease" "allow"
+             "--python" (str venv "/bin/python") "-r" (path "engines/litert.txt"))
+    (p/shell (str venv "/bin/litert-lm") "--version")))
+
 (defn fetch-models
   "Download the pinned files to the Hugging Face cache and link them into model/.
   Without ids, get the files of all models."
@@ -80,7 +89,7 @@
 
 (defn setup []
   (doseq [[label step] [["check-tools" check-tools] ["clone-llama" clone-llama]
-                        ["build-llama" build-llama] ["fetch-models" #(fetch-models nil)]]]
+                        ["build-llama" build-llama] ["install-litert" install-litert] ["fetch-models" #(fetch-models nil)]]]
     (println (str "\n== " label))
     (step)))
 
@@ -99,6 +108,8 @@
                             "--gpu-layers" 999 "--flash-attn" "on" "--jinja"
                             "--host" host "--port" port]
                            args)
+            :litert [(path "engines/litert-venv/bin/litert-lm") "serve" "--config" (path "engines/litert.json")
+                     "--host" host "--port" port]
             :oxinfer ["oxinfer" "serve" "--host" host "--port" port "--no-tls" "--no-open"
                       "--no-auto-update" "--no-update-check" "--no-auto-models" "--no-cluster"
                       "--prompt-cache" "none" "--parallel" 1 "--preload"
@@ -136,7 +147,7 @@
         resp (http/post (str base-url "/v1/chat/completions")
                         {:headers {"Content-Type" "application/json"}
                          :body (json/generate-string
-                                (assoc body :model "local" :stream true
+                                (assoc (merge {:model "local"} body) :stream true
                                        :stream_options {:include_usage true}))
                          :as :stream :throw false :timeout (* 60 60 1000)})]
     (when (not= 200 (:status resp))
@@ -310,7 +321,7 @@
 
 (def commands
   {"check-tools" check-tools "clone-llama" clone-llama
-   "build-llama" build-llama "setup" setup "report" report})
+   "build-llama" build-llama "install-litert" install-litert "setup" setup "report" report})
 
 (let [[cmd & args] *command-line-args*]
   (cond

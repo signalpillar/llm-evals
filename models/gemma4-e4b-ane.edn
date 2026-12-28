@@ -1,0 +1,17 @@
+;; Runs on the Apple Neural Engine with Google's LiteRT-LM.
+;; The context is fixed at 8,192 tokens, for the prompt and the answer together.
+{:name "Gemma 4 E4B on the Apple Neural Engine"
+ :downloads [{:repo "KamilPyc/gemma-4-E4B-it-coreai"
+              :revision "669dbaf13b98ecd08aa8a73ac384fe99bcb0d854"
+              :files ["gemma-4-E4B-it_coreai_8k_vision.litertlm"]}]
+ :request {:model "model/gemma-4-E4B-it_coreai_8k_vision.litertlm"
+           :temperature 1.0 :top_p 0.95 :top_k 64}
+ :variants
+ [{:id "gemma4-e4b-ane-think"
+   :engine :litert
+   :runs 3
+   :request {:reasoning_effort "high"}}
+  {:id "gemma4-e4b-ane"
+   :engine :litert
+   :runs 3
+   :request {:reasoning_effort "none"}}]}

@@ -1,0 +1,4 @@
+litert-lm-nightly==0.22.0.dev20261225
+litert-lm-api-nightly==0.22.0.dev20261225
+litert-lm-builder-nightly==0.22.0.dev20261225
+ai-edge-litert-sdk-apple-coreai-nightly==2.6.0.dev20261225
