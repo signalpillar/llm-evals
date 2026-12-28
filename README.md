@@ -19,11 +19,11 @@ bb scripts/evals.clj report
 | Variant | logic | code | long-log | tool | Decode (tokens/s) | Prompt (tokens/s) | Output tokens per run | Minutes per run |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | glimmer-llamacpp | 1/1 | 1/1 | 1/1 | 1/1 | 4.9 | 73 | 4860 | 17.9 |
-| glimmer-llamacpp-draft | 1/1 | 1/1 | 1/1 | 1/1 | 7.9 | 73 | 5315 | 12.5 |
+| glimmer-llamacpp-draft | 3/3 | 3/3 | 3/3 | 3/3 | 10.1 | 94 | 4795 | 8.3 |
 | glimmer-oxinfer | 1/1 | 1/1 | 1/1 | 1/1 | 5.0 | 93 | 5219 | 18.5 |
 | glimmer-oxinfer-draft | 1/1 | 1/1 | 1/1 | 1/1 | 7.3 | 84 | 5388 | 13.3 |
-| ora-3.1bpw-draft | 1/1 | 1/1 | 0/1 | 1/1 | 11.4 | 71 | 9168 | 14.7 |
-| ora-2.5bpw-draft | 1/1 | 1/1 | 1/1 | 1/1 | 8.7 | 76 | 4432 | 9.7 |
+| ora-3.1bpw-draft | 3/3 | 3/3 | 2/3 | 3/3 | 11.6 | 89 | 5884 | 8.9 |
+| ora-2.5bpw-draft | 3/3 | 3/3 | 3/3 | 3/3 | 10.4 | 94 | 4435 | 7.5 |
 | ora-3.1bpw | 1/1 | 1/1 | 0/1 | 1/1 | 5.5 | 80 | 8792 | 28.1 |
 | ora-2.5bpw | 1/1 | 1/1 | 1/1 | 1/1 | 5.9 | 79 | 4665 | 14.3 |
 | loyal-llamacpp | 1/1 | 0/1 | 1/1 | 1/1 | 9.2 | 100 | 7451 | 14.6 |
@@ -115,10 +115,12 @@ Settings: `models/glimmer-ora.edn`.
 It uses the draft model from `models/glimmer.edn`.
 
 - The files are 4.6 GiB (3.1 bits) and 6.3 GiB (2.5 bits) smaller than the Q4_K file.
-- The 2.5-bit file passed all four tasks.
-- The 3.1-bit file failed long-log: it listed log entries in a loop until the token limit.
-  The runs with and without the draft model gave the same text, so this is one sample, not two.
-- The decode speed in the table is too high for `ora-3.1bpw-draft`, because the draft model predicts a loop easily.
+- With the draft model, the 2.5-bit file passed all 12 runs, the same as the Q4_K file.
+- The 3.1-bit file passed 11 of 12 runs.
+  With seed 42 it listed log entries in a loop until the token limit.
+- `llama-bench` on AC power with pauses gives 10.3 tokens/s for 2.5 bits, 9.1 for 3.1 bits and 8.0 for Q4_K.
+  Without pauses, the order was the opposite, because the Mac gets slower during long runs.
+- With the draft model, the three files have almost the same speed.
 
 ```sh {"name":"compare-glimmer-ora"}
 bb scripts/evals.clj compare glimmer-ora
