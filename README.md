@@ -9,7 +9,8 @@ This project runs local models on one Mac, with the same tasks and the same meas
 
 > [!TIP]
 > The short answer for a base M5 with 34 GB RAM: **Neutrino-2**.
-> It passed all tasks at 58 tokens/s and uses about 5 GiB of memory.
+> It passed all short tasks at 58 tokens/s and uses about 5 GiB of memory.
+> For an agent that changes code, **Glimmer (Ora 2.5-bit)** was better, but much slower: it solved 3 of 3 tasks, and Neutrino-2 solved 1.
 
 [Quick start](#quick-start) · [Results](#results) · [Choose a model](#choose-a-model) · [How it works](#how-it-works) · [Coding test](#coding-test) · [What we learned](#what-we-learned) · [Notes for each model](docs/MODELS.md) · [Why we like this setup](WHY.md)
 
@@ -224,6 +225,11 @@ The quality stays the same, and it needs some more memory.
 
 ## Coding test
 
+> [!NOTE]
+> **Glimmer (Ora 2.5-bit) solved 3 of 3 tasks, and Neutrino-2 solved 1 of 3.**
+> Neutrino-2 was about 4 times faster on the task that both solved.
+> Each model ran each task only once, so this is a first impression.
+
 An agent works on real tasks in a copy of [ouou-lint](https://github.com/signalpillar/ouou-lint), at a pinned commit.
 The agent is [pi](https://pi.dev), with a context of 32,768 tokens and a limit of 40 minutes for each task.
 
@@ -249,7 +255,20 @@ flowchart LR
 <!-- coding:start -->
 | Variant | Task | Result | Hidden tests | Minutes | Turns | Tool errors | Output tokens |
 |---|---|---|---|---:|---:|---:|---:|
+| neutrino2-draft | file-names | FAIL | 1/4 | 8.9 | 30 | 1 | 18329 |
+| neutrino2-draft | large-hunk | FAIL | 2/4 | 13.4 | 16 | 3 | 19021 |
+| neutrino2-draft | json-output | pass | 4/4 | 5.9 | 26 | 4 | 7288 |
+| ora-2.5bpw-draft | file-names | pass (time limit) | 4/4 | 40.0 | 15 | 2 | 9134 |
+| ora-2.5bpw-draft | large-hunk | pass (time limit) | 4/4 | 40.0 | 8 | 0 | 13079 |
+| ora-2.5bpw-draft | json-output | pass | 4/4 | 23.5 | 17 | 0 | 7245 |
 <!-- coding:end -->
+
+- **`pass (time limit)`**: the code was correct, but the agent was still checking it after 40 minutes.
+- **Neutrino-2 on `file-names`**: it reproduced the bug, then ran the same command 15 times until its context was full.
+  It changed no code.
+- **Neutrino-2 on `large-hunk`**: its context was full before its fix was correct.
+- The Mac used 15 to 25 GB of swap during these runs, because other apps were open.
+  The times can be shorter on a Mac with free memory.
 
 These cells run all three tasks with one model:
 
@@ -304,6 +323,10 @@ The changes that each model made are in `results/coding/*.patch`.
   A model in a loop gets a high speed and a wrong answer.
 - Some servers do not send the thinking text.
   Then the client can measure only the total time.
+- Short tasks do not predict agent work.
+  Neutrino-2 passed all short tasks, but got stuck in a loop in a long agent run.
+- Check that a failure comes from the model.
+  In our first coding run each task failed, because the agent itself did not start.
 - Read the answers that fail.
   Some failures are a wrong answer, and others are only a token limit.
 

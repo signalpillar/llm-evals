@@ -1,0 +1,98 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..9e1b13e 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -37,15 +37,59 @@ def split_diff(text):
+ 
+ 
+ def chunk(hunks, limit=MAX_CHUNK_CHARS):
+-    """Group hunks into chunks of at most `limit` chars; a single oversized hunk is cut."""
++    """Group hunks into chunks of at most `limit` chars; an oversized hunk is split.
++
++    A hunk too long for one chunk is split at line ends, and each piece starts
++    with the `@@ ... @@` header line of its hunk. If a single line is too long
++    for one piece, the line is split into parts, each starting with the same
++    first character (`+`, `-` or space) as the line. Small hunks are still
++    grouped together as before.
++    """
+     chunks, current = [], ''
+     for hunk in hunks:
+-        hunk = hunk[:limit]
+         if current and len(current) + len(hunk) > limit:
+             chunks.append(current)
+             current = ''
+-        current += hunk
+-    return chunks + [current] if current else chunks
++        if len(hunk) <= limit and len(current) + len(hunk) <= limit:
++            current += hunk
++            continue
++        for piece in _pieces(hunk, limit):
++            chunks.append(piece)
++    if current:
++        chunks.append(current)
++    return chunks
++
++
++def _pieces(hunk, limit):
++    """Split one hunk into pieces of at most `limit` chars, each starting with its header."""
++    lines = hunk.split('\n')
++    if lines and lines[-1] == '':
++        lines.pop()
++    header = lines[0]
++    pieces, current_piece = [], header
++    for line in lines[1:]:
++        candidate = current_piece + '\n' + line
++        if len(candidate) <= limit:
++            current_piece = candidate
++            continue
++        if current_piece != header:
++            pieces.append(current_piece)
++        cap = limit - len(header) - 1
++        if cap < 1:
++            pieces.append(header)
++            current_piece = ''
++            continue
++        first = line[0]
++        if cap == 1:
++            for i in range(len(line)):
++                pieces.append(header + '\n' + first)
++        else:
++            for i in range(0, len(line), cap - 1):
++                pieces.append(header + '\n' + first + line[i + 1:i + cap])
++        current_piece = ''
++    if current_piece:
++        pieces.append(current_piece)
++    return pieces
+ 
+ 
+ def rules_for(path, rules):
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..4a70ae1 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -117,6 +117,25 @@ class SplitDiff(unittest.TestCase):
+         self.assertEqual(len(chunks), 2)
+         self.assertTrue(all(len(c) <= 100 for c in chunks))
+ 
++    def test_oversized_hunk_is_split_at_line_ends_and_each_piece_starts_with_the_header(self):
++        hunk = '@@ -1,2 +1,3 @@\n' + '+' + 'x' * 30 + '\n' + '+' + 'y' * 30
++        chunks = lint.chunk([hunk], limit=40)
++        self.assertTrue(all(len(c) <= 40 for c in chunks))
++        self.assertTrue(all(c.startswith('@@ -1,2 +1,3 @@') for c in chunks))
++        self.assertEqual(''.join(c.split('\n', 1)[1] for c in chunks), '+' + 'x' * 30 + '\n' + '+' + 'y' * 30)
++
++    def test_a_single_line_too_long_is_split_into_parts_starting_with_the_same_character(self):
++        hunk = '@@ -1 +1 @@\n' + '+' + 'x' * 100
++        chunks = lint.chunk([hunk], limit=40)
++        self.assertTrue(all(len(c) <= 40 for c in chunks))
++        self.assertTrue(all(c.startswith('@@ -1 +1 @@') for c in chunks))
++        self.assertTrue(all(c.split('\n', 1)[1].startswith('+') for c in chunks))
++        self.assertEqual(''.join(c.split('\n', 1)[1] for c in chunks), '+' + 'x' * 100)
++
++    def test_small_hunks_are_still_grouped_as_before(self):
++        chunks = lint.chunk(['@@ a\n+x\n', '@@ b\n+y\n'], limit=40)
++        self.assertEqual(chunks, ['@@ a\n+x\n@@ b\n+y\n'])
++
+ 
+ class Coverage(unittest.TestCase):
+     def test_an_empty_diff_reports_zero_files_so_a_silent_pass_is_visible(self):

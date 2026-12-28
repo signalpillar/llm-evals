@@ -1,0 +1,147 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..fde9c4e 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -24,15 +24,70 @@ READING_GUIDE = ('Unified diff of one file. Lines starting with + were added, -
+ Finding = namedtuple('Finding', 'rule path score')
+ 
+ 
++# C-style escapes git uses when it quotes a path in a diff header (see quote_c_style).
++_C_ESCAPES = {'a': '\a', 'b': '\b', 't': '\t', 'n': '\n', 'v': '\v', 'f': '\f', 'r': '\r', '"': '"', '\\': '\\'}
++
++
++def _decode_quoted_path(value):
++    """Decode a C-style quoted path such as '"b/caf\\303\\251.yaml"' to its real name.
++
++    Octal escapes are individual bytes, so they are collected as bytes and decoded as
++    UTF-8 (for example \\303\\251 is the two UTF-8 bytes of 'é'); other escapes are
++    single characters. Returns None when the quote is unterminated or malformed.
++    """
++    raw = bytearray()
++    i = 1
++    while i < len(value):
++        char = value[i]
++        if char == '"':
++            return raw.decode('utf-8', 'surrogateescape')
++        if char == '\\' and i + 1 < len(value):
++            nxt = value[i + 1]
++            if nxt in '01234567':
++                digits = value[i + 1:i + 4]
++                if len(digits) != 3 or any(d not in '01234567' for d in digits):
++                    return None
++                raw.append(int(digits, 8))
++                i += 4
++            elif nxt in _C_ESCAPES:
++                raw.extend(_C_ESCAPES[nxt].encode('utf-8'))
++                i += 2
++            else:
++                return None
++        else:
++            raw.extend(char.encode('utf-8'))
++            i += 1
++    return None
++
++
++def _new_path(value):
++    """The real `b/` path from a `+++ ` header value, or None for a deletion ('/dev/null').
++
++    Git quotes paths containing non-ASCII or special characters in C style, and it
++    appends a single tab after an unquoted (or quoted) path containing a space, as a
++    delimiter; a tab can never be part of an unquoted name, because that triggers
++    quoting. Both forms must be undone, or the name never matches a `*.yaml`-style glob.
++    """
++    if value.startswith('"'):
++        decoded = _decode_quoted_path(value)
++        return decoded[2:] if decoded and decoded.startswith('b/') else None
++    if value.endswith('\t'):
++        value = value[:-1]
++    return value[2:] if value.startswith('b/') else None
++
++
+ def split_diff(text):
+     """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
++        match = re.search(r'(?m)^\+\+\+ (.*)$', section)
+         if not match:
+             continue
++        path = _new_path(match.group(1))
++        if path is None:
++            continue
+         hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        files[path] = hunks
+     return files
+ 
+ 
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..63f889b 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -4,6 +4,7 @@ A diff must never be judged by rules that do not apply to its files,
+ and a half-answered request must fail rather than pass as clean.
+ """
+ import json
++import subprocess
+ import tempfile
+ import unittest
+ from pathlib import Path
+@@ -118,6 +119,57 @@ class SplitDiff(unittest.TestCase):
+         self.assertTrue(all(len(c) <= 100 for c in chunks))
+ 
+ 
++class RealGitDiff(unittest.TestCase):
++    """Git quotes or tab-terminates unusual names in `+++ ` headers; the real name must survive."""
++    NAMES = ['plain.yaml', 'my notes.yaml', 'café.yaml', 'café with space.yaml',
++              'emoji😀.yaml', 'tab\tname.yaml', 'my"quote.yaml', 'back\\slash.yaml']
++
++    def git_diff(self, names):
++        repo = Path(tempfile.mkdtemp())
++
++        def git(*args):
++            return subprocess.run(['git', *args], cwd=repo, check=True, capture_output=True, text=True)
++        git('init', '-q')
++        for name in names:
++            (repo / name).write_text('a: 1\n')
++        git('add', '.')
++        git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'x')
++        for name in names:
++            (repo / name).write_text('a: 2\n')
++        return git('diff').stdout
++
++    def test_split_diff_recovers_the_real_names_git_quoted_or_tab_terminated(self):
++        self.assertEqual(sorted(lint.split_diff(self.git_diff(self.NAMES))), sorted(self.NAMES))
++
++    def test_a_rule_for_yaml_applies_to_space_and_non_ascii_files_and_findings_show_real_names(self):
++        diff = self.git_diff(self.NAMES)
++        yaml_rule = rules({**RULE, 'paths': ['*.yaml']})
++        self.assertEqual(lint.coverage(diff, yaml_rule), (len(self.NAMES), len(self.NAMES)))
++        asked = []
++
++        def ask(state, questions):
++            asked.append(json.loads(state)['file'])
++            return {'answers': {k: {'noul': 0.9} for k in questions}}
++        findings = lint.lint_diff(diff, yaml_rule, ask)
++        self.assertEqual(sorted(asked), sorted(self.NAMES))
++        self.assertEqual(sorted(f.path for f in findings), sorted(self.NAMES))
++        self.assertTrue(all(lint.format_finding(f).startswith(f.path + ':') for f in findings))
++
++    def test_a_deleted_quoted_file_is_still_skipped(self):
++        repo = Path(tempfile.mkdtemp())
++
++        def git(*args):
++            return subprocess.run(['git', *args], cwd=repo, check=True, capture_output=True, text=True)
++        git('init', '-q')
++        (repo / 'plain.yaml').write_text('a: 1\n')
++        (repo / 'café.yaml').write_text('a: 1\n')
++        git('add', '.')
++        git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'x')
++        (repo / 'plain.yaml').write_text('a: 2\n')
++        git('rm', '-q', 'café.yaml')
++        self.assertEqual(list(lint.split_diff(git('diff').stdout)), ['plain.yaml'])
++
++
+ class Coverage(unittest.TestCase):
+     def test_an_empty_diff_reports_zero_files_so_a_silent_pass_is_visible(self):
+         self.assertEqual(lint.coverage('', rules(RULE)), (0, 0))

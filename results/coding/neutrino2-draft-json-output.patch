@@ -1,0 +1,149 @@
+diff --git a/README.md b/README.md
+index 77a450d..23e0443 100644
+--- a/README.md
++++ b/README.md
+@@ -56,6 +56,26 @@ src/components/About.tsx: paragraph_text_balance (0.96)
+   source: better-typography https://raw.githubusercontent.com/jakubkrehel/skills/592aedc44d7d5b3e29740984252902f3e5402a1c/skills/better-typography/SKILL.md
+ ```
+ 
++`--format text` (the default) prints the text above. `--format json` prints a single JSON array of findings to stdout and nothing else there; the stderr coverage line is unchanged, and the exit codes do not change:
++
++```json
++[
++  {
++    "path": "src/components/About.tsx",
++    "rule": "paragraph_text_balance",
++    "score": 0.96,
++    "why": "text-balance is intended only for headings and short titles; browsers ignore it past six lines and it adds layout cost to body text.",
++    "fix": "Use text-pretty on paragraphs and reserve text-balance for headings and short titles.",
++    "source": {
++      "name": "better-typography",
++      "url": "https://raw.githubusercontent.com/jakubkrehel/skills/592aedc44d7d5b3e29740984252902f3e5402a1c/skills/better-typography/SKILL.md"
++    }
++  }
++]
++```
++
++With no findings, `--format json` prints `[]`.
++
+ ### Exit codes
+ 
+ | Code | `validate`             | `lint`                                     |
+diff --git a/src/ouou_lint/cli.py b/src/ouou_lint/cli.py
+index 5432b15..e9deb2a 100644
+--- a/src/ouou_lint/cli.py
++++ b/src/ouou_lint/cli.py
+@@ -31,8 +31,11 @@ def cmd_lint(args):
+         print('ouou-lint: the diff on stdin has no changed files, so nothing was checked (--require-diff)', file=sys.stderr)
+         return 2
+     findings = lint.lint_diff(diff, rules, lint.jev_asker())
+-    for finding in findings:
+-        print(lint.format_finding(finding))
++    if args.format == 'json':
++        print(json.dumps([lint.finding_to_dict(f) for f in findings], indent=2))
++    else:
++        for finding in findings:
++            print(lint.format_finding(finding))
+     return 1 if findings else 0
+ 
+ 
+@@ -58,6 +61,7 @@ def build_parser():
+     li = sub.add_parser('lint', help='lint a unified diff (stdin) against rules with Jev')
+     li.add_argument('--rules', nargs='+', required=True, metavar='FILE', help='rule files (JSON), merged')
+     li.add_argument('--require-diff', action='store_true', help='exit 2 when stdin has no changed files (an empty diff is a mistake, not a pass)')
++    li.add_argument('--format', choices=['text', 'json'], default='text', help='output format: human-readable text (default) or a JSON array of findings')
+     li.set_defaults(func=cmd_lint)
+     s = sub.add_parser('score', help='score rules on hand-labelled examples and suggest thresholds')
+     s.add_argument('--rules', nargs='+', required=True, metavar='FILE', help='rule files (JSON), merged')
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..63ccab2 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -95,3 +95,9 @@ def jev_asker(environ=os.environ):
+     model = environ.get('JEV_MODEL', DEFAULT_MODEL)
+     context = jev.ssl_context()
+     return lambda state, qs: jev.ask(endpoint, model, key, state, qs, context)
++
++
++def finding_to_dict(f):
++    """Finding as a JSON-serializable dict: path, rule key, score, why, fix, source."""
++    return {'path': f.path, 'rule': f.rule.key, 'score': f.score, 'why': f.rule.why, 'fix': f.rule.fix,
++            'source': {'name': f.rule.source.name, 'url': f.rule.source.url}}
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..72eb517 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -3,7 +3,9 @@
+ A diff must never be judged by rules that do not apply to its files,
+ and a half-answered request must fail rather than pass as clean.
+ """
++import io
+ import json
++import os
+ import tempfile
+ import unittest
+ from pathlib import Path
+@@ -153,3 +155,63 @@ class LintDiff(unittest.TestCase):
+ 
+ if __name__ == '__main__':
+     unittest.main()
++
++
++class FindingJson(unittest.TestCase):
++    def ask_with(self, score):
++        return lambda state, qs: {'answers': {k: {'noul': score} for k in qs}}
++
++    def test_finding_to_dict_has_all_fields(self):
++        rule = rules(RULE)[0]
++        finding = lint.Finding(rule, 'a.yaml', 0.9)
++        self.assertEqual(lint.finding_to_dict(finding), {
++            'path': 'a.yaml', 'rule': 'r1', 'score': 0.9, 'why': 'w', 'fix': 'f',
++            'source': {'name': 'src', 'url': 'https://example.com/SKILL.md'},
++        })
++
++    def test_json_output_is_one_array_with_no_other_stdout(self):
++        import contextlib
++        from unittest.mock import patch
++        from ouou_lint import cli
++        with patch('ouou_lint.lint.jev_asker', lambda environ=os.environ: self.ask_with(0.9)):
++            with contextlib.redirect_stdout(io.StringIO()) as out:
++                args = cli.build_parser().parse_args(['lint', '--rules', write_rules(RULE), '--format', 'json'])
++                import sys
++                sys.stdin = io.StringIO(DIFF)
++                exit_code = cli.cmd_lint(args)
++        self.assertEqual(exit_code, 1)
++        self.assertEqual(json.loads(out.getvalue()), [{
++            'path': 'workflows/a.yaml', 'rule': 'r1', 'score': 0.9, 'why': 'w', 'fix': 'f',
++            'source': {'name': 'src', 'url': 'https://example.com/SKILL.md'},
++        }])
++
++    def test_json_output_is_empty_array_without_findings(self):
++        import contextlib
++        from unittest.mock import patch
++        from ouou_lint import cli
++        with patch('ouou_lint.lint.jev_asker', lambda environ=os.environ: self.ask_with(0.0)):
++            with contextlib.redirect_stdout(io.StringIO()) as out:
++                args = cli.build_parser().parse_args(['lint', '--rules', write_rules(RULE), '--format', 'json'])
++                import sys
++                sys.stdin = io.StringIO(DIFF)
++                exit_code = cli.cmd_lint(args)
++        self.assertEqual(exit_code, 0)
++        self.assertEqual(out.getvalue().strip(), '[]')
++
++    def test_text_output_is_unchanged(self):
++        import contextlib
++        from unittest.mock import patch
++        from ouou_lint import cli
++        with patch('ouou_lint.lint.jev_asker', lambda environ=os.environ: self.ask_with(0.9)):
++            with contextlib.redirect_stdout(io.StringIO()) as out:
++                args = cli.build_parser().parse_args(['lint', '--rules', write_rules(RULE)])
++                import sys
++                sys.stdin = io.StringIO(DIFF)
++                exit_code = cli.cmd_lint(args)
++        self.assertEqual(exit_code, 1)
++        self.assertIn('workflows/a.yaml: r1 (0.90)', out.getvalue())
++        self.assertIn('source: src https://example.com/SKILL.md', out.getvalue())
++
++
++if __name__ == '__main__':
++    unittest.main()
