@@ -102,6 +102,50 @@ Correct guesses save time, and the large model replaces wrong ones.
 This method is speculative decoding.
 It changes the speed, not the quality, and it needs some more memory.
 
+## What we learned
+
+**About speed**
+
+- File size does not tell the speed.
+  The number of weights that are active for each token is more important.
+  Glimmer has 27.9 billion weights, and Neutrino-2 has 26.4 billion.
+  Neutrino-2 is more than 5 times faster here.
+  Its base model, Inkling-2-Mini, uses only about 3.4 billion weights for each token.
+- A draft model made decoding 1.5 to 2 times faster in these tests.
+- Tokens per second is not the time to an answer.
+  A model that thinks less can finish earlier at the same speed.
+- Agents and long documents need fast prompt processing.
+  Here the speeds go from 73 to more than 1,300 tokens/s.
+
+**About measurement**
+
+- Low Power Mode made Minico about two times slower.
+  The script refuses to measure in this mode.
+- The Mac gets slower during long runs.
+  One benchmark gave the opposite order of three models when it had no pauses.
+- The same seed gives the same text.
+  Two runs with one seed are one sample.
+- Draft models are very fast on text that repeats.
+  A model in a loop gets a high speed and a wrong answer.
+- Some servers do not send the thinking text.
+  Then the client can measure only the total time.
+- Read the answers that fail.
+  Some failures are a wrong answer, and others are only a token limit.
+
+## Next candidates
+
+These models are not tested here yet.
+The numbers are from their makers.
+
+| Model | Size | Why |
+|---|---:|---|
+| [Inkling-2-Mini GSQ-RCO](https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF), IQ3_S | 10.6 GiB | The base model of Neutrino-2, for llama.cpp. It keeps 99.2% of the original score. |
+| [Inkling-2-Mini GSQ-RCO](https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF), Q2_K_XL | 9.1 GiB | A smaller file that keeps 98.0%. |
+| [Caveling-2-Mini GSQ-RCO](https://huggingface.co/caveman-so/caveling-2-mini-GSQ-RCO-GGUF), IQ3_S | 10.8 GiB | Inkling-2-Mini, changed to think less. |
+
+They have the Apache 2.0 license and a small draft model.
+They show if Neutrino-2 is fast because of its closed runtime or because of its model.
+
 ## Prerequisites
 
 - macOS on Apple Silicon, 32 GB RAM or more, and 40 GB of free disk space.
@@ -258,6 +302,10 @@ bb scripts/evals.clj compare gemma4-e4b-ane
 Settings: `models/neutrino2.edn`.
 The license is free for personal use and research.
 Larger companies need a paid license.
+
+It is a compressed Inkling-2-Mini, a mixture-of-experts model.
+Each layer has 128 experts, and 8 of them work on each token.
+The middle 12 of its 24 layers run three times with the same weights.
 
 The model runs only in its own runtime, and a part of that runtime is a closed binary.
 Thus it runs in the macOS sandbox `engines/neutrino.sb`:
