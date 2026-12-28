@@ -32,7 +32,7 @@ bb scripts/evals.clj report
 | minico-llamacpp-medium-16k | 3/3 | 0/3 | 2/3 | 3/3 | 49.5 | 1759 | 25850 | 8.7 |
 <!-- results:end -->
 
-- Each task column shows the passed runs. Glimmer and Loyal ran once, and Minico ran three times.
+- Each task column shows the passed runs. The second number is the number of runs.
 - `Prompt` is the speed for the first long-log request, which has 4,600 to 5,900 tokens.
 - `(low power)` marks a run in Low Power Mode. Its speed is not valid.
 - Other apps were open during all runs, so the Mac can be faster than these numbers.

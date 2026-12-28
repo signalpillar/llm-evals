@@ -11,6 +11,7 @@
    :model "model/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"}
   {:id "glimmer-llamacpp-draft"
    :engine :llama
+   :runs 3
    :model "model/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
    :args ["--model-draft" "model/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
           "--spec-type" "draft-dflash" "--spec-draft-n-max" "15" "-ngld" "999"]}
