@@ -23,8 +23,9 @@ bb scripts/evals.clj report
 | glimmer-oxinfer | 1/1 | 1/1 | 1/1 | 1/1 | 5.0 | 93 | 5219 | 18.5 |
 | glimmer-oxinfer-draft | 1/1 | 1/1 | 1/1 | 1/1 | 7.3 | 84 | 5388 | 13.3 |
 | loyal-llamacpp | 1/1 | 0/1 | 1/1 | 1/1 | 9.2 | 100 | 7451 | 14.6 |
-| minico-llamacpp-medium | 3/3 | 0/3 | 1/3 | 3/3 | 27.5 (low power) | 975 | 14108 | 8.6 |
-| minico-llamacpp-low | 3/3 | 0/3 | 0/3 | 3/3 | 27.2 | 957 | 10183 | 6.3 |
+| minico-llamacpp-medium | 3/3 | 0/3 | 1/3 | 3/3 | 48.8 | 1234 | 14108 | 4.8 |
+| minico-llamacpp-low | 3/3 | 0/3 | 0/3 | 3/3 | 49.8 | 1603 | 10183 | 3.4 |
+| minico-llamacpp-medium-16k | 3/3 | 0/3 | 2/3 | 3/3 | 49.5 | 1759 | 25850 | 8.7 |
 <!-- results:end -->
 
 - Each task column shows the passed runs. Glimmer and Loyal ran once, and Minico ran three times.
