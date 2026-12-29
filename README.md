@@ -381,6 +381,21 @@ The numbers are from their makers.
 
 They have the Apache 2.0 license and a small draft model.
 
+### Next engine: OXIL with HYPREX
+
+[OXIL](https://github.com/zach0028/oxil) is an open engine for Apple Silicon, with the Apache 2.0 license.
+Its HYPREX function keeps only the experts that are in use in memory, and reads the others from the SSD.
+So a model that is larger than the memory can run.
+It works only for mixture-of-experts models, not for Glimmer.
+
+| Test | Download | Their result on an M1 Max | Question for a base M5 |
+|---|---:|---|---|
+| [Swift-Qwen4 35B, 6-bit](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-MLX-6bit), HYPREX with a memory limit | 45.3 GiB | 23 - 26 tokens/s in 13.8 GiB, 34 - 43 in 23.3 GiB | Is a large model with little compression usable, also for the coding test? |
+| [Inkling-2-Mini, MLX 4-bit](https://huggingface.co/lmstudio-community/Inkling-2-Mini-MLX-4bit), without HYPREX | 16.1 GiB | 43 tokens/s in 18 GiB | Is OXIL faster than llama.cpp with almost the same model? |
+
+Record the memory use, the swap and the SSD reads with each run.
+An M1 Max has more memory bandwidth than a base M5, so expect lower speeds here.
+
 ## Add a model
 
 1. Add `models/<name>.edn` with the downloads, the request settings and the variants.
