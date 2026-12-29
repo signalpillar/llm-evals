@@ -268,20 +268,27 @@ flowchart LR
 | `json-output` | ✨ feature | Add `--format json`, with tests and documentation. |
 
 <!-- coding:start -->
-| Variant | Task | Result | Hidden tests | Minutes | Turns | Tool errors | Output tokens |
-|---|---|---|---|---:|---:|---:|---:|
-| inkling-iq3s-cpu | file-names | pass (time limit) | 4/4 | 40.0 | 20 | 2 | 7510 |
-| inkling-iq3s-cpu | large-hunk | pass | 4/4 | 34.9 | 8 | 1 | 9761 |
-| inkling-iq3s-cpu | json-output | pass | 4/4 | 18.5 | 13 | 0 | 4629 |
-| inkling-iq3s | file-names | FAIL | 3/4 | 10.2 | 21 | 1 | 8532 |
-| inkling-iq3s | large-hunk | FAIL | 1/4 | 9.3 | 4 | 0 | 8321 |
-| inkling-iq3s | json-output | pass | 4/4 | 7.1 | 10 | 0 | 5123 |
-| neutrino2-draft | file-names | FAIL | 1/4 | 8.9 | 30 | 1 | 18329 |
-| neutrino2-draft | large-hunk | FAIL | 2/4 | 13.4 | 16 | 3 | 19021 |
-| neutrino2-draft | json-output | pass | 4/4 | 5.9 | 26 | 4 | 7288 |
-| ora-2.5bpw-draft | file-names | pass (time limit) | 4/4 | 40.0 | 15 | 2 | 9134 |
-| ora-2.5bpw-draft | large-hunk | pass (time limit) | 4/4 | 40.0 | 8 | 0 | 13079 |
-| ora-2.5bpw-draft | json-output | pass | 4/4 | 23.5 | 17 | 0 | 7245 |
+| Variant | file-names | large-hunk | json-output | All | Average minutes |
+|---|---:|---:|---:|---:|---:|
+| inkling-iq3s | 0/1 | 0/1 | 1/1 | **1/3** | 8.9 |
+| inkling-iq3s-cpu | 1/1 | 1/1 | 1/1 | **3/3** | 31.1 |
+| neutrino2-draft | 0/1 | 0/1 | 1/1 | **1/3** | 9.4 |
+| ora-2.5bpw-draft | 1/1 | 1/1 | 1/1 | **3/3** | 34.5 |
+
+| Variant | Task | Run | Result | Hidden tests | Minutes | Turns | Tool errors | Output tokens |
+|---|---|---:|---|---|---:|---:|---:|---:|
+| inkling-iq3s | file-names | 1 | FAIL | 3/4 | 10.2 | 21 | 1 | 8532 |
+| inkling-iq3s | large-hunk | 1 | FAIL | 1/4 | 9.3 | 4 | 0 | 8321 |
+| inkling-iq3s | json-output | 1 | pass | 4/4 | 7.1 | 10 | 0 | 5123 |
+| inkling-iq3s-cpu | file-names | 1 | pass (time limit) | 4/4 | 40.0 | 20 | 2 | 7510 |
+| inkling-iq3s-cpu | large-hunk | 1 | pass | 4/4 | 34.9 | 8 | 1 | 9761 |
+| inkling-iq3s-cpu | json-output | 1 | pass | 4/4 | 18.5 | 13 | 0 | 4629 |
+| neutrino2-draft | file-names | 1 | FAIL | 1/4 | 8.9 | 30 | 1 | 18329 |
+| neutrino2-draft | large-hunk | 1 | FAIL | 2/4 | 13.4 | 16 | 3 | 19021 |
+| neutrino2-draft | json-output | 1 | pass | 4/4 | 5.9 | 26 | 4 | 7288 |
+| ora-2.5bpw-draft | file-names | 1 | pass (time limit) | 4/4 | 40.0 | 15 | 2 | 9134 |
+| ora-2.5bpw-draft | large-hunk | 1 | pass (time limit) | 4/4 | 40.0 | 8 | 0 | 13079 |
+| ora-2.5bpw-draft | json-output | 1 | pass | 4/4 | 23.5 | 17 | 0 | 7245 |
 <!-- coding:end -->
 
 - **`pass (time limit)`**: the code was correct, but the agent was still checking it after 40 minutes.
@@ -308,6 +315,9 @@ bb scripts/evals.clj code inkling-iq3s
 ```sh {"name":"code-ora"}
 bb scripts/evals.clj code ora-2.5bpw-draft
 ```
+
+To repeat a test, add the number of the run: `bb scripts/evals.clj code inkling-iq3s 2`.
+The runs have no fixed seed, so each one is different.
 
 <details>
 <summary><b>Why you can trust the hidden tests</b></summary>

@@ -355,22 +355,26 @@
 (load-file (path "scripts/coding.clj"))
 
 (defn code
-  "Run the coding tasks with the given variants: code <variant> [task]"
-  [[id task-id]]
-  (let [v (first (filter #(= id (:id %)) variants))
+  "Run the coding tasks with a variant: code <variant> [task] [run]. Run 2 and later get their own result files."
+  [[id & args]]
+  (let [run (or (some parse-long args) 1)
+        task-id (first (remove parse-long args))
+        suffix (when (> run 1) (str "-run" run))
+        v (first (filter #(= id (:id %)) variants))
         v (assoc v :ctx-size (:ctx-size coding/config))]
     (when-not (:id v) (fail (str "unknown variant " id)))
-    (println "\n==" id)
+    (when (and task-id (not-any? #(= task-id (:id %)) (:tasks coding/config))) (fail (str "unknown task " task-id)))
+    (println "\n==" id "run" run)
     (check-power)
     (with-server v
       (fn []
         (p/process "caffeinate" "-i" "-w" (str (.pid (java.lang.ProcessHandle/current))))
         (let [start (conditions)
               results (vec (for [t (:tasks coding/config) :when (or (nil? task-id) (= task-id (:id t)))]
-                             (coding/run-task (:port server) v t)))]
-          (spit (path "results/coding" (str id (when task-id (str "-" task-id "-only")) ".edn"))
+                             (coding/run-task (:port server) v t suffix)))]
+          (spit (path "results/coding" (str id (when task-id (str "-" task-id "-only")) suffix ".edn"))
                 (with-out-str ((requiring-resolve 'clojure.pprint/pprint)
-                               {:variant id :project (coding/versions) :conditions {:start start :end (conditions)} :results results}))))))))
+                               {:variant id :run run :project (coding/versions) :conditions {:start start :end (conditions)} :results results}))))))))
 
 ;; ---- Report
 

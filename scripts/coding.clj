@@ -106,8 +106,8 @@
      :original (unittest work port dir "test_lint" "test_score" "test_extracted")
      :own (unittest work port repo "discover" "-s" "tests")}))
 
-(defn run-task [port {:keys [id coding request] :as variant} task]
-  (let [work (path "coding/work" (str id "-" (:id task)))
+(defn run-task [port {:keys [id coding request] :as variant} task suffix]
+  (let [work (path "coding/work" (str id "-" (:id task) suffix))
         repo (prepare work)
         agent-dir (write-agent-config work port variant)
         events (str (fs/path work "events.jsonl"))
@@ -129,7 +129,7 @@
       (throw (ex-info "no agent run" {})))
     (p/shell {:dir repo} "git" "add" "-A")
     (fs/create-dirs (path "results/coding"))
-    (spit (path "results/coding" (str id "-" (:id task) ".patch")) (out repo "git" "diff" "--cached" (:commit config)))
+    (spit (path "results/coding" (str id "-" (:id task) suffix ".patch")) (out repo "git" "diff" "--cached" (:commit config)))
     (let [r (merge {:task (:id task) :minutes minutes :timeout (nil? done) :exit (:exit done)}
                    (metrics events) (check work port (:id task)))]
       (println (format "%-12s %-4s  hidden %-28s original %-4s own %-4s  %5.1f min  %d turns  %d tokens%s"
@@ -150,17 +150,35 @@
       (println "original code: " before "\nreference:     " after)
       (when-not (and (every? false? before) (every? true? after)) (System/exit 1)))))
 
-(defn table []
-  (str/join
-   "\n"
-   (concat
-    ["| Variant | Task | Result | Hidden tests | Minutes | Turns | Tool errors | Output tokens |" "|---|---|---|---|---:|---:|---:|---:|"]
-    (for [f (sort (map str (fs/glob (path "results/coding") "*.edn")))
-          :let [{:keys [variant results]} (edn/read-string (slurp f))]
-          {:keys [task hidden original minutes turns tool-errors output-tokens timeout]} results]
-      (format "| %s | %s | %s | %s | %.1f | %d | %d | %d |" variant task
-              (cond (and (:passed hidden) (:passed original)) (if timeout "pass (time limit)" "pass") timeout "FAIL (timeout)" :else "FAIL")
-              (let [n (parse-long (second (re-find #"Ran (\d+) test" (:output hidden))))
-                    bad (reduce + (map (comp parse-long second) (re-seq #"(?:failures|errors)=(\d+)" (:summary hidden))))]
-                (str (max 0 (- n bad)) "/" n))
-              minutes turns tool-errors output-tokens)))))
+(defn solved? [{:keys [hidden original]}] (boolean (and (:passed hidden) (:passed original))))
+
+(defn hidden-count [{:keys [output summary]}]
+  (let [n (parse-long (second (re-find #"Ran (\d+) test" output)))
+        bad (reduce + (map (comp parse-long second) (re-seq #"(?:failures|errors)=(\d+)" summary)))]
+    (str (max 0 (- n bad)) "/" n)))
+
+(defn table
+  "A summary of all runs for each variant, then each run."
+  []
+  (let [rows (for [f (fs/glob (path "results/coding") "*.edn")
+                   :let [{:keys [variant run results]} (edn/read-string (slurp (str f)))]
+                   r results]
+               (assoc r :variant variant :run (or run 1)))
+        task-ids (map :id (:tasks config))
+        ratio (fn [rs] (if (seq rs) (str (count (filter solved? rs)) "/" (count rs)) "-"))]
+    (str/join
+     "\n"
+     (concat
+      [(str "| Variant | " (str/join " | " task-ids) " | All | Average minutes |")
+       (str "|---|" (str/join (repeat (+ 2 (count task-ids)) "---:|")))]
+      (for [[variant rs] (sort-by key (group-by :variant rows))]
+        (format "| %s | %s | **%s** | %.1f |" variant
+                (str/join " | " (for [t task-ids] (ratio (filter #(= t (:task %)) rs))))
+                (ratio rs) (/ (reduce + (map :minutes rs)) (count rs))))
+      ["" "| Variant | Task | Run | Result | Hidden tests | Minutes | Turns | Tool errors | Output tokens |"
+       "|---|---|---:|---|---|---:|---:|---:|---:|"]
+      (for [{:keys [variant task run hidden minutes turns tool-errors output-tokens timeout] :as r}
+            (sort-by (juxt :variant #(.indexOf (vec task-ids) (:task %)) :run) rows)]
+        (format "| %s | %s | %d | %s%s | %s | %.1f | %d | %d | %d |" variant task run
+                (if (solved? r) "pass" "FAIL") (if timeout " (time limit)" "")
+                (hidden-count hidden) minutes turns tool-errors output-tokens))))))
