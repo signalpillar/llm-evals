@@ -17,6 +17,28 @@ You can run the cells of this page from the project folder, for example `runme r
 | [Loyal 6GB](#loyal-6gb) | 5.7 GiB | patched llama.cpp | Apache 2.0 |
 | [Minico M2.1 1.7B](#minico-m21-17b) | 1.0 or 1.3 GiB | llama.cpp | limits for companies |
 
+### Number of weights
+
+The weights that work on each token decide the speed more than the total number.
+
+| Model | Weights in total | Work for each token | Bits per weight |
+|---|---:|---:|---:|
+| Muse Glimmer 1.5 30B, Q4_K | 27.9 billion | all | 4.5 |
+| Glimmer, Ora 3.1-bit | 27.9 billion | all | 3.1 |
+| Glimmer, Ora 2.5-bit | 27.9 billion | all | 2.5 |
+| Loyal 6GB | 26.9 billion | all | 1.8 |
+| Inkling-2-Mini, IQ3_S | 26.4 billion | **5.4 billion** | 3.5 |
+| Neutrino-2 | 26.4 billion | **5.4 billion** | about 1.5 |
+| Gemma 4 E4B | 8.0 billion | - | - |
+| Minico M2.1, Q6_K | 1.7 billion | all | 6.6 |
+
+- **Inkling-2-Mini and Neutrino-2** use 3.4 billion different weights for each token.
+  The middle layers run three times, so the work is the same as for 5.4 billion.
+  This is the number of the [base model card](https://huggingface.co/thinkingmachines/Inkling-2-Mini), and we assume it for Neutrino-2 too.
+- **Gemma 4 E4B**: the total is from the original model, with its image and audio parts.
+  "E4B" means an effective size of about 4 billion.
+- The other totals are counted from the model files.
+
 ## Muse Glimmer 1.5 30B
 
 [Model card](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF).

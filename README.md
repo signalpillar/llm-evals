@@ -333,7 +333,8 @@ The changes that each model made are in `results/coding/*.patch`.
   The number of weights that are active for each token is more important.
   Glimmer has 27.9 billion weights, and Neutrino-2 has 26.4 billion.
   Neutrino-2 is more than 5 times faster here.
-  Its base model, Inkling-2-Mini, uses only about 3.4 billion weights for each token.
+  Its base model, Inkling-2-Mini, does the work of only 5.4 billion weights for each token.
+  See [the numbers for all models](docs/MODELS.md#number-of-weights).
 - A closed runtime is not the main reason for the speed of Neutrino-2.
   Without draft models, Neutrino-2 makes 35 tokens/s, Inkling-2-Mini in llama.cpp 20, and Glimmer 5 to 6.
 - A draft model does not always help.
