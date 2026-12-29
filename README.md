@@ -381,12 +381,29 @@ The numbers are from their makers.
 
 They have the Apache 2.0 license and a small draft model.
 
+### Next model: Qwen4 35B
+
+[Qwen4-35B-A3B, Unsloth Dynamic 3.5](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) runs in our llama.cpp version, so it needs no new engine.
+It has the Apache 2.0 license.
+It is a mixture-of-experts model like Inkling, with about 3 billion active weights.
+
+| File | Main part, in memory | Lookup table, on the SSD | Why |
+|---|---:|---:|---|
+| `UD-IQ4_XS` | 19.1 GiB | 10.7 GiB | The first test. It leaves about 12 GiB for the context, macOS and other apps. |
+| `UD-Q4_K_XL` | 23.4 GiB | 10.7 GiB | The choice of Unsloth for Macs with 32 GB. Test it only when the first file leaves free memory. |
+
+- Start it with `--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU`, so that the lookup table stays on the SSD.
+- Use temperature 1.0 and top-p 0.95 for thinking.
+- Test it with and without its draft model (`draft-mtp`, 1.5 GiB).
+- Question: does it solve more coding tasks than Inkling, at a similar speed?
+
 ### Next engine: OXIL with HYPREX
 
 [OXIL](https://github.com/zach0028/oxil) is an open engine for Apple Silicon, with the Apache 2.0 license.
 Its HYPREX function keeps only the experts that are in use in memory, and reads the others from the SSD.
 So a model that is larger than the memory can run.
 It works only for mixture-of-experts models, not for Glimmer.
+Test Qwen4 in llama.cpp first, so that there is a result to compare with.
 
 | Test | Download | Their result on an M1 Max | Question for a base M5 |
 |---|---:|---|---|
