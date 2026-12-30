@@ -1,0 +1,169 @@
+{:variant "qwen4-iq4xs-draft",
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "12%",
+   :swap-used "26225.81M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "10%",
+   :swap-used "24017.19M"}},
+ :results
+ [{:passed true,
+   :task "logic",
+   :content
+   "## Setting Up\n\nLet:\n- **A** = numbers divisible by 3\n- **B** = numbers divisible by 5\n- We want numbers in **A ∪ B** that are *not* divisible by 7.\n\n## Step 1: Count numbers divisible by 3 or 5\n\n- Divisible by 3: ⌊1000/3⌋ = 333\n- Divisible by 5: ⌊1000/5⌋ = 200\n- Divisible by 15: ⌊1000/15⌋ = 66\n\n$$|A \\cup B| = 333 + 200 - 66 = 467$$\n\n## Step 2: Remove those also divisible by 7\n\nAmong the 467, count how many are divisible by 7:\n\n- Divisible by 21: ⌊1000/21⌋ = 47\n- Divisible by 35: ⌊1000/35⌋ = 28\n- Divisible by 105: ⌊1000/105⌋ = 9\n\n$$47 + 28 - 9 = 66$$\n\n## Step 3: Subtract\n\n$$467 - 66 = 401$$\n\n**401**",
+   :ttft-s 0.2805501250550151,
+   :tools [],
+   :reasoning
+   "We need count of integers 1..1000 divisible by 3 or 5, but not divisible by 7.\n\nCount = |A ∪ B| - |(A ∪ B) ∩ div by 7|\nwhere A = div by 3, B = div by 5.\n\n|A| = floor(1000/3) = 333\n|B| = floor(1000/5) = 200\n|A∩B| = floor(1000/15) = 66\n|A∪B| = 333+200-66 = 467\n\nNow subtract those divisible by 7 and by (3 or 5): divisible by 21: floor(1000/21) = 47; divisible by 35: floor(1000/35) = 28; divisible by 105: floor(1000/105) = 9.\n|union ∩ 7| = 47 + 28 - 9 = 66.\n\nAnswer = 467 - 66 = 401.\n\nLet me double-check floor(1000/21) = 47.619 → 47. 21*47=987 ✓. 35*28 = 980, 35*29=1015 → 28 ✓. 105*9 = 945, 105*10=1050 → 9 ✓.\n\nAnswer 401.",
+   :finish "stop",
+   :prompt-tokens 55,
+   :tokens 700,
+   :decode-tps 41.35682441977467,
+   :total-s 17.242208125069737}
+  {:passed true,
+   :task "logic",
+   :content
+   "## Setting Up\n\nLet me count integers from 1 to 1000 divisible by 3 or 5, then remove those also divisible by 7.\n\n**Step 1: Divisible by 3 or 5**\n\n- Divisible by 3: ⌊1000/3⌋ = 333\n- Divisible by 5: ⌊1000/5⌋ = 200\n- Divisible by 15: ⌊1000/15⌋ = 66\n\nBy inclusion–exclusion: 333 + 200 − 66 = **467**\n\n**Step 2: Of those, how many are also divisible by 7?**\n\nThese are numbers divisible by 21 or by 35:\n\n- Divisible by 21: ⌊1000/21⌋ = 47\n- Divisible by 35: ⌊1000/35⌋ = 28\n- Divisible by 105: ⌊1000/105⌋ = 9\n\nSo: 47 + 28 − 9 = **66**\n\n**Step 3: Subtract**\n\n467 − 66 = 401\n\n**401**",
+   :ttft-s 0.09416083316318691,
+   :tools [],
+   :reasoning
+   "We need integers from 1 to 1000 divisible by 3 or 5, but not by 7.\n\nCount of divisible by 3: floor(1000/3) = 333\nDivisible by 5: 200\nDivisible by 15: 66\n|A∪B| = 333 + 200 - 66 = 467\n\nNow subtract those divisible by 3 or 5 AND by 7, i.e., divisible by 21 or 35.\nDivisible by 21: floor(1000/21) = 47 (21*47 = 987)\nDivisible by 35: floor(1000/35) = 28 (35*28 = 980)\nDivisible by 105: floor(1000/105) = 9 (105*9 = 945)\n|...| = 47 + 28 - 9 = 66\n\nAnswer: 467 - 66 = 401.",
+   :finish "stop",
+   :prompt-tokens 55,
+   :tokens 574,
+   :decode-tps 40.042667686674314,
+   :total-s 14.40400541597046}
+  {:passed true,
+   :task "logic",
+   :content
+   "## Setting Up\n\n**Step 1: Count multiples of 3 or 5**\n\n- Multiples of 3: $\\lfloor 1000/3 \\rfloor = 333$\n- Multiples of 5: $\\lfloor 1000/5 \\rfloor = 200$\n- Multiples of 15: $\\lfloor 1000/15 \\rfloor = 66$\n\nBy inclusion–exclusion:\n$$333 + 200 - 66 = 467$$\n\n**Step 2: Remove those that are also divisible by 7**\n\nThese are numbers divisible by 7 **and** by 3 (i.e., by 21), or by 7 **and** by 5 (i.e., by 35).\n\n- Multiples of 21: $\\lfloor 1000/21 \\rfloor = 47$\n- Multiples of 35: $\\lfloor 1000/35 \\rfloor = 28$\n- Multiples of 105: $\\lfloor 1000/105 \\rfloor = 9$\n\n$$47 + 28 - 9 = 66$$\n\n**Step 3: Subtract**\n\n$$467 - 66 = 401$$\n\n$\\boxed{401}$",
+   :ttft-s 0.09953945805318654,
+   :tools [],
+   :reasoning
+   "We need count of integers 1..1000 divisible by 3 or 5, but not by 7.\n\nLet A = divisible by 3: floor(1000/3) = 333\nB = divisible by 5: 200\nA∩B = divisible by 15: 66\n|A ∪ B| = 333 + 200 - 66 = 467\n\nNow subtract those divisible by 3 or 5 AND by 7, i.e., divisible by 7 and (3 or 5) → divisible by 21 or 35.\nDivisible by 21: floor(1000/21) = 47\nDivisible by 35: floor(1000/35) = 28\nDivisible by 105: floor(1000/105) = 9\nCount = 47 + 28 - 9 = 66\n\nAnswer = 467 - 66 = 401.\n\nLet me double-check floor(1000/21) = 47.619 → 47. 47*21=987 ✓. 1000/35 = 28.57 → 28, 28*35=980 ✓. 1000/105 = 9.52 → 9, 9*105=945 ✓.\n\n467 - 66 = 401.",
+   :finish "stop",
+   :prompt-tokens 55,
+   :tokens 680,
+   :decode-tps 36.50162928493125,
+   :total-s 18.788885333109647}
+  {:passed true,
+   :task "code",
+   :content
+   "```python\nimport re\n\n_DURATION_RE = re.compile(r\"(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?\")\n\n\ndef parse_duration(s):\n    \"\"\"Convert a duration string to a total number of seconds.\n\n    Accepted units are 'd' (days), 'h' (hours), 'm' (minutes) and 's'\n    (seconds).  Each unit may appear at most once and must appear in the\n    order d, h, m, s (any subset, including a single unit, is fine).\n\n    >>> parse_duration('1h30m')\n    5400\n    >>> parse_duration('45s')\n    45\n    >>> parse_duration('2d4h')\n    230400\n    >>> parse_duration('1d2h3m4s')\n    93784\n    >>> parse_duration('')\n    Traceback (most recent call last):\n        ...\n    ValueError: invalid duration: ''\n    >>> parse_duration('30m1h')\n    Traceback (most recent call last):\n        ...\n    ValueError: invalid duration: '30m1h'\n    \"\"\"\n    if not isinstance(s, str):\n        raise ValueError(f\"invalid duration: expected str, got {type(s).__name__}\")\n\n    match = _DURATION_RE.fullmatch(s)\n    if match is None or not s:\n        raise ValueError(f\"invalid duration: {s!r}\")\n\n    days, hours, minutes, seconds = (\n        int(part) if part is not None else 0 for part in match.groups()\n    )\n    return ((days * 24 + hours) * 60 + minutes) * 60 + seconds\n```",
+   :ttft-s 0.8934259170200676,
+   :tools [],
+   :reasoning
+   "We need to write parse_duration(s) that parses strings like '1h30m', '45s', '2d4h'. Units d, h, m, s, each at most once, in order d, h, m, s. Raise ValueError for any other input including empty string.\n\nConsiderations: should numbers be positive integers? Presumably non-negative integers with digits. Let's require digits only (no sign, no empty number). Also allow all units present, in order, each optional. Empty string -> ValueError.\n\nImplementation with regex:\n\n```python\nimport re\n\n_PATTERN = re.compile(r'^(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$')\n\ndef parse_duration(s):\n    if not isinstance(s, str):\n        raise ValueError(...)\n    m = _PATTERN.fullmatch(s)\n    if not m or not any(m.groups()):\n        raise ValueError(...)\n    d, h, mi, sec = (int(g) if g else 0 for g in m.groups())\n    return ((d*24 + h)*60 + mi)*60 + sec\n```\n\nWait, need to ensure the string is non-empty; regex with all optional groups matches empty string, so check `s` empty -> error. Use `if not any(m.groups())` catches empty string too but also... groups are all None for empty string. Actually \"0s\" would give groups ('0','s')? groups = ('0', None, None, None) -> any is True since '0' is truthy string. Hmm, '0' is truthy. Yes.\n\nBetter: check `if m is None or not s: raise ValueError`.\n\nAlso should we allow leading zeros? \"01h\"? Probably fine to allow. Should we allow numbers with no digits before unit? Regex requires digits.\n\nAlso careful: 'm' vs 'M'? Only lowercase specified; regex is case sensitive.\n\nShould we disallow things like '1h1h'? Regex handles: each unit once, ordered.\n\nLet me write clean code with docstring.\n\nEdge: non-string input — raise ValueError (or TypeError). The spec says raise ValueError for any other input. I'll raise ValueError for non-strings too... Hmm, arguably TypeError is more Pythonic, but spec says \"Raise ValueError for any other input\". I'll handle non-str by raising ValueError? Let me just do `if not isinstance(s, str): raise TypeError`? Safer to follow spec: ValueError. Actually I'll raise ValueError for anything not matching, including non-strings. But some graders may check TypeError... unlikely. I'll follow spec strictly: ValueError.\n\nLet me write final code.\n\nAlso maybe implement without regex for clarity? Regex is fine. Provide code block only.\n\nFinal:\n\n```python\nimport re\n\n_DURATION_RE = re.compile(r\"^(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$\")\n\n\ndef parse_duration(s):\n    \"\"\"...\"\"\"\n    if not isinstance(s, str):\n        raise ValueError(f\"expected a string, got {type(s).__name__}\")\n    match = _DURATION_RE.fullmatch(s)\n    if match is None or not s:\n        raise ValueError(f\"invalid duration: {s!r}\")\n    days, hours, minutes, seconds = (\n        int(part) if part is not None else 0 for part in match.groups()\n    )\n    return ((days * 24 + hours) * 60 + minutes) * 60 + seconds\n```\n\nNote `_DURATION_RE.fullmatch(s)` with `^...$` anchors is redundant but fine. Actually with `$`, a trailing newline would match: \"1h\\n\" — with fullmatch and $... fullmatch requires entire string consumed; `$` can match before trailing newline but fullmatch requires whole string matched by pattern, so \"1h\\n\" would fail because the pattern must consume all. Let's verify: re.fullmatch(r\"^(?:(\\d+)h)?$\", \"1h\\n\") — the pattern `...$` matches \"1h\" leaving \"\\n\" unmatched → fullmatch fails. Good.\n\nUse `fullmatch` without anchors for cleanliness. I'll keep anchors off and use fullmatch.\n\nAdd tests? Just one code block; can include a small demo under __main__? Keep simple, maybe include doctest examples in docstring.",
+   :finish "stop",
+   :prompt-tokens 120,
+   :tokens 1367,
+   :decode-tps 25.73818561283657,
+   :total-s 54.075937791960314}
+  {:passed true,
+   :task "code",
+   :content
+   "```python\nimport re\n\n\n_DURATION_RE = re.compile(\n    r\"\"\"\n    ^\n    (?:\n        (?:(?P<days>\\d+)d)?      # days\n        (?:(?P<hours>\\d+)h)?     # hours\n        (?:(?P<minutes>\\d+)m)?   # minutes\n        (?:(?P<seconds>\\d+)s)?   # seconds\n    )\n    $\n    \"\"\",\n    re.VERBOSE,\n)\n\n\ndef parse_duration(s):\n    \"\"\"Convert a duration string such as '1h30m', '45s' or '2d4h' into seconds.\n\n    Units are d, h, m and s; each may appear at most once and must appear in\n    the order d, h, m, s. At least one component is required.\n\n    Raises:\n        ValueError: if `s` is not a string or is not a valid duration string.\n    \"\"\"\n    if not isinstance(s, str):\n        raise ValueError(\"duration must be a string, got %s\" % type(s).__name__)\n\n    match = _DURATION_RE.fullmatch(s)\n    parts = match.groupdict() if match else {}\n\n    # Reject malformed input as well as the empty string (which matches the\n    # pattern but supplies no units at all).\n    if match is None or all(value is None for value in parts.values()):\n        raise ValueError(\"invalid duration string: %r\" % (s,))\n\n    def value(unit):\n        raw = parts[unit]\n        return int(raw) if raw is not None else 0\n\n    days = value(\"days\")\n    hours = value(\"hours\")\n    minutes = value(\"minutes\")\n    seconds = value(\"seconds\")\n\n    return ((days * 24 + hours) * 60 + minutes) * 60 + seconds\n\n\nif __name__ == \"__main__\":\n    assert parse_duration(\"1h30m\") == 5400\n    assert parse_duration(\"45s\") == 45\n    assert parse_duration(\"2d4h\") == 187200\n    assert parse_duration(\"1d2h3m4s\") == 93784\n    assert parse_duration(\"0s\") == 0\n    for bad in (\"\", \"m\", \"30m1h\", \"1h30m45s1h\", \"1w\", \"h30m\", \"1.5h\", \" 1h\", \"1h \", None, -5):\n        try:\n            parse_duration(bad)\n        except ValueError:\n            pass\n        else:\n            raise AssertionError(\"expected ValueError for %r\" % (bad,))\n    print(\"all tests passed\")\n```",
+   :ttft-s 0.18852883321233094,
+   :tools [],
+   :reasoning
+   "We need to write parse_duration(s) that parses strings like '1h30m', '45s', '2d4h' into total seconds. Units d,h,m,s, each at most once, must be in order d,h,m,s. Raise ValueError for any other input including empty string.\n\nUse regex: full match of groups.\n\n```python\nimport re\n\ndef parse_duration(s):\n    if not isinstance(s, str):\n        raise ValueError(...)\n    pattern = r'^(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$'\n    m = re.fullmatch(pattern, s)\n    if not m:\n        raise ValueError(...)\n    d, h, mn, sec = (int(x) if x else 0 for x in m.groups())\n    total = ((d*24 + h)*60 + mn)*60 + sec\n    # require at least one component? Empty string fails anyway since all groups None -> total 0 but regex matches empty string.\n```\n\nCareful: empty string matches the pattern with all groups None. Need to require at least one unit. So check if all groups are None -> raise ValueError. Also handle \"0s\"? That's a valid input arguably. Let's just require at least one group present.\n\nAlso should we allow leading zeros? \"01h\" — probably fine. Should we require digits only positive? Keep simple: allow any digits.\n\nAlso should units in order enforced — regex does that.\n\nLet's write clean code with docstring.\n\nAlso possibly disallow whitespace. Regex handles.\n\nWrite final code.\n\nUse re.fullmatch with pattern. Handle non-str input by raising ValueError (or TypeError?). Spec says raise ValueError for any other input; I'll raise ValueError.\n\nFinal code:\n\n```python\nimport re\n\n_DURATION_RE = re.compile(\n    r\"\"\"\n    ^(?:\n        (?:(?P<days>\\d+)d)?\n        (?:(?P<hours>\\d+)h)?\n        (?:(?P<minutes>\\d+)m)?\n        (?:(?P<seconds>\\d+)s)?\n    )$\n    \"\"\",\n    re.VERBOSE,\n)\n```\n\nCareful with verbose mode and whitespace — it's fine since whitespace ignored in verbose.\n\nThen:\n\n```python\ndef parse_duration(s):\n    if not isinstance(s, str):\n        raise ValueError(f\"Expected a string, got {type(s).__name__}\")\n    match = _DURATION_RE.fullmatch(s)\n    if match is None or all(v is None for v in match.groupdict().values()):\n        raise ValueError(f\"Invalid duration string: {s!r}\")\n    days = int(match.group('days') or 0)\n    ...\n```\n\nNote `int(x or 0)` — if x is '0' string, '0' is truthy, fine. Actually group values are strings or None; use `match.group('days')` returns None or string. `int(x) if x is not None else 0`.\n\nReturn int.\n\nGood.",
+   :finish "stop",
+   :prompt-tokens 120,
+   :tokens 1289,
+   :decode-tps 26.368626485620787,
+   :total-s 49.037215791177005}
+  {:passed false,
+   :task "code",
+   :content
+   "```python\nimport re\n\n_DURATION_RE = re.compile(r'(?:(?P<d>\\d+)d)?(?:(?P<h>\\d+)h)?(?:(?P<m>\\d+)m)?(?:(?P<s>\\d+)s)?')\n\n\ndef parse_duration(s):\n    \"\"\"Convert a duration string such as '1h30m', '45s' or '2d4h' into seconds.\n\n    Supported units are 'd', 'h', 'm' and 's'. Each unit may appear at most\n    once and the units must appear in the order d, h, m, s (any subset may be\n    used, but at least one component is required). Each component is a\n    non-negative integer with no sign and no separator.\n\n    Returns the total number of seconds as an int.\n\n    Raises ValueError for anything else, including the empty string.\n    \"\"\"\n    if not isinstance(s, str):\n        raise ValueError(f\"invalid duration: {s!r}\")\n\n    match = _DURATION_RE.fullmatch(s)\n    if match is None or not any(match.group()) for _ in (None,)) and False:\n        # (placeholder, unreachable)\n        pass\n    if match is None or not s or all(match.group(u) is None for u in ('d', 'h', 'm', 's')):\n        raise ValueError(f\"invalid duration: {s!r}\")\n\n    days = int(match.group('d') or 0)\n    hours = int(match.group('h') or 0)\n    minutes = int(match.group('m') or 0)\n    seconds = int(match.group('s') or 0)\n\n    return ((days * 24 + hours) * 60 + minutes) * 60 + seconds\n```",
+   :ttft-s 0.13760216580703855,
+   :tools [],
+   :reasoning
+   "We need to write parse_duration(s) that parses strings like '1h30m', '45s', '2d4h'. Units d, h, m, s. Each unit at most once, must be in order d, h, m, s. Raise ValueError for any other input including empty string.\n\nConsiderations: Should '0s' be valid? Probably yes — number could be 0? Hmm, ambiguous. Let's require non-negative integers; allow leading zeros? Let's be reasonable: each component is digits (one or more) followed by a unit letter. Must contain at least one component. Order enforced. Raise ValueError otherwise.\n\nShould negative numbers be allowed? Probably not — raise ValueError.\n\nAlso should we require at least one component? Yes, empty string raises.\n\nLet me write with regex:\n\n```python\nimport re\n\n_PATTERN = re.compile(r'^(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$')\n\ndef parse_duration(s):\n    if not isinstance(s, str):\n        raise ValueError(...)\n    m = _PATTERN.match(s)\n    if not m or s == '':\n        raise ValueError(f\"invalid duration: {s!r}\")\n    days, hours, minutes, seconds = (int(g) if g else 0 for g in m.groups())\n    return ((days*24 + hours)*60 + minutes)*60 + seconds\n```\n\nWait, need to check all groups matched: if s == '' then all groups None → raise. Also if s is not a full match... regex with ^...$ handles. But careful: `$` allows trailing newline. Use `\\Z` or fullmatch. Use re.fullmatch.\n\nAlso should digits be limited to avoid weird things? Fine.\n\nLet me also handle: maybe should we disallow things like '1h0s'? Allow.\n\nWrite final code block with docstring.\n\nEdge: input not a string, e.g., None or int — raise ValueError (TypeError might be more natural but spec says raise ValueError for any other input). I'll raise ValueError for non-str too.\n\nFinal code.",
+   :finish "stop",
+   :prompt-tokens 120,
+   :tokens 859,
+   :decode-tps 26.32870682387826,
+   :total-s 32.7384556659963}
+  {:passed true,
+   :task "long-log",
+   :content "req-7f3a9",
+   :ttft-s 21.34288345789537,
+   :tools [],
+   :reasoning
+   "The billing FAILED entry: 2026-12-01T10:01:37Z service=billing id=req-7f3a9 status=FAILED ms=401.",
+   :finish "stop",
+   :prompt-tokens 5850,
+   :tokens 55,
+   :decode-tps 42.688327729006325,
+   :total-s 22.611356916837394}
+  {:passed true,
+   :task "long-log",
+   :content "req-7f3a9",
+   :ttft-s 0.10661383299157023,
+   :tools [],
+   :reasoning
+   "Find the billing FAILED entry: 2026-12-01T10:01:37Z service=billing id=req-7f3a9 status=FAILED ms=401.",
+   :finish "stop",
+   :prompt-tokens 5850,
+   :tokens 56,
+   :decode-tps 27.855726329840415,
+   :total-s 2.081538249971345}
+  {:passed true,
+   :task "long-log",
+   :content "req-7f3a9",
+   :ttft-s 0.1705379169434309,
+   :tools [],
+   :reasoning
+   "Find the billing FAILED entry: 2026-12-01T10:01:37Z service=billing id=req-7f3a9 status=FAILED ms=401.",
+   :finish "stop",
+   :prompt-tokens 5850,
+   :tokens 56,
+   :decode-tps 23.487698285476565,
+   :total-s 2.512686374830082}
+  {:passed true,
+   :task "tool",
+   :content "",
+   :ttft-s 1.5450243328232318,
+   :tools
+   [{:name "web_fetch",
+     :arguments
+     "{\"url\":\"https://huggingface.co/LoyalAI/loyal-6gb\"}"}],
+   :reasoning "",
+   :finish "tool_calls",
+   :prompt-tokens 202,
+   :tokens 41,
+   :decode-tps 43.83660726465675,
+   :total-s 2.5583479579072446}
+  {:passed true,
+   :task "tool",
+   :content "",
+   :ttft-s 0.4136737920343876,
+   :tools
+   [{:name "web_fetch",
+     :arguments
+     "{\"url\":\"https://huggingface.co/LoyalAI/loyal-6gb\"}"}],
+   :reasoning "",
+   :finish "tool_calls",
+   :prompt-tokens 202,
+   :tokens 41,
+   :decode-tps 42.382236657435776,
+   :total-s 1.4356987080536783}
+  {:passed true,
+   :task "tool",
+   :content "",
+   :ttft-s 0.3121124170720577,
+   :tools
+   [{:name "web_fetch",
+     :arguments
+     "{\"url\":\"https://huggingface.co/LoyalAI/loyal-6gb\"}"}],
+   :reasoning "",
+   :finish "tool_calls",
+   :prompt-tokens 202,
+   :tokens 41,
+   :decode-tps 58.594862279452656,
+   :total-s 1.064683792181313}]}

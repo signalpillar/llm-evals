@@ -1,0 +1,118 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..d002f91 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -23,16 +23,46 @@ READING_GUIDE = ('Unified diff of one file. Lines starting with + were added, -
+ 
+ Finding = namedtuple('Finding', 'rule path score')
+ 
++_C_QUOTE_ESCAPES = {'a': '\a', 'b': '\b', 'f': '\f', 'n': '\n', 'r': '\r', 't': '\t', 'v': '\v',
++                    '\\': '\\', '"': '"'}
++
++
++def unquote_path(name):
++    """Decode a git C-quoted path (`"caf\\303\\251.yaml"` -> `café.yaml`); plain paths pass through.
++
++    Octal escapes are byte values, so the escapes are turned back into bytes and decoded as UTF-8."""
++    if not (len(name) >= 2 and name.startswith('"') and name.endswith('"')):
++        return name
++    body, out, i = name[1:-1], bytearray(), 0
++    while i < len(body):
++        c = body[i]
++        if c == '\\' and i + 1 < len(body):
++            e = body[i + 1]
++            if e in '01234567':
++                out.append(int(body[i + 1:i + 4], 8))
++                i += 4
++                continue
++            out += _C_QUOTE_ESCAPES.get(e, e).encode('utf-8')
++            i += 2
++            continue
++        out += c.encode('utf-8')
++        i += 1
++    return out.decode('utf-8')
++
+ 
+ def split_diff(text):
+     """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
++        match = re.search(r'(?m)^\+\+\+ (.*)$', section)
+         if not match:
+             continue
+-        hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        # git terminates an unquoted name with a tab when it contains spaces, and
++        # C-quotes names with non-ASCII or control characters as `"b/caf\303\251.yaml"`.
++        name = unquote_path(match.group(1).rstrip('\t'))
++        if not name.startswith('b/'):
++            continue  # `+++ /dev/null` marks a deletion
++        files[name[2:]] = re.split(r'(?m)^(?=@@ )', section)[1:]
+     return files
+ 
+ 
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..8d785f9 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -118,6 +118,23 @@ class SplitDiff(unittest.TestCase):
+         self.assertTrue(all(len(c) <= 100 for c in chunks))
+ 
+ 
++# Real `git diff` output for awkward file names: git terminates a name containing spaces with a tab
++# and C-quotes names with non-ASCII characters (`\303\251` is the UTF-8 of `é`).
++DIFF_OWNED_NAMES = '''diff --git "a/caf\\303\\251.yaml" "b/caf\\303\\251.yaml"
++--- "a/caf\\303\\251.yaml"
+++++ "b/caf\\303\\251.yaml"
++@@ -1 +1,2 @@
++ a
+++b
++diff --git a/my notes.yaml b/my notes.yaml
++--- a/my notes.yaml	
+++++ b/my notes.yaml	
++@@ -1 +1,2 @@
++ a
+++c
++'''
++
++
+ class Coverage(unittest.TestCase):
+     def test_an_empty_diff_reports_zero_files_so_a_silent_pass_is_visible(self):
+         self.assertEqual(lint.coverage('', rules(RULE)), (0, 0))
+@@ -125,6 +142,10 @@ class Coverage(unittest.TestCase):
+     def test_files_no_rule_applies_to_are_counted_as_seen_but_not_checked(self):
+         self.assertEqual(lint.coverage(DIFF, rules(RULE)), (2, 1))
+ 
++    def test_names_with_spaces_and_non_ascii_characters_are_seen_and_matched(self):
++        own = rules({**RULE, 'paths': ['*.yaml']})
++        self.assertEqual(lint.coverage(DIFF_OWNED_NAMES, own), (2, 2))
++
+ 
+ class LintDiff(unittest.TestCase):
+     def ask_with(self, score):
+@@ -150,6 +171,24 @@ class LintDiff(unittest.TestCase):
+         with self.assertRaises(RuntimeError):
+             lint.lint_diff(DIFF, rules(RULE), lambda state, qs: {'answers': {}})
+ 
++    def test_names_with_spaces_and_non_ascii_characters_are_linted_and_reported_under_them(self):
++        ask, calls = self.ask_with(0.9)
++        found = lint.lint_diff(DIFF_OWNED_NAMES, rules({**RULE, 'paths': ['*.yaml']}), ask)
++        self.assertEqual([f.path for f in found], ['café.yaml', 'my notes.yaml'])
++        self.assertEqual(sorted(name for name, _ in calls), ['café.yaml', 'my notes.yaml'])
++
++
++class UnquotePath(unittest.TestCase):
++    def test_plain_paths_pass_through(self):
++        self.assertEqual(lint.unquote_path('workflows/a.yaml'), 'workflows/a.yaml')
++
++    def test_c_quoted_utf8_paths_are_decoded(self):
++        self.assertEqual(lint.unquote_path('"b/caf\\303\\251.yaml"'), 'b/caf\u00e9.yaml')
++
++    def test_c_quoted_control_and_quote_characters_are_decoded(self):
++        self.assertEqual(lint.unquote_path(r'"a\tb"'), 'a\tb')
++        self.assertEqual(lint.unquote_path('"say \\"hi\\""'), 'say "hi"')
++
+ 
+ if __name__ == '__main__':
+     unittest.main()

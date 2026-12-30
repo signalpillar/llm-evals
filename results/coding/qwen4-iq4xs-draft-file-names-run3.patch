@@ -1,0 +1,118 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..9062ae2 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -24,15 +24,34 @@ READING_GUIDE = ('Unified diff of one file. Lines starting with + were added, -
+ Finding = namedtuple('Finding', 'rule path score')
+ 
+ 
++def real_path(header):
++    """The true file name behind a `+++ b/...` header value.
++
++    git quotes names with non-ASCII or otherwise special bytes using C escapes,
++    e.g. "caf\\303\\251.yaml", and terminates names containing spaces with a
++    trailing tab; both would otherwise break path globs and findings.
++    The value is everything after `+++ `, e.g. `b/path`, `"b/caf\303\251.yaml"`
++    or `b/my notes.yaml` followed by a tab.
++    """
++    path = header.rstrip('\t')
++    if path.startswith('"') and path.endswith('"') and len(path) >= 2:
++        path = path[1:-1]
++        path = path.encode('ascii', 'backslashreplace').decode('unicode_escape').encode('latin-1').decode('utf-8')
++    return path
++
++
+ def split_diff(text):
+     """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
++        match = re.search(r'(?m)^\+\+\+ (.+?)\t*$', section)
+         if not match:
+             continue
++        path = real_path(match.group(1))
++        if not path.startswith('b/'):
++            continue  # deletions read `+++ /dev/null`
+         hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        files[path[2:]] = hunks
+     return files
+ 
+ 
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..d2d9bb2 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -4,6 +4,8 @@ A diff must never be judged by rules that do not apply to its files,
+ and a half-answered request must fail rather than pass as clean.
+ """
+ import json
++import shutil
++import subprocess
+ import tempfile
+ import unittest
+ from pathlib import Path
+@@ -118,6 +120,63 @@ class SplitDiff(unittest.TestCase):
+         self.assertTrue(all(len(c) <= 100 for c in chunks))
+ 
+ 
++class QuotedPaths(unittest.TestCase):
++    """git writes non-ASCII file names quoted with C escapes ("caf\\303\\251.yaml")
++    and ends names containing spaces with a trailing tab; such files must still be
++    split out, linted, and reported under their real names."""
++
++    # Verbatim `git diff` output for a repo containing `café.yaml` and `my notes.yaml`.
++    REAL_DIFF = (
++        'diff --git "a/caf\303\251.yaml" "b/caf\303\251.yaml"\n'
++        'index c92d8cc..485dba7 100644\n'
++        '--- "a/caf\303\251.yaml"\n'
++        '+++ "b/caf\303\251.yaml"\n'
++        '@@ -1 +1,3 @@\n'
++        ' steps:\n'
++        '+steps:\n'
++        '+  - z\n'
++        'diff --git a/my notes.yaml b/my notes.yaml\n'
++        'index 92f2e7c..92f2e7c 100644\n'
++        '--- a/my notes.yaml\t\n'
++        '+++ b/my notes.yaml\t\n'
++        '@@ -1 +1,3 @@\n'
++        ' steps:\n'
++        '+steps:\n'
++        '+  - y\n'
++    )
++
++    def test_names_with_spaces_and_non_ascii_characters_are_split_out_under_them(self):
++        self.assertEqual(sorted(lint.split_diff(self.REAL_DIFF)), ['café.yaml', 'my notes.yaml'])
++
++    def test_a_rule_with_a_plain_glob_reaches_them_and_findings_show_their_real_names(self):
++        rule = rules({**RULE, 'paths': ['*.yaml']})
++        ask, calls = LintDiff().ask_with(0.9)
++        findings = lint.lint_diff(self.REAL_DIFF, rule, ask)
++        self.assertEqual([f.path for f in findings], ['café.yaml', 'my notes.yaml'])
++        self.assertEqual([file for file, _ in calls], ['café.yaml', 'my notes.yaml'])
++
++    def test_real_git_diff_output_is_linted(self):
++        if shutil.which('git') is None:
++            self.skipTest('git is not installed')
++        with tempfile.TemporaryDirectory() as repo:
++            run = lambda *args: subprocess.run(['git', '-C', repo, *args], check=True, capture_output=True)
++            run('init', '-q')
++            run('config', 'user.email', 't@t')
++            run('config', 'user.name', 't')
++            for name in ('plain.yaml', 'my notes.yaml', 'café.yaml'):
++                (Path(repo) / name).write_text('steps:\n')
++            run('add', '-A')
++            run('commit', '-qm', 'init')
++            for name in ('plain.yaml', 'my notes.yaml', 'café.yaml'):
++                with open(Path(repo) / name, 'a') as handle:
++                    handle.write('  - new step\n')
++            diff = subprocess.run(['git', '-C', repo, 'diff'], check=True, capture_output=True).stdout.decode()
++            self.assertEqual(sorted(lint.split_diff(diff)), ['café.yaml', 'my notes.yaml', 'plain.yaml'])
++            ask, calls = LintDiff().ask_with(0.9)
++            findings = lint.lint_diff(diff, rules({**RULE, 'paths': ['*.yaml']}), ask)
++            self.assertEqual([f.path for f in findings], ['café.yaml', 'my notes.yaml', 'plain.yaml'])
++
++
+ class Coverage(unittest.TestCase):
+     def test_an_empty_diff_reports_zero_files_so_a_silent_pass_is_visible(self):
+         self.assertEqual(lint.coverage('', rules(RULE)), (0, 0))

@@ -1,0 +1,97 @@
+{:variant "qwen4-iq4xs-draft",
+ :run 3,
+ :project
+ {:repo "https://github.com/signalpillar/ouou-lint.git",
+  :commit "02ffd407c1fa7e8548a75db018d8a3fb3b954fa2",
+  :tasks-sha256 "20904dbd5264fc61",
+  :pi "1.7.0"},
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "14%",
+   :swap-used "23426.56M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "9%",
+   :swap-used "28248.06M"}},
+ :results
+ [{:tool-calls 16,
+   :turns 17,
+   :max-context 16877,
+   :exit 0,
+   :task "file-names",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "...................................\n----------------------------------------------------------------------\nRan 35 tests in 0.156s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.068s\n\nOK\n"},
+   :output-tokens 9237,
+   :last-stop "stop",
+   :hidden
+   {:passed true,
+    :summary "OK",
+    :output
+    "test_deleted_file_is_still_skipped (test_hidden_file_names.HiddenFileNames.test_deleted_file_is_still_skipped) ... ok\ntest_findings_show_real_names (test_hidden_file_names.HiddenFileNames.test_findings_show_real_names) ... ok\ntest_space_and_accent_from_the_report (test_hidden_file_names.HiddenFileNames.test_space_and_accent_from_the_report) ... ok\ntest_split_diff_gives_real_names (test_hidden_file_names.HiddenFileNames.test_split_diff_gives_real_names) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.107s\n\nOK\n"},
+   :tool-errors 0,
+   :error nil,
+   :minutes 5.7274356257,
+   :timeout false}
+  {:tool-calls 25,
+   :turns 25,
+   :max-context 18300,
+   :exit nil,
+   :task "large-hunk",
+   :own
+   {:passed false,
+    :summary ".....................",
+    :output "....................."},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.107s\n\nOK\n"},
+   :output-tokens 12653,
+   :last-stop "toolUse",
+   :hidden
+   {:passed false,
+    :summary
+    "test_long_line_is_split_with_its_marker (test_hidden_large_hunk.HiddenLargeHunk.test_long_line_is_split_with_its_marker) ...",
+    :output
+    "test_long_line_is_split_with_its_marker (test_hidden_large_hunk.HiddenLargeHunk.test_long_line_is_split_with_its_marker) ... "},
+   :tool-errors 1,
+   :error nil,
+   :minutes 40.002101984733336,
+   :timeout true}
+  {:tool-calls 15,
+   :turns 13,
+   :max-context 13925,
+   :exit 0,
+   :task "json-output",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "........................................\n----------------------------------------------------------------------\nRan 40 tests in 0.053s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.054s\n\nOK\n"},
+   :output-tokens 3850,
+   :last-stop "stop",
+   :hidden
+   {:passed true,
+    :summary "OK",
+    :output
+    "test_findings (test_hidden_json_output.HiddenJsonOutput.test_findings) ... ok\ntest_no_findings (test_hidden_json_output.HiddenJsonOutput.test_no_findings) ... ok\ntest_readme_names_the_option (test_hidden_json_output.HiddenJsonOutput.test_readme_names_the_option) ... coding/work/qwen4-iq4xs-draft-json-output-run3/check/tests/test_hidden_json_output.py:29: ResourceWarning: unclosed file <_io.TextIOWrapper name='README.md' mode='r' encoding='UTF-8'>\n  self.assertIn('--format', open('README.md').read())\nResourceWarning: Enable tracemalloc to get the object allocation traceback\nok\ntest_text_is_unchanged (test_hidden_json_output.HiddenJsonOutput.test_text_is_unchanged) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.006s\n\nOK\n"},
+   :tool-errors 1,
+   :error nil,
+   :minutes 2.5079414979166668,
+   :timeout false}]}

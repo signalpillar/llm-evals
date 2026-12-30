@@ -13,6 +13,7 @@ You can run the cells of this page from the project folder, for example `runme r
 | [Glimmer, Ora quantization](#muse-glimmer-15-30b-ora-quantization) | 8.3 or 10.0 GiB | llama.cpp | Apache 2.0 |
 | [Gemma 4 E4B](#gemma-4-e4b-on-the-apple-neural-engine) | 3.7 GiB | LiteRT-LM | Apache 2.0 |
 | [Neutrino-2 26.4B](#neutrino-2-264b) | 4.5 GiB | its own, in a sandbox | limits for companies |
+| [Qwen4 35B](#qwen4-35b-iq4_xs) | 19.1 GiB, and 10.7 GiB on the SSD | llama.cpp | Apache 2.0 |
 | [Inkling-2-Mini 26.4B](#inkling-2-mini-264b-iq3_s) | 10.6 GiB | llama.cpp | Apache 2.0 |
 | [Loyal 6GB](#loyal-6gb) | 5.7 GiB | patched llama.cpp | Apache 2.0 |
 | [Minico M2.1 1.7B](#minico-m21-17b) | 1.0 or 1.3 GiB | llama.cpp | limits for companies |
@@ -37,6 +38,8 @@ The weights that work on each token decide the speed more than the total number.
   This is the number of the [base model card](https://huggingface.co/thinkingmachines/Inkling-2-Mini), and we assume it for Neutrino-2 too.
 - **Gemma 4 E4B**: the total is from the original model, with its image and audio parts.
   "E4B" means an effective size of about 4 billion.
+- **Qwen4 35B** is not in this table.
+  Its name states 35 billion weights, with 3 billion active for each token.
 - The other totals are counted from the model files.
 
 ## Muse Glimmer 1.5 30B
@@ -158,6 +161,27 @@ It is the base model of Neutrino-2, and it runs in the normal llama.cpp without 
 
 ```sh {"name":"compare-inkling"}
 bb scripts/evals.clj compare inkling
+```
+
+## Qwen4 35B, IQ4_XS
+
+[Model files](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF), Unsloth Dynamic 3.5.
+Settings: `models/qwen4.edn`.
+It is a mixture-of-experts model, with 3 billion active weights for each token.
+
+The model has two files.
+The first one (19.1 GiB) must be in memory.
+The second one (10.7 GiB) is a lookup table that stays on the SSD, and llama.cpp reads only the rows that it needs.
+
+- It passed 11 of 12 short runs.
+  One answer to the code task had a syntax error.
+- It passed all four tasks without its draft model.
+- The draft model is a part of the main file.
+  With it, the short tasks ran at 30 tokens/s, and without it at 23.
+- In the [coding test](../README.md#coding-test) it solved 6 of 9 tasks, and a typical task needed 5.5 minutes.
+
+```sh {"name":"compare-qwen4"}
+bb scripts/evals.clj compare qwen4
 ```
 
 ## Loyal 6GB

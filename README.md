@@ -10,7 +10,7 @@ This project runs local models on one Mac, with the same tasks and the same meas
 > [!TIP]
 > The short answer for a base M5 with 34 GB RAM: **Neutrino-2**.
 > It passed all short tasks at 58 tokens/s and uses about 5 GiB of memory.
-> The best choice with an open runtime is **Inkling-2-Mini**: it also passed all short tasks, at 20 tokens/s.
+> The best choices with an open runtime are **Qwen4 35B** (faster, 19 GiB of memory) and **Inkling-2-Mini** (11 GiB).
 > For an agent that changes code, use **Glimmer (Ora 2.5-bit)**: it solved 9 of 9 coding tasks, but it needs about 35 minutes for each.
 
 [Quick start](#quick-start) · [Results](#results) · [Choose a model](#choose-a-model) · [How it works](#how-it-works) · [Coding test](#coding-test) · [What we learned](#what-we-learned) · [Notes for each model](docs/MODELS.md) · [Why we like this setup](WHY.md)
@@ -50,6 +50,7 @@ The best variant of each model, on 28 December 2026:
 | Model | Logic | Code | Long log | Tool call | Tokens/s | Minutes for all four |
 |---|:---:|:---:|:---:|:---:|---:|---:|
 | **Neutrino-2** | ✅ | ✅ | ✅ | ✅ | 58 | **0.9** |
+| **Qwen4 35B, IQ4_XS** | ✅ | ⚠️ 2 of 3 | ✅ | ✅ | 30 | 1.2 |
 | **Inkling-2-Mini, IQ3_S** | ✅ | ✅ | ✅ | ✅ | 20 | 2.5 |
 | **Glimmer, Ora 2.5-bit** | ✅ | ✅ | ✅ | ✅ | 10 | 7.5 |
 | Glimmer, Q4_K | ✅ | ✅ | ✅ | ✅ | 10 | 8.3 |
@@ -62,9 +63,9 @@ The best variant of each model, on 28 December 2026:
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#5B2EFF"}}}}%%
 xychart-beta
     title "Minutes for all four tasks - shorter is better"
-    x-axis ["Neutrino-2", "Gemma 4", "Inkling", "Ora 2.5", "Glimmer", "Minico", "Ora 3.1", "Loyal"]
+    x-axis ["Neutrino-2", "Gemma 4", "Qwen4", "Inkling", "Ora 2.5", "Glimmer", "Minico", "Ora 3.1", "Loyal"]
     y-axis "Minutes" 0 --> 15
-    bar [0.9, 0.9, 2.5, 7.5, 8.3, 8.7, 8.9, 14.6]
+    bar [0.9, 0.9, 1.2, 2.5, 7.5, 8.3, 8.7, 8.9, 14.6]
 ```
 
 > [!NOTE]
@@ -96,6 +97,8 @@ xychart-beta
 | minico-llamacpp-medium-16k | 3/3 | 0/3 | 2/3 | 3/3 | 49.5 | 1759 | 25850 | 8.7 |
 | neutrino2-draft | 3/3 | 3/3 | 3/3 | 3/3 | 57.9 | 355 | 2149 | 0.9 |
 | neutrino2 | 1/1 | 1/1 | 1/1 | 1/1 | 34.7 | 329 | 2053 | 1.2 |
+| qwen4-iq4xs-draft | 3/3 | 2/3 | 3/3 | 3/3 | 29.8 | 274 | 1919 | 1.2 |
+| qwen4-iq4xs | 1/1 | 1/1 | 1/1 | 1/1 | 23.2 | 321 | 1850 | 1.7 |
 <!-- results:end -->
 
 - Each task column shows the passed runs. The second number is the number of runs.
@@ -121,7 +124,9 @@ flowchart TD
     B -->|yes| O["<b>Glimmer, Ora 2.5-bit</b><br/>slow, but solved all tasks<br/>runme run serve-glimmer"]
     B -->|no| C{"Is a closed runtime<br/>in a sandbox OK?"}
     C -->|yes| N["<b>Neutrino-2</b><br/>runme run serve"]
-    C -->|no| I["<b>Inkling-2-Mini</b><br/>runme run serve-inkling"]
+    C -->|no| D{"19 GiB of<br/>free memory?"}
+    D -->|yes| Q["<b>Qwen4 35B</b><br/>runme run serve-qwen4"]
+    D -->|no| I["<b>Inkling-2-Mini</b><br/>runme run serve-inkling"]
 ```
 
 Install a model once, then start it.
@@ -135,6 +140,16 @@ bb scripts/evals.clj setup neutrino2
 
 ```sh {"name":"serve"}
 bb scripts/evals.clj serve neutrino2-draft
+```
+
+**Qwen4 35B, IQ4_XS** - a download of 30 GiB and a build of llama.cpp, model name `local`
+
+```sh {"name":"setup-qwen4"}
+bb scripts/evals.clj setup qwen4
+```
+
+```sh {"name":"serve-qwen4"}
+bb scripts/evals.clj serve qwen4-iq4xs-draft
 ```
 
 **Inkling-2-Mini, IQ3_S** - a download of 11 GiB and a build of llama.cpp, model name `local`
@@ -242,7 +257,7 @@ The quality stays the same, and it needs some more memory.
 
 > [!NOTE]
 > **The slowest model is the most reliable one.**
-> In three runs of three tasks, Glimmer (Ora 2.5-bit) solved 9 of 9, Inkling-2-Mini 6 of 9, and Neutrino-2 4 of 9.
+> In three runs of three tasks, Glimmer (Ora 2.5-bit) solved 9 of 9, Qwen4 and Inkling-2-Mini 6 of 9, and Neutrino-2 4 of 9.
 > Three tasks from one project are still a small test.
 
 An agent works on real tasks in a copy of [ouou-lint](https://github.com/signalpillar/ouou-lint), at a pinned commit.
@@ -274,6 +289,7 @@ flowchart LR
 | inkling-iq3s-cpu | 1/1 | 1/1 | 1/1 | **3/3** | 31.1 |
 | neutrino2-draft | 0/3 | 1/3 | 3/3 | **4/9** | 6.9 |
 | ora-2.5bpw-draft | 3/3 | 3/3 | 3/3 | **9/9** | 34.7 |
+| qwen4-iq4xs-draft | 2/3 | 1/3 | 3/3 | **6/9** | 9.1 |
 
 <details>
 <summary><b>Each run</b></summary>
@@ -310,6 +326,15 @@ flowchart LR
 | ora-2.5bpw-draft | json-output | 1 | pass | 4/4 | 23.5 | 17 | 0 | 7245 |
 | ora-2.5bpw-draft | json-output | 2 | pass | 4/4 | 23.7 | 13 | 0 | 6993 |
 | ora-2.5bpw-draft | json-output | 3 | pass | 4/4 | 24.8 | 15 | 0 | 7037 |
+| qwen4-iq4xs-draft | file-names | 1 | pass | 4/4 | 5.3 | 15 | 0 | 7291 |
+| qwen4-iq4xs-draft | file-names | 2 | FAIL | 3/4 | 5.5 | 22 | 2 | 8522 |
+| qwen4-iq4xs-draft | file-names | 3 | pass | 4/4 | 5.7 | 17 | 0 | 9237 |
+| qwen4-iq4xs-draft | large-hunk | 1 | pass | 4/4 | 7.3 | 15 | 0 | 10310 |
+| qwen4-iq4xs-draft | large-hunk | 2 | FAIL | 3/4 | 7.8 | 14 | 1 | 11575 |
+| qwen4-iq4xs-draft | large-hunk | 3 | FAIL (time limit) | stopped | 40.0 | 25 | 1 | 12653 |
+| qwen4-iq4xs-draft | json-output | 1 | pass | 4/4 | 4.8 | 20 | 0 | 6792 |
+| qwen4-iq4xs-draft | json-output | 2 | pass | 4/4 | 3.1 | 14 | 0 | 5004 |
+| qwen4-iq4xs-draft | json-output | 3 | pass | 4/4 | 2.5 | 13 | 1 | 3850 |
 
 </details>
 <!-- coding:end -->
@@ -320,6 +345,11 @@ flowchart LR
   With this run, Inkling solved 9 of 12.
 - **Glimmer** was at the time limit in all runs of the two bugs.
   A shorter limit makes it fail, and a longer one lets it finish.
+- **Qwen4** needed 5.5 minutes for a typical task, and Inkling about 12.
+  Its average of 9.1 minutes contains one run of 40 minutes.
+  In that run its code had an endless loop that filled the memory, and the agent did not find the reason.
+- **The thinking levels are different.** Glimmer and Qwen4 ran with `high`, and Inkling and Neutrino-2 with `medium`.
+  Qwen4 has no `medium`.
 - **Inkling** failed on details.
   Two times its fix worked for the names in the report, but not for all other special names.
   One time it used a full reply of 8,192 tokens for thinking, and changed no code.
@@ -336,6 +366,10 @@ bb scripts/evals.clj code neutrino2-draft
 
 ```sh {"name":"code-inkling"}
 bb scripts/evals.clj code inkling-iq3s
+```
+
+```sh {"name":"code-qwen4"}
+bb scripts/evals.clj code qwen4-iq4xs-draft
 ```
 
 ```sh {"name":"code-ora"}
@@ -385,6 +419,8 @@ The changes that each model made are in `results/coding/*.patch`.
 
 - Low Power Mode made Minico about two times slower.
   The script refuses to measure in this mode.
+- Keep the lid open.
+  With a closed lid, macOS sleeps, and in between it runs at less than half the speed.
 - The Mac gets slower during long runs.
   One benchmark gave the opposite order of three models when it had no pauses.
 - The same seed gives the same text.
@@ -415,25 +451,10 @@ The numbers are from their makers.
 | Model | Size | Why |
 |---|---:|---|
 | [Inkling-2-Mini GSQ-RCO](https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF), Q2_K_XL | 9.1 GiB | A smaller file that keeps 98.0%. |
+| [Qwen4 35B](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF), UD-Q4_K_XL | 34.1 GiB | The choice of Unsloth for Macs with 32 GB. It needs 23.4 GiB of memory, so close other apps. |
 | [Caveling-2-Mini GSQ-RCO](https://huggingface.co/caveman-so/caveling-2-mini-GSQ-RCO-GGUF), IQ3_S | 10.8 GiB | Inkling-2-Mini, changed to think less. |
 
-They have the Apache 2.0 license and a small draft model.
-
-### Next model: Qwen4 35B
-
-[Qwen4-35B-A3B, Unsloth Dynamic 3.5](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) runs in our llama.cpp version, so it needs no new engine.
-It has the Apache 2.0 license.
-It is a mixture-of-experts model like Inkling, with about 3 billion active weights.
-
-| File | Main part, in memory | Lookup table, on the SSD | Why |
-|---|---:|---:|---|
-| `UD-IQ4_XS` | 19.1 GiB | 10.7 GiB | The first test. It leaves about 12 GiB for the context, macOS and other apps. |
-| `UD-Q4_K_XL` | 23.4 GiB | 10.7 GiB | The choice of Unsloth for Macs with 32 GB. Test it only when the first file leaves free memory. |
-
-- Start it with `--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU`, so that the lookup table stays on the SSD.
-- Use temperature 1.0 and top-p 0.95 for thinking.
-- Test it with and without its draft model (`draft-mtp`), which is a part of the main file.
-- Question: does it solve more coding tasks than Inkling, at a similar speed?
+All have the Apache 2.0 license.
 
 ### Next engine: OXIL with HYPREX
 
@@ -441,7 +462,7 @@ It is a mixture-of-experts model like Inkling, with about 3 billion active weigh
 Its HYPREX function keeps only the experts that are in use in memory, and reads the others from the SSD.
 So a model that is larger than the memory can run.
 It works only for mixture-of-experts models, not for Glimmer.
-Test Qwen4 in llama.cpp first, so that there is a result to compare with.
+Compare it with the results of Qwen4 and Inkling in llama.cpp.
 
 | Test | Download | Their result on an M1 Max | Question for a base M5 |
 |---|---:|---|---|

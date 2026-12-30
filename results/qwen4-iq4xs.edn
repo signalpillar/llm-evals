@@ -1,0 +1,65 @@
+{:variant "qwen4-iq4xs",
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "18%",
+   :swap-used "23937.19M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "13%",
+   :swap-used "23569.19M"}},
+ :results
+ [{:passed true,
+   :task "logic",
+   :content
+   "## Setting Up\n\nLet:\n- **A** = numbers divisible by 3\n- **B** = numbers divisible by 5\n- We want numbers in **A ∪ B** that are *not* divisible by 7.\n\n## Step 1: Count numbers divisible by 3 or 5\n\n- Divisible by 3: ⌊1000/3⌋ = 333\n- Divisible by 5: ⌊1000/5⌋ = 200\n- Divisible by 15: ⌊1000/15⌋ = 66\n\n$$|A \\cup B| = 333 + 200 - 66 = 467$$\n\n## Step 2: Remove those also divisible by 7\n\nAmong the 467, count how many are divisible by 7:\n\n- Divisible by 21: ⌊1000/21⌋ = 47\n- Divisible by 35: ⌊1000/35⌋ = 28\n- Divisible by 105: ⌊1000/105⌋ = 9\n\n$$47 + 28 - 9 = 66$$\n\n## Step 3: Subtract\n\n$$467 - 66 = 401$$\n\n**401**",
+   :ttft-s 0.2395956248510629,
+   :tools [],
+   :reasoning
+   "We need count of integers 1..1000 divisible by 3 or 5, but not divisible by 7.\n\nCount = |A ∪ B| - |(A ∪ B) ∩ div by 7|\nwhere A = div by 3, B = div by 5.\n\n|A| = floor(1000/3) = 333\n|B| = floor(1000/5) = 200\n|A∩B| = floor(1000/15) = 66\n|A∪B| = 333+200-66 = 467\n\nNow subtract those divisible by 7 and by (3 or 5): divisible by 21: floor(1000/21) = 47; divisible by 35: floor(1000/35) = 28; divisible by 105: floor(1000/105) = 9.\n|union ∩ 7| = 47 + 28 - 9 = 66.\n\nAnswer = 467 - 66 = 401.\n\nLet me double-check floor(1000/21) = 47.619 → 47. 21*47=987 ✓. 35*28 = 980, 35*29=1015 → 28 ✓. 105*9 = 945, 105*10=1050 → 9 ✓.\n\nAnswer 401.",
+   :finish "stop",
+   :prompt-tokens 55,
+   :tokens 700,
+   :decode-tps 22.870248464277324,
+   :total-s 30.84442291688174}
+  {:passed true,
+   :task "code",
+   :content
+   "```python\nimport re\n\n_DURATION_RE = re.compile(r\"(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?\")\n\n_SECONDS_PER = {\"d\": 86400, \"h\": 3600, \"m\": 60, \"s\": 1}\n\n\ndef parse_duration(s):\n    \"\"\"Convert a duration string such as '1h30m', '45s' or '2d4h' into seconds.\n\n    Valid units are d, h, m and s. Each unit may appear at most once and must\n    appear in the order d, h, m, s (any subset, but at least one). Anything\n    else -- including the empty string, out-of-order or repeated units,\n    fractional or negative values, stray characters -- raises ValueError.\n    \"\"\"\n    if not isinstance(s, str):\n        raise ValueError(f\"expected a string, got {type(s).__name__}\")\n\n    match = _DURATION_RE.fullmatch(s)\n    # No match => bad format; all groups None => empty input string.\n    if match is None or all(part is None for part in match.groups()):\n        raise ValueError(f\"invalid duration: {s!r}\")\n\n    total = 0\n    for value, unit in zip(match.groups(), \"dhms\"):\n        if value is not None:\n            total += int(value) * _SECONDS_PER[unit]\n    return total\n```",
+   :ttft-s 0.5994829169940203,
+   :tools [],
+   :reasoning
+   "We need to write parse_duration(s) that parses strings like '1h30m', '45s', '2d4h'. Units d, h, m, s, each at most once, in order d, h, m, s. Raise ValueError for any other input including empty string.\n\nConsiderations: should numbers be positive integers? Presumably non-negative integers with digits. Let's require digits only (no sign, no empty number). Also the string must be fully consumed.\n\nImplementation: use regex fullmatch: `^(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$` but that also matches empty string — need to check at least one group. Also need to reject like '0d'? Probably fine to allow. But careful: regex with optional groups won't match '1d1d'. Good. But what about strings like '1d 2h' with space — regex fails -> ValueError. Good.\n\nHmm, but regex `^(?:(\\d+)d)?...` — does it match '1d1'? No, because '1' trailing has no unit. Good.\n\nEdge: leading zeros like '007s' — allow? Probably fine. Could allow.\n\nLet me write with re.fullmatch and check.\n\nAlso should raise ValueError for non-string input? \"Raise ValueError for any other input\" — maybe TypeError for non-str... Let's raise ValueError if not a string too, to be safe? Hmm, safer: if not isinstance(s, str): raise ValueError. Actually the spec says raise ValueError for any other input. I'll do that but mention... Actually raising TypeError is more Pythonic but the spec says ValueError. I'll raise ValueError for non-str as well to comply.\n\nWrite code:\n\n```python\nimport re\n\n_PATTERN = re.compile(r\"(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?\")\n\nDAY, HOUR, MINUTE = 86400, 3600, 60\n\ndef parse_duration(s):\n    if not isinstance(s, str):\n        raise ValueError(f\"expected a string, got {type(s).__name__}\")\n    m = _PATTERN.fullmatch(s)\n    if m is None or not any(m.groups()):\n        raise ValueError(f\"invalid duration: {s!r}\")\n    d, h, mi, sec = (int(g) if g is not None else 0 for g in m.groups())\n    return d*DAY + h*HOUR + mi*MINUTE + sec\n```\n\nWait: `not any(m.groups())` — groups are strings; '0' is truthy as a string, so '0s' would pass. Empty string: all groups None -> any fails -> ValueError. Good.\n\nBut careful: `any(m.groups())` checks truthiness of strings; '0' is non-empty so truthy. Good.\n\nHmm, but should we allow negative? No, digits only.\n\nAlso should the total be int — yes.\n\nOne subtlety: fullmatch with optional groups - re.fullmatch requires the whole string to match. Good.\n\nNote that the generator expression with `int(g) if g is not None else 0` — fine.\n\nLet me also add docstring. Single code block only.",
+   :finish "stop",
+   :prompt-tokens 120,
+   :tokens 1054,
+   :decode-tps 22.839807326972544,
+   :total-s 46.75186225003563}
+  {:passed true,
+   :task "long-log",
+   :content "req-7f3a9",
+   :ttft-s 18.200274124974385,
+   :tools [],
+   :reasoning
+   "The billing FAILED entry: 2026-12-01T10:01:37Z service=billing id=req-7f3a9 status=FAILED ms=401.",
+   :finish "stop",
+   :prompt-tokens 5850,
+   :tokens 55,
+   :decode-tps 27.94720351628466,
+   :total-s 20.173130040988326}
+  {:passed true,
+   :task "tool",
+   :content "",
+   :ttft-s 1.5762177500873804,
+   :tools
+   [{:name "web_fetch",
+     :arguments
+     "{\"url\":\"https://huggingface.co/LoyalAI/loyal-6gb\"}"}],
+   :reasoning "",
+   :finish "tool_calls",
+   :prompt-tokens 202,
+   :tokens 41,
+   :decode-tps 40.703190026166,
+   :total-s 2.6266357919666916}]}

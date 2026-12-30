@@ -1,0 +1,123 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..b1553e4 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -23,16 +23,50 @@ READING_GUIDE = ('Unified diff of one file. Lines starting with + were added, -
+ 
+ Finding = namedtuple('Finding', 'rule path score')
+ 
++# The +++ line of a diff section. Git leaves names containing spaces unquoted but appends a tab;
++# names with control characters or non-ASCII bytes are C-quoted inside double quotes.
++PLUS_LINE = re.compile(r'(?m)^\+\+\+ (?:"b/(.*)"|b/(.*))$')
++
++# Single-character escapes inside git's C-quoted paths.
++C_ESCAPES = {'a': 7, 'b': 8, 't': 9, 'n': 10, 'v': 11, 'f': 12, 'r': 13, '"': 34, '\\': 92}
++
++
++def decode_git_path(quoted):
++    """Decode the contents of a C-quoted git diff path (octal escapes like `\\303\\251` become UTF-8)."""
++    out = bytearray()
++    i = 0
++    while i < len(quoted):
++        ch = quoted[i]
++        if ch != '\\' or i + 1 == len(quoted):
++            out += ch.encode('utf-8', 'surrogateescape')
++            i += 1
++        elif quoted[i + 1] in C_ESCAPES:
++            out.append(C_ESCAPES[quoted[i + 1]])
++            i += 2
++        elif '0' <= quoted[i + 1] <= '7':
++            end = i + 2
++            while end < len(quoted) and end < i + 4 and '0' <= quoted[end] <= '7':
++                end += 1
++            out.append(int(quoted[i + 1:end], 8))
++            i = end
++        else:
++            out.append(ord('\\'))
++            i += 1
++    return out.decode('utf-8', 'surrogateescape')
++
+ 
+ def split_diff(text):
+     """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
++        match = PLUS_LINE.search(section)
+         if not match:
+             continue
+-        hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        if match.group(1) is not None:
++            path = decode_git_path(match.group(1))
++        else:
++            path = match.group(2).rstrip('\t')
++        files[path] = re.split(r'(?m)^(?=@@ )', section)[1:]
+     return files
+ 
+ 
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..dd2d521 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -108,10 +108,46 @@ class FormatFinding(unittest.TestCase):
+         self.assertIn('source: src https://example.com/SKILL.md', text)
+ 
+ 
++# Verbatim `git diff` output for files whose names git quotes or disambiguates with a tab:
++# a space in the name leaves the +++ line unquoted but appends a trailing tab,
++# and a non-ASCII name is C-quoted with octal escapes (core.quotepath).
++QUOTED_DIFF = r'''diff --git "a/caf\303\251.yaml" "b/caf\303\251.yaml"
++index a8926a5..0dc12f1 100644
++--- "a/caf\303\251.yaml"
+++++ "b/caf\303\251.yaml"
++@@ -1 +1,2 @@
++ a: 1
+++a: 2
++diff --git a/my notes.yaml b/my notes.yaml
++index a8926a5..0dc12f1 100644
++--- a/my notes.yaml	
+++++ b/my notes.yaml	
++@@ -1 +1,2 @@
++ a: 1
+++a: 2
++diff --git a/plain.yaml b/plain.yaml
++index a8926a5..0dc12f1 100644
++--- a/plain.yaml
+++++ b/plain.yaml
++@@ -1 +1,2 @@
++ a: 1
+++a: 2
++'''
++
++
+ class SplitDiff(unittest.TestCase):
+     def test_deleted_files_are_skipped_because_there_is_nothing_to_judge(self):
+         self.assertEqual(list(lint.split_diff(DIFF)), ['workflows/a.yaml', 'src/app.tsx'])
+ 
++    def test_a_name_with_a_space_keeps_its_real_name_without_the_trailing_tab(self):
++        self.assertIn('my notes.yaml', lint.split_diff(QUOTED_DIFF))
++
++    def test_a_non_ascii_name_is_decoded_from_git_c_quoting(self):
++        self.assertIn('caf\u00e9.yaml', lint.split_diff(QUOTED_DIFF))
++
++    def test_plain_names_are_unchanged(self):
++        self.assertIn('plain.yaml', lint.split_diff(QUOTED_DIFF))
++
+     def test_oversized_hunks_are_chunked_under_the_limit(self):
+         chunks = lint.chunk(['@@ a\n' + 'x' * 60, '@@ b\n' + 'y' * 60], limit=100)
+         self.assertEqual(len(chunks), 2)
+@@ -150,6 +186,13 @@ class LintDiff(unittest.TestCase):
+         with self.assertRaises(RuntimeError):
+             lint.lint_diff(DIFF, rules(RULE), lambda state, qs: {'answers': {}})
+ 
++    def test_files_with_spaces_and_non_ascii_names_are_linted_under_their_real_names(self):
++        quoted_rule = {**RULE, 'paths': ['*.yaml']}
++        ask, calls = self.ask_with(0.9)
++        findings = lint.lint_diff(QUOTED_DIFF, rules(quoted_rule), ask)
++        self.assertEqual(calls, [('caf\u00e9.yaml', ['r1']), ('my notes.yaml', ['r1']), ('plain.yaml', ['r1'])])
++        self.assertEqual(sorted(f.path for f in findings), ['caf\u00e9.yaml', 'my notes.yaml', 'plain.yaml'])
++
+ 
+ if __name__ == '__main__':
+     unittest.main()

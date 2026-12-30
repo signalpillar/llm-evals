@@ -1,0 +1,190 @@
+diff --git a/README.md b/README.md
+index 77a450d..43c93d8 100644
+--- a/README.md
++++ b/README.md
+@@ -38,6 +38,7 @@ Optional settings:
+ ouou-lint validate rules/*.json
+ git diff main | ouou-lint lint --rules rules/*.json
+ git diff main | ouou-lint lint --rules rules/*.json --require-diff
++git diff main | ouou-lint lint --rules rules/*.json --format json
+ ouou-lint score --rules rules/typography.json --labels rules/labels/typography.json
+ ouou-lint schema rules > rules.schema.json
+ ```
+@@ -56,6 +57,26 @@ src/components/About.tsx: paragraph_text_balance (0.96)
+   source: better-typography https://raw.githubusercontent.com/jakubkrehel/skills/592aedc44d7d5b3e29740984252902f3e5402a1c/skills/better-typography/SKILL.md
+ ```
+ 
++### Machine-readable findings
++
++`lint --format json` prints one JSON array of findings to stdout and nothing else on stdout
++(`[]` when no rule fired). Each object has `path`, `rule` (the rule key), `score`, `why`, `fix`
++and `source` (`name` and `url`). The `N of M changed files matched a rule` line still goes to stderr,
++and the exit codes do not change:
++
++```json
++[
++  {
++    "path": "src/components/About.tsx",
++    "rule": "paragraph_text_balance",
++    "score": 0.96,
++    "why": "text-balance is intended only for headings and short titles...",
++    "fix": "Use text-pretty on paragraphs and reserve text-balance for headings and short titles.",
++    "source": { "name": "better-typography", "url": "https://raw.githubusercontent.com/..." }
++  }
++]
++```
++
+ ### Exit codes
+ 
+ | Code | `validate`             | `lint`                                     |
+diff --git a/src/ouou_lint/cli.py b/src/ouou_lint/cli.py
+index 5432b15..6b56b07 100644
+--- a/src/ouou_lint/cli.py
++++ b/src/ouou_lint/cli.py
+@@ -31,8 +31,11 @@ def cmd_lint(args):
+         print('ouou-lint: the diff on stdin has no changed files, so nothing was checked (--require-diff)', file=sys.stderr)
+         return 2
+     findings = lint.lint_diff(diff, rules, lint.jev_asker())
+-    for finding in findings:
+-        print(lint.format_finding(finding))
++    if args.format == 'json':
++        print(lint.format_findings_json(findings))
++    else:
++        for finding in findings:
++            print(lint.format_finding(finding))
+     return 1 if findings else 0
+ 
+ 
+@@ -58,6 +61,7 @@ def build_parser():
+     li = sub.add_parser('lint', help='lint a unified diff (stdin) against rules with Jev')
+     li.add_argument('--rules', nargs='+', required=True, metavar='FILE', help='rule files (JSON), merged')
+     li.add_argument('--require-diff', action='store_true', help='exit 2 when stdin has no changed files (an empty diff is a mistake, not a pass)')
++    li.add_argument('--format', choices=['text', 'json'], default='text', help='findings output format (default text); json prints one JSON array on stdout and nothing else')
+     li.set_defaults(func=cmd_lint)
+     s = sub.add_parser('score', help='score rules on hand-labelled examples and suggest thresholds')
+     s.add_argument('--rules', nargs='+', required=True, metavar='FILE', help='rule files (JSON), merged')
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..343b606 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -81,6 +81,16 @@ def lint_diff(diff, rules, ask):
+     return findings
+ 
+ 
++def finding_to_dict(f):
++    return {'path': f.path, 'rule': f.rule.key, 'score': f.score, 'why': f.rule.why, 'fix': f.rule.fix,
++            'source': {'name': f.rule.source.name, 'url': f.rule.source.url}}
++
++
++def format_findings_json(findings):
++    """One JSON array on one line; [] when there are no findings."""
++    return json.dumps([finding_to_dict(f) for f in findings])
++
++
+ def format_finding(f):
+     return (f'{f.path}: {f.rule.key} ({f.score:.2f})\n  why: {f.rule.why}\n  fix: {f.rule.fix}\n'
+             f'  source: {f.rule.source.name} {f.rule.source.url}')
+diff --git a/tests/test_lint_format.py b/tests/test_lint_format.py
+new file mode 100644
+index 0000000..f0bedc0
+--- /dev/null
++++ b/tests/test_lint_format.py
+@@ -0,0 +1,98 @@
++"""Tests for `ouou-lint lint --format {text,json}`.
++
++`--format json` prints exactly one JSON array on stdout and nothing else;
++the default `text` output is unchanged. Exit codes are the same either way.
++"""
++import io
++import json
++import sys
++import tempfile
++import unittest
++from contextlib import redirect_stderr, redirect_stdout
++from pathlib import Path
++from unittest import mock
++
++from ouou_lint import cli, guidelines, lint
++
++RULE = {'key': 'r1', 'question': 'Q1?', 'criteria': {'true': 'y', 'false': 'n'}, 'why': 'w', 'fix': 'f',
++        'paths': ['src/*.tsx'], 'source': {'name': 'src', 'url': 'https://example.com/SKILL.md'}}
++
++DIFF = '''diff --git a/src/app.tsx b/src/app.tsx
++--- a/src/app.tsx
+++++ b/src/app.tsx
++@@ -1,2 +1,3 @@
+++const x = 1;
++'''
++
++
++def write_rules():
++    path = Path(tempfile.mkdtemp()) / 'rules.json'
++    path.write_text(json.dumps({'rules': [RULE]}))
++    return str(path)
++
++
++class FormatOption(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        cls.rules = write_rules()
++
++    def run_lint(self, stdin, score, *extra):
++        def ask(state, questions):
++            return {'answers': {key: {'noul': score} for key in questions}}
++        out, err = io.StringIO(), io.StringIO()
++        with mock.patch.object(sys, 'stdin', io.StringIO(stdin)), \
++                mock.patch.object(lint, 'jev_asker', return_value=ask), \
++                redirect_stdout(out), redirect_stderr(err):
++            code = cli.main(['lint', '--rules', self.rules, *extra])
++        return code, out.getvalue(), err.getvalue()
++
++    def test_text_is_the_default_and_still_prints_the_human_finding(self):
++        code, out, err = self.run_lint(DIFF, 0.99)
++        self.assertEqual(code, 1)
++        self.assertIn('src/app.tsx: r1 (0.99)', out)
++        self.assertIn('fix: f', out)
++        self.assertNotIn('"path"', out)
++        self.assertIn('matched a rule', err)
++
++    def test_json_prints_one_array_with_every_finding_field_and_nothing_else_on_stdout(self):
++        code, out, err = self.run_lint(DIFF, 0.99, '--format', 'json')
++        self.assertEqual(code, 1)
++        self.assertEqual(out.count('\n'), 1)  # one line: the array plus its newline
++        findings = json.loads(out)
++        self.assertEqual(len(findings), 1)
++        finding = findings[0]
++        self.assertEqual(sorted(finding), ['fix', 'path', 'rule', 'score', 'source', 'why'])
++        self.assertEqual(finding['path'], 'src/app.tsx')
++        self.assertEqual(finding['rule'], 'r1')
++        self.assertEqual(finding['score'], 0.99)
++        self.assertEqual(finding['source'], {'name': 'src', 'url': 'https://example.com/SKILL.md'})
++        self.assertEqual((finding['why'], finding['fix']), ('w', 'f'))
++        self.assertIn('matched a rule', err)  # coverage still goes to stderr
++
++    def test_json_prints_an_empty_array_when_nothing_fires_and_exits_0(self):
++        code, out, err = self.run_lint(DIFF, 0.0, '--format', 'json')
++        self.assertEqual(code, 0)
++        self.assertEqual(json.loads(out), [])
++
++    def test_require_diff_still_exits_2_in_json_mode_without_touching_stdout(self):
++        code, out, err = self.run_lint('', 0.99, '--format', 'json', '--require-diff')
++        self.assertEqual(code, 2)
++        self.assertEqual(out, '')
++
++
++class FormatFindingsJson(unittest.TestCase):
++    def test_no_findings_is_an_empty_array(self):
++        self.assertEqual(lint.format_findings_json([]), '[]')
++
++    def test_finding_dict_matches_the_documented_shape(self):
++        path = Path(tempfile.mkdtemp()) / 'rules.json'
++        path.write_text(json.dumps({'rules': [{**RULE, 'source': {**RULE['source'], 'section': 'ignored'}}]}))
++        loaded = guidelines.load_rules([str(path)])
++        finding = lint.Finding(loaded[0], 'a.yaml', 0.9)
++        self.assertEqual(json.loads(lint.format_findings_json([finding])),
++                         [{'path': 'a.yaml', 'rule': 'r1', 'score': 0.9, 'why': 'w', 'fix': 'f',
++                           'source': {'name': 'src', 'url': 'https://example.com/SKILL.md'}}])
++
++
++if __name__ == '__main__':
++    unittest.main()
