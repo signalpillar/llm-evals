@@ -92,13 +92,18 @@
      :last-stop (:stopReason (last replies))
      :error (:errorMessage (last replies))}))
 
-(defn unittest [work port dir & args]
-  (let [r @(apply p/process {:dir dir :out :string :err :out}
-                  (concat (sandbox work port {"PYTHONPATH" "src:tests" "PYTHONDONTWRITEBYTECODE" "1"})
-                          [(str work "/repo/.venv/bin/python") "-m" "unittest"] args))
+(defn unittest
+  "Run tests in the sandbox. An endless loop in the model's code can fill the memory, so stop after 60 seconds."
+  [work port dir & args]
+  (let [proc (apply p/process {:dir dir :out :string :err :out}
+                    (concat (sandbox work port {"PYTHONPATH" "src:tests" "PYTHONDONTWRITEBYTECODE" "1"})
+                            [(str work "/repo/.venv/bin/python") "-m" "unittest"] args))
+        r (or (deref proc 60000 nil) (do (p/destroy-tree proc) (assoc @proc :stopped true)))
         ;; Results are public, so they do not show where the project is on this Mac.
         output (-> (:out r) (str/replace (str root "/") "") (str/replace (System/getProperty "user.home") "~"))]
-    {:passed (zero? (:exit r)) :summary (last (str/split-lines (str/trim output))) :output output}))
+    {:passed (and (not (:stopped r)) (zero? (:exit r)))
+     :summary (if (re-find #"(?m)^Ran \d+ test" output) (last (str/split-lines (str/trim output))) "stopped before the end")
+     :output output}))
 
 (defn check
   "Run the hidden tests and the original tests against the agent's code. Its changes to tests/ do not count here."
@@ -165,9 +170,10 @@
 (defn solved? [{:keys [hidden original]}] (boolean (and (:passed hidden) (:passed original))))
 
 (defn hidden-count [{:keys [output summary]}]
-  (let [n (parse-long (second (re-find #"Ran (\d+) test" output)))
-        bad (reduce + (map (comp parse-long second) (re-seq #"(?:failures|errors)=(\d+)" summary)))]
-    (str (max 0 (- n bad)) "/" n)))
+  (if-let [[_ n] (re-find #"Ran (\d+) test" output)]
+    (let [bad (reduce + (map (comp parse-long second) (re-seq #"(?:failures|errors)=(\d+)" summary)))]
+      (str (max 0 (- (parse-long n) bad)) "/" n))
+    "stopped"))
 
 (defn table
   "A summary of all runs for each variant, then each run."
