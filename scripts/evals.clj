@@ -110,6 +110,7 @@
                         (sh-out "uvx" "-q" "--from" "huggingface_hub" "hf" "download"
                                 "--quiet" "--revision" revision repo file)))
             link (path "model" file)]
+        (fs/create-dirs (fs/parent link))
         (fs/delete-if-exists link)
         (fs/create-sym-link link gguf)
         (println (format "%.2f GiB  model/%s" (/ (fs/size gguf) (Math/pow 2 30)) file))))))

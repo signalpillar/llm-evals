@@ -1,0 +1,22 @@
+;; Qwen4 35B, a mixture-of-experts model with about 3 billion active weights.
+;; The second file is a lookup table. It stays on the SSD, and llama.cpp reads only the rows that it needs.
+{:name "Qwen4 35B, Unsloth Dynamic 3.5"
+ :downloads [{:repo "unsloth/Qwen4-35B-A3B-GGUF"
+              :revision "e1bd2361e113c6445bcacb4f1f9c8b99e46a2dda"
+              :files ["UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
+                      "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf"]}]
+ ;; Qwen4 has the efforts low, high (its default) and xhigh, but no medium.
+ :request {:temperature 1.0 :top_p 0.95 :top_k 20 :reasoning_effort "high"}
+ :variants
+ [;; The draft model (MTP) is a part of the main file.
+  {:id "qwen4-iq4xs-draft"
+   :engine :llama
+   :coding {:thinking "high"}
+   :runs 3
+   :model "model/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
+   :args ["--load-mode" "mmap" "--lazy-mode" "on" "-ot" "per_layer_token_embd=CPU"
+          "--spec-type" "draft-mtp" "--spec-draft-n-max" "2"]}
+  {:id "qwen4-iq4xs"
+   :engine :llama
+   :model "model/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
+   :args ["--load-mode" "mmap" "--lazy-mode" "on" "-ot" "per_layer_token_embd=CPU"]}]}

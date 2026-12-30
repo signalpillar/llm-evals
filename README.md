@@ -432,7 +432,7 @@ It is a mixture-of-experts model like Inkling, with about 3 billion active weigh
 
 - Start it with `--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU`, so that the lookup table stays on the SSD.
 - Use temperature 1.0 and top-p 0.95 for thinking.
-- Test it with and without its draft model (`draft-mtp`, 1.5 GiB).
+- Test it with and without its draft model (`draft-mtp`), which is a part of the main file.
 - Question: does it solve more coding tasks than Inkling, at a similar speed?
 
 ### Next engine: OXIL with HYPREX
