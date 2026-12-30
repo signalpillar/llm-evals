@@ -1,0 +1,141 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..eabe5ef 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -36,15 +36,86 @@ def split_diff(text):
+     return files
+ 
+ 
++def _split_long_line(line, budget):
++    """Split one line into fragments of at most `budget` chars.
++
++    The first fragment is a prefix of the line; each later fragment is prefixed with the
++    line's first character (``+``, ``-`` or space), so every fragment still looks like a
++    diff line of the same kind. Joining the fragments after dropping that repeated first
++    character from all but the first recovers the original line.
++    """
++    budget = max(budget, 1)
++    if len(line) <= budget:
++        return [line]
++    fragments, remaining, first = [], line, True
++    while remaining:
++        if first:
++            fragments.append(remaining[:budget])
++            remaining = remaining[budget:]
++            first = False
++        else:
++            take = max(budget - 1, 1)  # room for the repeated first character
++            fragments.append(line[0] + remaining[:take])
++            remaining = remaining[take:]
++    return fragments
++
++
++def _split_hunk(hunk, limit):
++    """Split an oversized hunk into pieces of at most `limit` chars, losing nothing.
++
++    Pieces are cut at line ends, and every piece starts with the hunk's ``@@ ... @@``
++    header line. A single line that does not fit alongside the header is split with
++    `_split_long_line`, so each resulting piece still starts with the header.
++    """
++    lines = hunk.splitlines(True)
++    if not lines:
++        return []
++    header = lines[0]
++    if len(header) > limit:
++        # The header alone exceeds the limit, so it cannot be repeated verbatim.
++        # Split every line instead, keeping each piece within the limit.
++        return [fragment for line in lines for fragment in _split_long_line(line, limit)]
++    pieces, current = [], header
++    for line in lines[1:]:
++        if len(current) + len(line) <= limit:
++            current += line
++        elif len(header) + len(line) <= limit:
++            pieces.append(current)
++            current = header + line
++        else:
++            if current != header:
++                pieces.append(current)
++            fragments = _split_long_line(line, limit - len(header))
++            pieces += [header + fragment for fragment in fragments[:-1]]
++            current = header + fragments[-1]
++    if current != header:
++        pieces.append(current)
++    elif not pieces:
++        pieces.append(header)  # hunk was only its header line
++    return pieces
++
++
+ def chunk(hunks, limit=MAX_CHUNK_CHARS):
+-    """Group hunks into chunks of at most `limit` chars; a single oversized hunk is cut."""
++    """Group hunks into chunks of at most `limit` chars, losing nothing.
++
++    Small hunks are grouped together as before. An oversized hunk is split at line ends
++    into several pieces, each starting with its ``@@ ... @@`` header line; a single line
++    longer than a piece can hold is split into parts, each starting with the line's first
++    character (``+``, ``-`` or space). Oversized pieces stand alone, between any grouped
++    small hunks.
++    """
+     chunks, current = [], ''
+     for hunk in hunks:
+-        hunk = hunk[:limit]
+-        if current and len(current) + len(hunk) > limit:
++        if len(hunk) > limit:
++            if current:
++                chunks.append(current)
++                current = ''
++            chunks.extend(_split_hunk(hunk, limit))
++        elif current and len(current) + len(hunk) > limit:
+             chunks.append(current)
+-            current = ''
+-        current += hunk
++            current = hunk
++        else:
++            current += hunk
+     return chunks + [current] if current else chunks
+ 
+ 
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..f3eaca2 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -117,6 +117,40 @@ class SplitDiff(unittest.TestCase):
+         self.assertEqual(len(chunks), 2)
+         self.assertTrue(all(len(c) <= 100 for c in chunks))
+ 
++    def test_small_hunks_are_still_grouped_together(self):
++        hunks = ['@@ a\n+1\n', '@@ b\n+2\n', '@@ c\n+3\n']
++        self.assertEqual(lint.chunk(hunks, limit=100), [''.join(hunks)])
++
++    def test_oversized_hunk_is_split_at_line_ends_instead_of_being_cut(self):
++        hunk = '@@ a\n+one\n+two\n+three\n'
++        chunks = lint.chunk([hunk], limit=12)
++        self.assertTrue(all(len(c) <= 12 and c.startswith('@@ a\n') for c in chunks))
++        self.assertEqual(len(chunks), 3)
++        # Dropping each repeated header recovers every line of the hunk.
++        self.assertEqual(''.join(c.split('\n', 1)[1] for c in chunks), hunk.split('\n', 1)[1])
++
++    def test_oversized_hunk_stands_alone_between_small_hunks(self):
++        hunks = ['@@ a\n+1\n', '@@ b\n+123456789\n', '@@ c\n+3\n']
++        chunks = lint.chunk(hunks, limit=10)
++        self.assertEqual(len(chunks), 5)
++        self.assertTrue(all(len(c) <= 10 for c in chunks))
++        self.assertEqual((chunks[0], chunks[-1]), (hunks[0], hunks[-1]))
++        self.assertTrue(all(c.startswith('@@ b\n') for c in chunks[1:-1]))
++
++    def test_a_single_line_longer_than_a_piece_is_split_with_the_same_first_character(self):
++        for sign in '+- ':
++            with self.subTest(sign=sign):
++                line = sign + '123456789\n'
++                chunks = lint.chunk(['@@ a\n' + line], limit=10)
++                self.assertTrue(all(len(c) <= 10 and c.startswith('@@ a\n') for c in chunks))
++                parts = [c.split('\n', 1)[1] for c in chunks]
++                self.assertTrue(all(p.startswith(sign) for p in parts))
++                # Dropping the repeated first character from all but the first part
++                # recovers the original line.
++                self.assertEqual(parts[0] + ''.join(p[1:] for p in parts[1:]), line)
++        self.assertEqual(lint.chunk(['@@ a\n+123456789\n'], limit=10),
++                         ['@@ a\n+1234', '@@ a\n+5678', '@@ a\n+9\n'])
++
+ 
+ class Coverage(unittest.TestCase):
+     def test_an_empty_diff_reports_zero_files_so_a_silent_pass_is_visible(self):

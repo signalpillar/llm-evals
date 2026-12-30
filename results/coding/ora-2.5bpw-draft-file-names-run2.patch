@@ -1,0 +1,77 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..9e5be6c 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -24,15 +24,70 @@ READING_GUIDE = ('Unified diff of one file. Lines starting with + were added, -
+ Finding = namedtuple('Finding', 'rule path score')
+ 
+ 
++def _decode_quoted(text):
++    """Decode git's C-style quoting (the text between the quotes) back to the real filename.
++
++    Git escapes special bytes as `\\a`, `\\b`, `\\f`, `\\n`, `\\r`, `\\t`, `\\v`, `\\"`,
++    `\\\\`, or `\\NNN` octal for every other non-printable or non-ASCII byte, so the bytes
++    are rebuilt and decoded as UTF-8 (e.g. `\\303\\251` is `é`)."""
++    raw = bytearray()
++    i = 0
++    while i < len(text):
++        if text[i] != '\\':
++            raw += text[i].encode('utf-8')
++            i += 1
++            continue
++        i += 1
++        if i >= len(text):
++            raise ValueError('quoted git path ends with a backslash')
++        if text[i] in '01234567':
++            start = i
++            while i < len(text) and i - start < 3 and text[i] in '01234567':
++                i += 1
++            raw.append(int(text[start:i], 8))
++        elif text[i] in 'abfnrtv':
++            raw.append({'a': 0x07, 'b': 0x08, 'f': 0x0c, 'n': 0x0a, 'r': 0x0d, 't': 0x09, 'v': 0x0b}[text[i]])
++            i += 1
++        elif text[i] in '"\\':
++            raw.append(ord(text[i]))
++            i += 1
++        else:  # unknown escape: keep the escaped character itself
++            raw += text[i].encode('utf-8')
++            i += 1
++    return raw.decode('utf-8')
++
++
++def _new_path(line):
++    """The `b/` path from a `+++ ` line, or None for a deletion (`/dev/null`).
++
++    Git C-quotes names with non-printable or non-ASCII characters, and appends a tab
++    after a name containing a space, quoted or not, so the tab is dropped before the
++    prefix is read; otherwise `my notes.yaml` would keep a trailing tab and `café.yaml`
++    would not match the `b/` prefix at all."""
++    if line.endswith('\t'):
++        line = line[:-1]
++    if line == '/dev/null':
++        return None
++    if line.startswith('"'):
++        if len(line) < 2 or not line.endswith('"'):
++            return None
++        decoded = _decode_quoted(line[1:-1])
++        return decoded[2:] if decoded.startswith('b/') else None
++    return line[2:] if line.startswith('b/') else None
++
++
+ def split_diff(text):
+     """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
++        match = re.search(r'(?m)^\+\+\+ (.*)$', section)
+         if not match:
+             continue
++        path = _new_path(match.group(1))
++        if path is None:
++            continue
+         hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        files[path] = hunks
+     return files
+ 
+ 

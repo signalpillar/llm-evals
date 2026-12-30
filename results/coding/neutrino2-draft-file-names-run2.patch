@@ -1,0 +1,33 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..4ac60b7 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -6,6 +6,7 @@ and a rule fires when Jev's confidence reaches the rule's threshold.
+ Rule files are validated by the pydantic model in guidelines.py.
+ Rule file format and usage: README.md.
+ """
++import ast
+ import fnmatch
+ import json
+ import os
+@@ -28,11 +29,18 @@ def split_diff(text):
+     """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
++        match = re.search(r'(?m)^\+\+\+ (.+)$', section)
+         if not match:
+             continue
++        raw = match.group(1)
++        if raw.startswith('"') and raw.endswith('"'):
++            raw = ast.literal_eval(raw)
++        else:
++            raw = raw.rstrip('\t')
++        if raw.startswith('b/'):
++            raw = raw[2:]
+         hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        files[raw] = hunks
+     return files
+ 
+ 

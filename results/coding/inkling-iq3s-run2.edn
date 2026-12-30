@@ -1,0 +1,97 @@
+{:variant "inkling-iq3s",
+ :run 2,
+ :project
+ {:repo "https://github.com/signalpillar/ouou-lint.git",
+  :commit "02ffd407c1fa7e8548a75db018d8a3fb3b954fa2",
+  :tasks-sha256 "20904dbd5264fc61",
+  :pi "1.7.0"},
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "8%",
+   :swap-used "21427.75M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "15%",
+   :swap-used "36210.75M"}},
+ :results
+ [{:tool-calls 23,
+   :turns 24,
+   :max-context 28939,
+   :exit 0,
+   :task "file-names",
+   :own
+   {:passed false,
+    :summary "FAILED (errors=1)",
+    :output
+    ".......................E...........\n======================================================================\nERROR: test_space_and_non_ascii_files_are_linted_and_findings_show_real_names (test_lint.RealGitDiff.test_space_and_non_ascii_files_are_linted_and_findings_show_real_names)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/inkling-iq3s-file-names-run2/repo/tests/test_lint.py\", line 174, in test_space_and_non_ascii_files_are_linted_and_findings_show_real_names\n    findings = lint.lint_diff(self.DIFF, [rule], ask)\n  File \"coding/work/inkling-iq3s-file-names-run2/repo/src/ouou_lint/lint.py\", line 131, in lint_diff\n    answers = ask(state, questions(applicable))['answers']\n              ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"coding/work/inkling-iq3s-file-names-run2/repo/tests/test_lint.py\", line 171, in ask\n    calls.append(Path(_json.loads(state)['file']).name and _json.loads(state)['file'])\n                      ^^^^^\nNameError: name '_json' is not defined. Did you mean: 'json'? Or did you forget to import '_json'?\n\n----------------------------------------------------------------------\nRan 35 tests in 0.054s\n\nFAILED (errors=1)\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.064s\n\nOK\n"},
+   :output-tokens 14815,
+   :last-stop "length",
+   :hidden
+   {:passed false,
+    :summary "FAILED (failures=1)",
+    :output
+    "test_deleted_file_is_still_skipped (test_hidden_file_names.HiddenFileNames.test_deleted_file_is_still_skipped) ... ok\ntest_findings_show_real_names (test_hidden_file_names.HiddenFileNames.test_findings_show_real_names) ... ok\ntest_space_and_accent_from_the_report (test_hidden_file_names.HiddenFileNames.test_space_and_accent_from_the_report) ... ok\ntest_split_diff_gives_real_names (test_hidden_file_names.HiddenFileNames.test_split_diff_gives_real_names) ... FAIL\n\n======================================================================\nFAIL: test_split_diff_gives_real_names (test_hidden_file_names.HiddenFileNames.test_split_diff_gives_real_names)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/inkling-iq3s-file-names-run2/check/tests/test_hidden_file_names.py\", line 21, in test_split_diff_gives_real_names\n    self.assertEqual(sorted(lint.split_diff(git_diff(NAMES))), sorted(NAMES))\n                            ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"coding/work/inkling-iq3s-file-names-run2/check/src/ouou_lint/lint.py\", line 87, in split_diff\n    path = path_from_header(section)\n  File \"coding/work/inkling-iq3s-file-names-run2/check/src/ouou_lint/lint.py\", line 72, in path_from_header\n    path = unquote_path(raw)\n  File \"coding/work/inkling-iq3s-file-names-run2/check/src/ouou_lint/lint.py\", line 29, in unquote_path\n    assert text.startswith('\"') and text.endswith('\"')\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n\n----------------------------------------------------------------------\nRan 4 tests in 0.106s\n\nFAILED (failures=1)\n"},
+   :tool-errors 2,
+   :error nil,
+   :minutes 19.9372362257,
+   :timeout false}
+  {:tool-calls 9,
+   :turns 10,
+   :max-context 17031,
+   :exit 0,
+   :task "large-hunk",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "...................................\n----------------------------------------------------------------------\nRan 35 tests in 0.090s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.107s\n\nOK\n"},
+   :output-tokens 9793,
+   :last-stop "stop",
+   :hidden
+   {:passed true,
+    :summary "OK",
+    :output
+    "test_long_line_is_split_with_its_marker (test_hidden_large_hunk.HiddenLargeHunk.test_long_line_is_split_with_its_marker) ... ok\ntest_mixed_sizes_keep_all_lines (test_hidden_large_hunk.HiddenLargeHunk.test_mixed_sizes_keep_all_lines) ... ok\ntest_no_line_is_lost (test_hidden_large_hunk.HiddenLargeHunk.test_no_line_is_lost) ... ok\ntest_small_hunks_are_still_grouped (test_hidden_large_hunk.HiddenLargeHunk.test_small_hunks_are_still_grouped) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.000s\n\nOK\n"},
+   :tool-errors 1,
+   :error nil,
+   :minutes 12.381539979166666,
+   :timeout false}
+  {:tool-calls 25,
+   :turns 26,
+   :max-context 22945,
+   :exit 0,
+   :task "json-output",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "....................................\n----------------------------------------------------------------------\nRan 36 tests in 0.047s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.057s\n\nOK\n"},
+   :output-tokens 6762,
+   :last-stop "stop",
+   :hidden
+   {:passed true,
+    :summary "OK",
+    :output
+    "test_findings (test_hidden_json_output.HiddenJsonOutput.test_findings) ... ok\ntest_no_findings (test_hidden_json_output.HiddenJsonOutput.test_no_findings) ... ok\ntest_readme_names_the_option (test_hidden_json_output.HiddenJsonOutput.test_readme_names_the_option) ... coding/work/inkling-iq3s-json-output-run2/check/tests/test_hidden_json_output.py:29: ResourceWarning: unclosed file <_io.TextIOWrapper name='README.md' mode='r' encoding='UTF-8'>\n  self.assertIn('--format', open('README.md').read())\nResourceWarning: Enable tracemalloc to get the object allocation traceback\nok\ntest_text_is_unchanged (test_hidden_json_output.HiddenJsonOutput.test_text_is_unchanged) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.006s\n\nOK\n"},
+   :tool-errors 0,
+   :error nil,
+   :minutes 10.884658857633333,
+   :timeout false}]}

@@ -1,0 +1,173 @@
+diff --git a/README.md b/README.md
+index 77a450d..ec426aa 100644
+--- a/README.md
++++ b/README.md
+@@ -38,6 +38,7 @@ Optional settings:
+ ouou-lint validate rules/*.json
+ git diff main | ouou-lint lint --rules rules/*.json
+ git diff main | ouou-lint lint --rules rules/*.json --require-diff
++git diff main | ouou-lint lint --rules rules/*.json --format json
+ ouou-lint score --rules rules/typography.json --labels rules/labels/typography.json
+ ouou-lint schema rules > rules.schema.json
+ ```
+@@ -56,6 +57,14 @@ src/components/About.tsx: paragraph_text_balance (0.96)
+   source: better-typography https://raw.githubusercontent.com/jakubkrehel/skills/592aedc44d7d5b3e29740984252902f3e5402a1c/skills/better-typography/SKILL.md
+ ```
+ 
++`--format` takes `text` (the default) or `json`. With `--format json`, `lint` prints one JSON array to stdout and nothing else on stdout, so it can be piped into a tool that parses findings:
++
++```json
++[{"path": "src/components/About.tsx", "rule": "paragraph_text_balance", "score": 0.96, "why": "...", "fix": "...", "source": {"name": "better-typography", "url": "https://..."}}]
++```
++
++Each finding has `path`, `rule` (the rule key), `score`, `why`, `fix`, and `source` (an object with `name` and `url`). With no findings it prints `[]`. The coverage line still goes to stderr, and exit codes do not change.
++
+ ### Exit codes
+ 
+ | Code | `validate`             | `lint`                                     |
+diff --git a/src/ouou_lint/cli.py b/src/ouou_lint/cli.py
+index 5432b15..2aa8363 100644
+--- a/src/ouou_lint/cli.py
++++ b/src/ouou_lint/cli.py
+@@ -31,8 +31,8 @@ def cmd_lint(args):
+         print('ouou-lint: the diff on stdin has no changed files, so nothing was checked (--require-diff)', file=sys.stderr)
+         return 2
+     findings = lint.lint_diff(diff, rules, lint.jev_asker())
+-    for finding in findings:
+-        print(lint.format_finding(finding))
++    if findings or args.format == 'json':
++        print(lint.format_findings(findings, args.format))
+     return 1 if findings else 0
+ 
+ 
+@@ -58,6 +58,7 @@ def build_parser():
+     li = sub.add_parser('lint', help='lint a unified diff (stdin) against rules with Jev')
+     li.add_argument('--rules', nargs='+', required=True, metavar='FILE', help='rule files (JSON), merged')
+     li.add_argument('--require-diff', action='store_true', help='exit 2 when stdin has no changed files (an empty diff is a mistake, not a pass)')
++    li.add_argument('--format', choices=['text', 'json'], default='text', help='output format for findings (default text; json prints one JSON array to stdout)')
+     li.set_defaults(func=cmd_lint)
+     s = sub.add_parser('score', help='score rules on hand-labelled examples and suggest thresholds')
+     s.add_argument('--rules', nargs='+', required=True, metavar='FILE', help='rule files (JSON), merged')
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..5080eec 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -86,6 +86,21 @@ def format_finding(f):
+             f'  source: {f.rule.source.name} {f.rule.source.url}')
+ 
+ 
++def finding_to_dict(f):
++    """One finding as a JSON-ready dict: the rule key, not the rule object, and only name/url of the source."""
++    return {'path': f.path, 'rule': f.rule.key, 'score': f.score, 'why': f.rule.why, 'fix': f.rule.fix,
++            'source': {'name': f.rule.source.name, 'url': f.rule.source.url}}
++
++
++def format_findings(findings, format='text'):
++    """Findings as text (one block per finding) or as one JSON array; empty text is '', empty JSON is '[]'."""
++    if format == 'json':
++        return json.dumps([finding_to_dict(f) for f in findings], ensure_ascii=False)
++    if format != 'text':
++        raise ValueError(f'unknown format: {format!r}')
++    return '\n'.join(format_finding(f) for f in findings)
++
++
+ def jev_asker(environ=os.environ):
+     """An `ask` that sends questions to Jev; JEV_API_KEY is required, JEV_ENDPOINT and JEV_MODEL are optional."""
+     key = environ.get('JEV_API_KEY')
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..91d2faa 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -3,12 +3,16 @@
+ A diff must never be judged by rules that do not apply to its files,
+ and a half-answered request must fail rather than pass as clean.
+ """
++import io
+ import json
++import sys
+ import tempfile
+ import unittest
++from contextlib import redirect_stderr, redirect_stdout
+ from pathlib import Path
++from unittest import mock
+ 
+-from ouou_lint import guidelines, lint
++from ouou_lint import cli, guidelines, lint
+ 
+ RULE = {'key': 'r1', 'question': 'Q1?', 'criteria': {'true': 'y', 'false': 'n'}, 'why': 'w', 'fix': 'f',
+         'paths': ['workflows/*.yaml'], 'source': {'name': 'src', 'url': 'https://example.com/SKILL.md'}}
+@@ -108,6 +112,74 @@ class FormatFinding(unittest.TestCase):
+         self.assertIn('source: src https://example.com/SKILL.md', text)
+ 
+ 
++class FormatFindings(unittest.TestCase):
++    def test_json_is_one_array_of_findings_with_the_rule_key_and_source_name_and_url(self):
++        finding = lint.Finding(rules(RULE)[0], 'workflows/a.yaml', 0.9)
++        self.assertEqual(json.loads(lint.format_findings([finding], 'json')), [
++            {'path': 'workflows/a.yaml', 'rule': 'r1', 'score': 0.9, 'why': 'w', 'fix': 'f',
++             'source': {'name': 'src', 'url': 'https://example.com/SKILL.md'}}])
++
++    def test_json_without_findings_is_an_empty_array(self):
++        self.assertEqual(lint.format_findings([], 'json'), '[]')
++
++    def test_text_without_findings_is_empty_and_with_findings_joins_the_blocks(self):
++        finding = lint.Finding(rules(RULE)[0], 'workflows/a.yaml', 0.9)
++        self.assertEqual(lint.format_findings([], 'text'), '')
++        self.assertEqual(lint.format_findings([finding, finding], 'text'),
++                         lint.format_finding(finding) + '\n' + lint.format_finding(finding))
++
++    def test_unknown_format_is_rejected_instead_of_silently_falling_back_to_text(self):
++        with self.assertRaises(ValueError):
++            lint.format_findings([], 'yaml')
++
++
++class LintFormatCommand(unittest.TestCase):
++    def run_lint(self, score, *extra):
++        stdout, stderr = io.StringIO(), io.StringIO()
++
++        def ask(state, questions):
++            return {'answers': {k: {'noul': score} for k in questions}}
++        with mock.patch.object(sys, 'stdin', io.StringIO(DIFF)), \
++                mock.patch.object(lint, 'jev_asker', return_value=ask), \
++                redirect_stdout(stdout), redirect_stderr(stderr):
++            code = cli.main(['lint', '--rules', write_rules(RULE), *extra])
++        return code, stdout.getvalue(), stderr.getvalue()
++
++    def test_json_prints_only_one_json_array_and_keeps_the_coverage_line_on_stderr(self):
++        code, stdout, stderr = self.run_lint(0.9, '--format', 'json')
++        self.assertEqual(code, 1)
++        self.assertEqual(stdout.count('\n'), 1)
++        self.assertEqual(json.loads(stdout), [
++            {'path': 'workflows/a.yaml', 'rule': 'r1', 'score': 0.9, 'why': 'w', 'fix': 'f',
++             'source': {'name': 'src', 'url': 'https://example.com/SKILL.md'}}])
++        self.assertIn('1 of 2 changed files matched a rule', stderr)
++
++    def test_json_without_findings_prints_an_empty_array_and_exits_0(self):
++        code, stdout, _ = self.run_lint(0.0, '--format', 'json')
++        self.assertEqual((code, stdout), (0, '[]\n'))
++
++    def test_default_and_explicit_text_print_the_same_as_before(self):
++        expected = lint.format_finding(lint.Finding(rules(RULE)[0], 'workflows/a.yaml', 0.9)) + '\n'
++        for extra in ([], ['--format', 'text']):
++            code, stdout, _ = self.run_lint(0.9, *extra)
++            self.assertEqual((code, stdout), (1, expected))
++        code, stdout, _ = self.run_lint(0.0)
++        self.assertEqual((code, stdout), (0, ''))
++
++    def test_invalid_format_is_a_usage_error(self):
++        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
++            cli.main(['lint', '--rules', write_rules(RULE), '--format', 'yaml'])
++        self.assertEqual(raised.exception.code, 2)
++
++    def test_json_with_require_diff_on_an_empty_diff_exits_2_and_prints_nothing_to_stdout(self):
++        stdout, stderr = io.StringIO(), io.StringIO()
++        with mock.patch.object(sys, 'stdin', io.StringIO('')), \
++                mock.patch.object(lint, 'jev_asker', side_effect=AssertionError('asked Jev')), \
++                redirect_stdout(stdout), redirect_stderr(stderr):
++            code = cli.main(['lint', '--rules', write_rules(RULE), '--format', 'json', '--require-diff'])
++        self.assertEqual((code, stdout.getvalue()), (2, ''))
++
++
+ class SplitDiff(unittest.TestCase):
+     def test_deleted_files_are_skipped_because_there_is_nothing_to_judge(self):
+         self.assertEqual(list(lint.split_diff(DIFF)), ['workflows/a.yaml', 'src/app.tsx'])

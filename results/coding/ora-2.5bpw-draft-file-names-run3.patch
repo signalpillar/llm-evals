@@ -1,0 +1,183 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..067de28 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -24,15 +24,75 @@ READING_GUIDE = ('Unified diff of one file. Lines starting with + were added, -
+ Finding = namedtuple('Finding', 'rule path score')
+ 
+ 
++_C_ESCAPES = {'a': 0x07, 'b': 0x08, 'f': 0x0c, 'n': 0x0a, 'r': 0x0d, 't': 0x09, 'v': 0x0b, '\\': 0x5c, '"': 0x22}
++
++
++def _decode_quoted(token):
++    """Decode a C-quoted path token (starting with '"') to its real bytes, as UTF-8 text.
++
++    Git quotes a path when it contains a non-ASCII, control, '"' or '\\' byte, e.g.
++    '"b/caf\\303\\251.yaml"' for 'b/café.yaml'. Escapes are the C-style ones git
++    emits: single-letter escapes plus up to three octal digits per byte."""
++    if not token.startswith('"'):
++        return None
++    raw, i = bytearray(), 1
++    while i < len(token):
++        char = token[i]
++        if char == '"':
++            try:
++                return bytes(raw).decode('utf-8')
++            except UnicodeDecodeError:
++                return bytes(raw).decode('latin-1')
++        if char != '\\':
++            raw.extend(char.encode('utf-8'))
++            i += 1
++            continue
++        i += 1
++        if i >= len(token):
++            return None
++        if token[i] in _C_ESCAPES:
++            raw.append(_C_ESCAPES[token[i]])
++            i += 1
++        elif '0' <= token[i] <= '7':
++            digits = ''
++            while i < len(token) and len(digits) < 3 and '0' <= token[i] <= '7':
++                digits += token[i]
++                i += 1
++            raw.append(int(digits, 8))
++        else:  # Unknown escape: keep the escaped character itself.
++            raw.extend(token[i].encode('utf-8'))
++            i += 1
++    return None  # Unterminated quote.
++
++
++def _b_path(line):
++    """The real path from a '+++ ' header line, or None when it is not a 'b/' file.
++
++    Unquoted paths keep their spaces, but git appends a trailing tab after a
++    path containing a space (e.g. '+++ b/my notes.yaml\\t'), so the path ends
++    at the first tab. Quoted paths are decoded by _decode_quoted."""
++    rest = line[4:]
++    decoded = _decode_quoted(rest) if rest.startswith('"') else rest.split('\t', 1)[0]
++    if decoded is None or not decoded.startswith('b/'):
++        return None
++    return decoded[2:]
++
++
+ def split_diff(text):
+     """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
+-        if not match:
++        path = None
++        for line in section.splitlines():
++            if line.startswith('@@ '):
++                break
++            if line.startswith('+++ '):
++                path = _b_path(line)
++                break
++        if path is None:
+             continue
+         hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        files[path] = hunks
+     return files
+ 
+ 
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..3c0ab45 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -4,6 +4,8 @@ A diff must never be judged by rules that do not apply to its files,
+ and a half-answered request must fail rather than pass as clean.
+ """
+ import json
++import shutil
++import subprocess
+ import tempfile
+ import unittest
+ from pathlib import Path
+@@ -12,6 +14,23 @@ from ouou_lint import guidelines, lint
+ 
+ RULE = {'key': 'r1', 'question': 'Q1?', 'criteria': {'true': 'y', 'false': 'n'}, 'why': 'w', 'fix': 'f',
+         'paths': ['workflows/*.yaml'], 'source': {'name': 'src', 'url': 'https://example.com/SKILL.md'}}
++YAML_RULE = {**RULE, 'paths': ['*.yaml']}
++
++# The exact header lines real `git diff` emits for a space and a non-ASCII name:
++# a trailing tab after a spaced name, and a C-quoted, octal-escaped path otherwise.
++QUOTED_DIFF = '''diff --git "a/caf\\303\\251.yaml" "b/caf\\303\\251.yaml"
++--- "a/caf\\303\\251.yaml"
+++++ "b/caf\\303\\251.yaml"
++@@ -1 +1 @@
++-a: 1
+++a: 2
++diff --git a/my notes.yaml b/my notes.yaml
++--- a/my notes.yaml\t
+++++ b/my notes.yaml\t
++@@ -1 +1 @@
++-a: 1
+++a: 2
++'''
+ 
+ DIFF = '''diff --git a/workflows/a.yaml b/workflows/a.yaml
+ --- a/workflows/a.yaml
+@@ -151,5 +170,62 @@ class LintDiff(unittest.TestCase):
+             lint.lint_diff(DIFF, rules(RULE), lambda state, qs: {'answers': {}})
+ 
+ 
++def real_git_diff(names):
++    """Real `git diff` output after changing each named file in a fresh repo."""
++    if shutil.which('git') is None:
++        raise unittest.SkipTest('git is not installed')
++    repo = Path(tempfile.mkdtemp())
++
++    def git(*args):
++        result = subprocess.run(['git', *args], cwd=repo, capture_output=True, text=True)
++        if result.returncode:
++            raise AssertionError(f'git {args} failed: {result.stderr}')
++        return result
++
++    git('init', '-q')
++    git('config', 'user.email', 'test@example.com')
++    git('config', 'user.name', 'Test')
++    for name in names:
++        (repo / name).write_text('a: 1\n')
++    git('add', '.')
++    git('commit', '-qm', 'init')
++    for name in names:
++        (repo / name).write_text('a: 2\n')
++    return git('diff').stdout
++
++
++class RealGitDiffNames(unittest.TestCase):
++    """Git quotes/tabs filenames with spaces or non-ASCII bytes; those files must still be linted."""
++
++    def test_quoted_and_tab_suffixed_headers_parse_to_real_names(self):
++        self.assertEqual(set(lint.split_diff(QUOTED_DIFF)), {'café.yaml', 'my notes.yaml'})
++
++    def test_space_and_non_ascii_files_are_seen_and_checked_by_a_yaml_rule(self):
++        names = ['my notes.yaml', 'café.yaml']
++        diff = real_git_diff(names)
++        self.assertEqual(set(lint.split_diff(diff)), set(names))
++        self.assertEqual(lint.coverage(diff, rules(YAML_RULE)), (2, 2))
++
++    def test_space_and_non_ascii_files_are_linted_and_findings_show_real_names(self):
++        names = ['my notes.yaml', 'café.yaml']
++        diff = real_git_diff(names)
++        calls = []
++
++        def ask(state, questions):
++            calls.append(json.loads(state)['file'])
++            return {'answers': {k: {'noul': 0.9} for k in questions}}
++
++        findings = lint.lint_diff(diff, rules(YAML_RULE), ask)
++        self.assertEqual(set(calls), set(names))
++        self.assertEqual({f.path for f in findings}, set(names))
++        self.assertTrue(all(f.path in names for f in findings))
++        self.assertIn('my notes.yaml: r1', lint.format_finding(next(f for f in findings if f.path == 'my notes.yaml')))
++        self.assertIn('café.yaml: r1', lint.format_finding(next(f for f in findings if f.path == 'café.yaml')))
++
++    def test_other_c_quoted_names_decode_to_real_names(self):
++        names = ['tab\tname.yaml', 'quote".yaml', 'back\\slash.yaml', 'emoji_🎉.yaml']
++        self.assertEqual(set(lint.split_diff(real_git_diff(names))), set(names))
++
++
+ if __name__ == '__main__':
+     unittest.main()

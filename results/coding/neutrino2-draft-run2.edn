@@ -1,0 +1,97 @@
+{:variant "neutrino2-draft",
+ :run 2,
+ :project
+ {:repo "https://github.com/signalpillar/ouou-lint.git",
+  :commit "02ffd407c1fa7e8548a75db018d8a3fb3b954fa2",
+  :tasks-sha256 "20904dbd5264fc61",
+  :pi "1.7.0"},
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "54%",
+   :swap-used "15227.25M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "31%",
+   :swap-used "15656.12M"}},
+ :results
+ [{:tool-calls 56,
+   :turns 57,
+   :max-context 28778,
+   :exit 0,
+   :task "file-names",
+   :own
+   {:passed false,
+    :summary "FAILED (failures=2)",
+    :output
+    ".......F.............F..........\n======================================================================\nFAIL: test_files_no_rule_applies_to_are_counted_as_seen_but_not_checked (test_lint.Coverage.test_files_no_rule_applies_to_are_counted_as_seen_but_not_checked)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/neutrino2-draft-file-names-run2/repo/tests/test_lint.py\", line 126, in test_files_no_rule_applies_to_are_counted_as_seen_but_not_checked\n    self.assertEqual(lint.coverage(DIFF, rules(RULE)), (2, 1))\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Tuples differ: (3, 1) != (2, 1)\n\nFirst differing element 0:\n3\n2\n\n- (3, 1)\n?  ^\n\n+ (2, 1)\n?  ^\n\n\n======================================================================\nFAIL: test_deleted_files_are_skipped_because_there_is_nothing_to_judge (test_lint.SplitDiff.test_deleted_files_are_skipped_because_there_is_nothing_to_judge)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/neutrino2-draft-file-names-run2/repo/tests/test_lint.py\", line 113, in test_deleted_files_are_skipped_because_there_is_nothing_to_judge\n    self.assertEqual(list(lint.split_diff(DIFF)), ['workflows/a.yaml', 'src/app.tsx'])\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['workflows/a.yaml', 'src/app.tsx', '/dev/null'] != ['workflows/a.yaml', 'src/app.tsx']\n\nFirst list contains 1 additional elements.\nFirst extra element 2:\n'/dev/null'\n\n- ['workflows/a.yaml', 'src/app.tsx', '/dev/null']\n?                                   -------------\n\n+ ['workflows/a.yaml', 'src/app.tsx']\n\n----------------------------------------------------------------------\nRan 32 tests in 0.074s\n\nFAILED (failures=2)\n"},
+   :original
+   {:passed false,
+    :summary "FAILED (failures=2)",
+    :output
+    ".F.............F................\n======================================================================\nFAIL: test_files_no_rule_applies_to_are_counted_as_seen_but_not_checked (test_lint.Coverage.test_files_no_rule_applies_to_are_counted_as_seen_but_not_checked)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/neutrino2-draft-file-names-run2/check/tests/test_lint.py\", line 126, in test_files_no_rule_applies_to_are_counted_as_seen_but_not_checked\n    self.assertEqual(lint.coverage(DIFF, rules(RULE)), (2, 1))\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Tuples differ: (3, 1) != (2, 1)\n\nFirst differing element 0:\n3\n2\n\n- (3, 1)\n?  ^\n\n+ (2, 1)\n?  ^\n\n\n======================================================================\nFAIL: test_deleted_files_are_skipped_because_there_is_nothing_to_judge (test_lint.SplitDiff.test_deleted_files_are_skipped_because_there_is_nothing_to_judge)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/neutrino2-draft-file-names-run2/check/tests/test_lint.py\", line 113, in test_deleted_files_are_skipped_because_there_is_nothing_to_judge\n    self.assertEqual(list(lint.split_diff(DIFF)), ['workflows/a.yaml', 'src/app.tsx'])\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['workflows/a.yaml', 'src/app.tsx', '/dev/null'] != ['workflows/a.yaml', 'src/app.tsx']\n\nFirst list contains 1 additional elements.\nFirst extra element 2:\n'/dev/null'\n\n- ['workflows/a.yaml', 'src/app.tsx', '/dev/null']\n?                                   -------------\n\n+ ['workflows/a.yaml', 'src/app.tsx']\n\n----------------------------------------------------------------------\nRan 32 tests in 0.090s\n\nFAILED (failures=2)\n"},
+   :output-tokens 12795,
+   :last-stop "length",
+   :hidden
+   {:passed false,
+    :summary "FAILED (failures=4)",
+    :output
+    "test_deleted_file_is_still_skipped (test_hidden_file_names.HiddenFileNames.test_deleted_file_is_still_skipped) ... FAIL\ntest_findings_show_real_names (test_hidden_file_names.HiddenFileNames.test_findings_show_real_names) ... FAIL\ntest_space_and_accent_from_the_report (test_hidden_file_names.HiddenFileNames.test_space_and_accent_from_the_report) ... FAIL\ntest_split_diff_gives_real_names (test_hidden_file_names.HiddenFileNames.test_split_diff_gives_real_names) ... FAIL\n\n======================================================================\nFAIL: test_deleted_file_is_still_skipped (test_hidden_file_names.HiddenFileNames.test_deleted_file_is_still_skipped)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/neutrino2-draft-file-names-run2/check/tests/test_hidden_file_names.py\", line 29, in test_deleted_file_is_still_skipped\n    self.assertEqual(lint.split_diff('diff --git a/x y.yaml b/x y.yaml\\n--- a/x y.yaml\\t\\n+++ /dev/null\\n@@ -1 +0,0 @@\\n-gone\\n'), {})\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'/dev/null': ['@@ -1 +0,0 @@\\n-gone\\n']} != {}\n- {'/dev/null': ['@@ -1 +0,0 @@\\n-gone\\n']}\n+ {}\n\n======================================================================\nFAIL: test_findings_show_real_names (test_hidden_file_names.HiddenFileNames.test_findings_show_real_names)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/neutrino2-draft-file-names-run2/check/tests/test_hidden_file_names.py\", line 27, in test_findings_show_real_names\n    self.assertEqual(sorted(f.path for f in found), sorted(NAMES[:2]))\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['cafÃ©.yaml', 'my notes.yaml'] != ['café.yaml', 'my notes.yaml']\n\nFirst differing element 0:\n'cafÃ©.yaml'\n'café.yaml'\n\n- ['cafÃ©.yaml', 'my notes.yaml']\n?      ^^\n\n+ ['café.yaml', 'my notes.yaml']\n?      ^\n\n\n======================================================================\nFAIL: test_space_and_accent_from_the_report (test_hidden_file_names.HiddenFileNames.test_space_and_accent_from_the_report)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/neutrino2-draft-file-names-run2/check/tests/test_hidden_file_names.py\", line 23, in test_space_and_accent_from_the_report\n    self.assertEqual(sorted(lint.split_diff(git_diff(NAMES[:2]))), sorted(NAMES[:2]))\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['cafÃ©.yaml', 'my notes.yaml'] != ['café.yaml', 'my notes.yaml']\n\nFirst differing element 0:\n'cafÃ©.yaml'\n'café.yaml'\n\n- ['cafÃ©.yaml', 'my notes.yaml']\n?      ^^\n\n+ ['café.yaml', 'my notes.yaml']\n?      ^\n\n\n======================================================================\nFAIL: test_split_diff_gives_real_names (test_hidden_file_names.HiddenFileNames.test_split_diff_gives_real_names)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/neutrino2-draft-file-names-run2/check/tests/test_hidden_file_names.py\", line 21, in test_split_diff_gives_real_names\n    self.assertEqual(sorted(lint.split_diff(git_diff(NAMES))), sorted(NAMES))\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['\"b/\\\\346\\\\227\\\\245\\\\346\\\\234\\\\254 \\\\350\\\\[126 chars]aml'] != ['a \"quoted\" name.yaml', 'café.yaml', 'dir [58 chars]aml']\n\nFirst differing element 0:\n'\"b/\\\\346\\\\227\\\\245\\\\346\\\\234\\\\254 \\\\350\\\\252\\\\236.yaml\"'\n'a \"quoted\" name.yaml'\n\n- ['\"b/\\\\346\\\\227\\\\245\\\\346\\\\234\\\\254 \\\\350\\\\252\\\\236.yaml\"',\n-  '\"b/a \\\\\"quoted\\\\\" name.yaml\"',\n? ^ ---  --       --           -\n\n+ ['a \"quoted\" name.yaml',\n? ^\n\n-  '\"b/dir with space/\\\\303\\\\274.yaml\"',\n-  'cafÃ©.yaml',\n?      ^^\n\n+  'café.yaml',\n?      ^\n\n+  'dir with space/ü.yaml',\n   'my notes.yaml',\n-  'plain.yaml']\n?              ^\n\n+  'plain.yaml',\n?              ^\n\n+  '日本 語.yaml']\n\n----------------------------------------------------------------------\nRan 4 tests in 0.166s\n\nFAILED (failures=4)\n"},
+   :tool-errors 3,
+   :error nil,
+   :minutes 5.1477267236,
+   :timeout false}
+  {:tool-calls 13,
+   :turns 14,
+   :max-context 22267,
+   :exit 0,
+   :task "large-hunk",
+   :own
+   {:passed false,
+    :summary "FAILED (failures=2)",
+    :output
+    ".....................F.F...........\n======================================================================\nFAIL: test_a_single_line_too_long_for_one_piece_is_split_into_parts_starting_with_its_first_char (test_lint.SplitDiff.test_a_single_line_too_long_for_one_piece_is_split_into_parts_starting_with_its_first_char)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/neutrino2-draft-large-hunk-run2/repo/tests/test_lint.py\", line 130, in test_a_single_line_too_long_for_one_piece_is_split_into_parts_starting_with_its_first_char\n    self.assertEqual(len(chunks), 4)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^\nAssertionError: 6 != 4\n\n======================================================================\nFAIL: test_oversized_hunk_is_split_at_line_ends_and_each_piece_starts_with_the_header (test_lint.SplitDiff.test_oversized_hunk_is_split_at_line_ends_and_each_piece_starts_with_the_header)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/neutrino2-draft-large-hunk-run2/repo/tests/test_lint.py\", line 123, in test_oversized_hunk_is_split_at_line_ends_and_each_piece_starts_with_the_header\n    self.assertEqual(len(chunks), 2)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^\nAssertionError: 4 != 2\n\n----------------------------------------------------------------------\nRan 35 tests in 0.060s\n\nFAILED (failures=2)\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.063s\n\nOK\n"},
+   :output-tokens 13625,
+   :last-stop "stop",
+   :hidden
+   {:passed true,
+    :summary "OK",
+    :output
+    "test_long_line_is_split_with_its_marker (test_hidden_large_hunk.HiddenLargeHunk.test_long_line_is_split_with_its_marker) ... ok\ntest_mixed_sizes_keep_all_lines (test_hidden_large_hunk.HiddenLargeHunk.test_mixed_sizes_keep_all_lines) ... ok\ntest_no_line_is_lost (test_hidden_large_hunk.HiddenLargeHunk.test_no_line_is_lost) ... ok\ntest_small_hunks_are_still_grouped (test_hidden_large_hunk.HiddenLargeHunk.test_small_hunks_are_still_grouped) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.000s\n\nOK\n"},
+   :tool-errors 0,
+   :error nil,
+   :minutes 6.279660703466667,
+   :timeout false}
+  {:tool-calls 25,
+   :turns 25,
+   :max-context 23223,
+   :exit 0,
+   :task "json-output",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "....................................\n----------------------------------------------------------------------\nRan 36 tests in 0.056s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.064s\n\nOK\n"},
+   :output-tokens 6759,
+   :last-stop "stop",
+   :hidden
+   {:passed true,
+    :summary "OK",
+    :output
+    "test_findings (test_hidden_json_output.HiddenJsonOutput.test_findings) ... ok\ntest_no_findings (test_hidden_json_output.HiddenJsonOutput.test_no_findings) ... ok\ntest_readme_names_the_option (test_hidden_json_output.HiddenJsonOutput.test_readme_names_the_option) ... coding/work/neutrino2-draft-json-output-run2/check/tests/test_hidden_json_output.py:29: ResourceWarning: unclosed file <_io.TextIOWrapper name='README.md' mode='r' encoding='UTF-8'>\n  self.assertIn('--format', open('README.md').read())\nResourceWarning: Enable tracemalloc to get the object allocation traceback\nok\ntest_text_is_unchanged (test_hidden_json_output.HiddenJsonOutput.test_text_is_unchanged) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.009s\n\nOK\n"},
+   :tool-errors 1,
+   :error nil,
+   :minutes 3.8688406826333335,
+   :timeout false}]}
