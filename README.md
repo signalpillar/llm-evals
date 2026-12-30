@@ -11,7 +11,7 @@ This project runs local models on one Mac, with the same tasks and the same meas
 > The short answer for a base M5 with 34 GB RAM: **Neutrino-2**.
 > It passed all short tasks at 58 tokens/s and uses about 5 GiB of memory.
 > The best choice with an open runtime is **Inkling-2-Mini**: it also passed all short tasks, at 20 tokens/s.
-> For an agent that changes code, **Glimmer (Ora 2.5-bit)** looks best so far, but it is slow and has only one run.
+> For an agent that changes code, use **Glimmer (Ora 2.5-bit)**: it solved 9 of 9 coding tasks, but it needs about 35 minutes for each.
 
 [Quick start](#quick-start) · [Results](#results) · [Choose a model](#choose-a-model) · [How it works](#how-it-works) · [Coding test](#coding-test) · [What we learned](#what-we-learned) · [Notes for each model](docs/MODELS.md) · [Why we like this setup](WHY.md)
 
@@ -241,9 +241,9 @@ The quality stays the same, and it needs some more memory.
 ## Coding test
 
 > [!NOTE]
-> **Glimmer (Ora 2.5-bit) solved 3 of 3 tasks, Neutrino-2 solved 1 of 3, and Inkling-2-Mini solved 4 of 6.**
-> These numbers are not a ranking yet.
-> Inkling solved all three tasks in one run and only one task in the next, so one run for each task is too few.
+> **The slowest model is the most reliable one.**
+> In three runs of three tasks, Glimmer (Ora 2.5-bit) solved 9 of 9, Inkling-2-Mini 6 of 9, and Neutrino-2 4 of 9.
+> Three tasks from one project are still a small test.
 
 An agent works on real tasks in a copy of [ouou-lint](https://github.com/signalpillar/ouou-lint), at a pinned commit.
 The agent is [pi](https://pi.dev), with a context of 32,768 tokens and a limit of 40 minutes for each task.
@@ -270,36 +270,62 @@ flowchart LR
 <!-- coding:start -->
 | Variant | file-names | large-hunk | json-output | All | Average minutes |
 |---|---:|---:|---:|---:|---:|
-| inkling-iq3s | 0/1 | 0/1 | 1/1 | **1/3** | 8.9 |
+| inkling-iq3s | 1/3 | 2/3 | 3/3 | **6/9** | 11.8 |
 | inkling-iq3s-cpu | 1/1 | 1/1 | 1/1 | **3/3** | 31.1 |
-| neutrino2-draft | 0/1 | 0/1 | 1/1 | **1/3** | 9.4 |
-| ora-2.5bpw-draft | 1/1 | 1/1 | 1/1 | **3/3** | 34.5 |
+| neutrino2-draft | 0/3 | 1/3 | 3/3 | **4/9** | 6.9 |
+| ora-2.5bpw-draft | 3/3 | 3/3 | 3/3 | **9/9** | 34.7 |
+
+<details>
+<summary><b>Each run</b></summary>
 
 | Variant | Task | Run | Result | Hidden tests | Minutes | Turns | Tool errors | Output tokens |
 |---|---|---:|---|---|---:|---:|---:|---:|
 | inkling-iq3s | file-names | 1 | FAIL | 3/4 | 10.2 | 21 | 1 | 8532 |
+| inkling-iq3s | file-names | 2 | FAIL | 3/4 | 19.9 | 24 | 2 | 14815 |
+| inkling-iq3s | file-names | 3 | pass | 4/4 | 12.4 | 22 | 1 | 9291 |
 | inkling-iq3s | large-hunk | 1 | FAIL | 1/4 | 9.3 | 4 | 0 | 8321 |
+| inkling-iq3s | large-hunk | 2 | pass | 4/4 | 12.4 | 10 | 1 | 9793 |
+| inkling-iq3s | large-hunk | 3 | pass | 4/4 | 16.3 | 13 | 0 | 12395 |
 | inkling-iq3s | json-output | 1 | pass | 4/4 | 7.1 | 10 | 0 | 5123 |
+| inkling-iq3s | json-output | 2 | pass | 4/4 | 10.9 | 26 | 0 | 6762 |
+| inkling-iq3s | json-output | 3 | pass | 4/4 | 7.4 | 16 | 0 | 5021 |
 | inkling-iq3s-cpu | file-names | 1 | pass (time limit) | 4/4 | 40.0 | 20 | 2 | 7510 |
 | inkling-iq3s-cpu | large-hunk | 1 | pass | 4/4 | 34.9 | 8 | 1 | 9761 |
 | inkling-iq3s-cpu | json-output | 1 | pass | 4/4 | 18.5 | 13 | 0 | 4629 |
 | neutrino2-draft | file-names | 1 | FAIL | 1/4 | 8.9 | 30 | 1 | 18329 |
+| neutrino2-draft | file-names | 2 | FAIL | 0/4 | 5.1 | 57 | 3 | 12795 |
+| neutrino2-draft | file-names | 3 | FAIL | 1/4 | 7.4 | 39 | 5 | 12630 |
 | neutrino2-draft | large-hunk | 1 | FAIL | 2/4 | 13.4 | 16 | 3 | 19021 |
+| neutrino2-draft | large-hunk | 2 | pass | 4/4 | 6.3 | 14 | 0 | 13625 |
+| neutrino2-draft | large-hunk | 3 | FAIL | 1/4 | 8.4 | 15 | 1 | 15445 |
 | neutrino2-draft | json-output | 1 | pass | 4/4 | 5.9 | 26 | 4 | 7288 |
+| neutrino2-draft | json-output | 2 | pass | 4/4 | 3.9 | 25 | 1 | 6759 |
+| neutrino2-draft | json-output | 3 | pass | 4/4 | 2.9 | 18 | 1 | 4490 |
 | ora-2.5bpw-draft | file-names | 1 | pass (time limit) | 4/4 | 40.0 | 15 | 2 | 9134 |
+| ora-2.5bpw-draft | file-names | 2 | pass (time limit) | 4/4 | 40.0 | 14 | 0 | 8880 |
+| ora-2.5bpw-draft | file-names | 3 | pass (time limit) | 4/4 | 40.0 | 17 | 2 | 9408 |
 | ora-2.5bpw-draft | large-hunk | 1 | pass (time limit) | 4/4 | 40.0 | 8 | 0 | 13079 |
+| ora-2.5bpw-draft | large-hunk | 2 | pass (time limit) | 4/4 | 40.0 | 6 | 0 | 10805 |
+| ora-2.5bpw-draft | large-hunk | 3 | pass (time limit) | 4/4 | 40.0 | 5 | 0 | 8451 |
 | ora-2.5bpw-draft | json-output | 1 | pass | 4/4 | 23.5 | 17 | 0 | 7245 |
+| ora-2.5bpw-draft | json-output | 2 | pass | 4/4 | 23.7 | 13 | 0 | 6993 |
+| ora-2.5bpw-draft | json-output | 3 | pass | 4/4 | 24.8 | 15 | 0 | 7037 |
+
+</details>
 <!-- coding:end -->
 
 - **`pass (time limit)`**: the code was correct, but the agent was still checking it after 40 minutes.
-- **`inkling-iq3s-cpu`** is the same model with a wrong server setting that moved work to the CPU.
-  Its times are not valid, but its answers are, so both runs count.
-- **Inkling on `large-hunk`**: in the second run it used all 8,192 tokens of one reply for thinking, and changed no code.
-- **Inkling on `file-names`**: in the second run its fix worked for the names in the report, but not for a folder with a space or a name with quotes.
-- **Neutrino-2 on `file-names`**: it reproduced the bug, then ran the same command 15 times until its context was full.
-  It changed no code.
-- **Neutrino-2 on `large-hunk`**: its context was full before its fix was correct.
-- The Mac used 15 to 25 GB of swap during these runs, because other apps were open.
+- **`inkling-iq3s-cpu`** is Inkling with a wrong server setting that moved work to the CPU.
+  Its times are not valid, but its answers are.
+  With this run, Inkling solved 9 of 12.
+- **Glimmer** was at the time limit in all runs of the two bugs.
+  A shorter limit makes it fail, and a longer one lets it finish.
+- **Inkling** failed on details.
+  Two times its fix worked for the names in the report, but not for all other special names.
+  One time it used a full reply of 8,192 tokens for thinking, and changed no code.
+- **Neutrino-2** repeated itself on `file-names`.
+  It ran the same command 15, 9 and 5 times, until its context was full.
+- The Mac used 15 to 34 GB of swap during these runs, because other apps were open.
   The times can be shorter on a Mac with free memory.
 
 These cells run all three tasks with one model:
@@ -371,7 +397,9 @@ The changes that each model made are in `results/coding/*.patch`.
   `--flash-attn on` moved a part of Inkling to the CPU and more than halved its speed.
   High CPU use of the server showed it.
 - One agent run for each task is not enough.
-  The same model solved 3 of 3 tasks, and then 1 of 3.
+  Inkling solved 3 of 3 tasks in one run, and 1 of 3 in the next.
+- More speed did not give better agent work.
+  Neutrino-2 was 5 times faster than Glimmer for each task, and solved less than half of them.
 - Short tasks do not predict agent work.
   Neutrino-2 passed all short tasks, but got stuck in a loop in a long agent run.
 - Check that a failure comes from the model.

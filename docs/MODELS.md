@@ -66,7 +66,7 @@ It uses the draft model of Meta.
 - `llama-bench` on AC power with pauses gives 10.3 tokens/s for 2.5 bits, 9.1 for 3.1 bits and 8.0 for Q4_K.
   Without pauses, the order was the opposite, because the Mac gets slower during long runs.
 - With the draft model, the three files have almost the same speed.
-- In the [coding test](../README.md#coding-test), the 2.5-bit file solved 3 of 3 tasks.
+- In the [coding test](../README.md#coding-test), the 2.5-bit file solved 9 of 9 tasks, in about 35 minutes for each.
 
 ```sh {"name":"compare-glimmer-ora"}
 bb scripts/evals.clj compare glimmer-ora
@@ -128,7 +128,7 @@ flowchart LR
 - It has no network, except its server on this Mac.
 
 It passed all 12 runs with the draft model, and all four tasks without it.
-In the [coding test](../README.md#coding-test) it solved 1 of 3 tasks.
+In the [coding test](../README.md#coding-test) it solved 4 of 9 tasks, in about 7 minutes for each.
 The draft model makes decoding 1.7 times faster.
 The model card states 102 tokens/s on a MacBook Air M5 for JSON text, and 44 without the draft model.
 This project measured 58 and 35 on its own tasks.
@@ -154,7 +154,7 @@ It is the base model of Neutrino-2, and it runs in the normal llama.cpp without 
 - Its draft model gives no gain on this Mac: about the same speed for code, and slower for prose.
 - Do not start it with `--flash-attn on`.
   This setting moves work to the CPU: 7 tokens/s for a long prompt, and 18 with the automatic setting.
-- In the [coding test](../README.md#coding-test) it solved 3 of 3 tasks in one run and 1 of 3 in the next.
+- In the [coding test](../README.md#coding-test) it solved 6 of 9 tasks, in about 12 minutes for each.
 
 ```sh {"name":"compare-inkling"}
 bb scripts/evals.clj compare inkling
