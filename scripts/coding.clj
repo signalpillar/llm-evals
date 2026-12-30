@@ -23,13 +23,25 @@
      :tasks-sha256 (subs (format "%064x" (BigInteger. 1 digest)) 0 16)
      :pi (str/trim (out root "pi" "--version"))}))
 
+(defn source
+  "A local copy of the project. Only the first run needs the network."
+  []
+  (let [dir (path "coding/work/source.git")
+        has-commit? #(and (fs/exists? dir)
+                          (zero? (:exit (p/shell {:dir dir :continue true :out :string :err :string}
+                                                 "git" "cat-file" "-e" (str (:commit config) "^{commit}")))))]
+    (when-not (has-commit?)
+      (when (fs/exists? dir) (fs/delete-tree dir {:force true}))
+      (p/shell "git" "clone" "-q" "--bare" (:repo config) dir))
+    dir))
+
 (defn prepare
   "A new clone of the project at the pinned commit, with its own Python environment."
   [work]
   (when (fs/exists? work) (fs/delete-tree work {:force true}))
   (fs/create-dirs (fs/path work "home"))
   (let [repo (str (fs/path work "repo"))]
-    (p/shell "git" "clone" "-q" (:repo config) repo)
+    (p/shell "git" "clone" "-q" (source) repo)
     (p/shell {:dir repo} "git" "checkout" "-q" "-B" "work" (:commit config))
     (p/shell {:dir repo} "git" "remote" "remove" "origin")
     (p/shell {:dir repo} "uv" "venv" "-q" "--python" "3.13" ".venv")
@@ -175,10 +187,11 @@
         (format "| %s | %s | **%s** | %.1f |" variant
                 (str/join " | " (for [t task-ids] (ratio (filter #(= t (:task %)) rs))))
                 (ratio rs) (/ (reduce + (map :minutes rs)) (count rs))))
-      ["" "| Variant | Task | Run | Result | Hidden tests | Minutes | Turns | Tool errors | Output tokens |"
+      ["" "<details>" "<summary><b>Each run</b></summary>" "" "| Variant | Task | Run | Result | Hidden tests | Minutes | Turns | Tool errors | Output tokens |"
        "|---|---|---:|---|---|---:|---:|---:|---:|"]
       (for [{:keys [variant task run hidden minutes turns tool-errors output-tokens timeout] :as r}
             (sort-by (juxt :variant #(.indexOf (vec task-ids) (:task %)) :run) rows)]
         (format "| %s | %s | %d | %s%s | %s | %.1f | %d | %d | %d |" variant task run
                 (if (solved? r) "pass" "FAIL") (if timeout " (time limit)" "")
-                (hidden-count hidden) minutes turns tool-errors output-tokens))))))
+                (hidden-count hidden) minutes turns tool-errors output-tokens))
+      ["" "</details>"]))))

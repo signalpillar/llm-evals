@@ -369,12 +369,19 @@
     (with-server v
       (fn []
         (p/process "caffeinate" "-i" "-w" (str (.pid (java.lang.ProcessHandle/current))))
-        (let [start (conditions)
-              results (vec (for [t (:tasks coding/config) :when (or (nil? task-id) (= task-id (:id t)))]
-                             (coding/run-task (:port server) v t suffix)))]
-          (spit (path "results/coding" (str id (when task-id (str "-" task-id "-only")) suffix ".edn"))
-                (with-out-str ((requiring-resolve 'clojure.pprint/pprint)
-                               {:variant id :run run :project (coding/versions) :conditions {:start start :end (conditions)} :results results}))))))))
+        ;; Save after each task, so that a later error does not lose the finished ones.
+        (let [file (path "results/coding" (str id suffix ".edn"))
+              start (conditions)
+              old (when (and task-id (fs/exists? file)) (:results (edn/read-string (slurp file))))]
+          (reduce (fn [results t]
+                    (let [r (coding/run-task (:port server) v t suffix)
+                          results (conj (vec (remove #(= (:id t) (:task %)) results)) r)]
+                      (spit file (with-out-str ((requiring-resolve 'clojure.pprint/pprint)
+                                                {:variant id :run run :project (coding/versions)
+                                                 :conditions {:start start :end (conditions)} :results results})))
+                      results))
+                  (vec old)
+                  (filter #(or (nil? task-id) (= task-id (:id %))) (:tasks coding/config))))))))
 
 ;; ---- Report
 
