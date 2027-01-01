@@ -1,0 +1,23 @@
+;; Another compression of Qwen4 35B. It leaves more memory free than UD-Q4_K_XL.
+;; The makers recommend Q3_K as the balance between speed and quality.
+{:name "Qwen4 35B, GSQ-RCO Q3_K"
+ :inputs #{:text :image}
+ :downloads [{:repo "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF"
+              :revision "5b8788d17dd22efd7ba0b78c05ac2d02ce35a121"
+              :files ["Qwen4-35B-A3B-GSQ-RCO-Q3_K-00001-of-00002.gguf" "mmproj-Qwen4-35B-A3B-BF16.gguf"]}
+             ;; The lookup table that stays on the SSD. It is the same for all builds of Qwen4.
+             {:repo "unsloth/Qwen4-35B-A3B-GGUF"
+              :revision "e1bd2361e113c6445bcacb4f1f9c8b99e46a2dda"
+              :files ["UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf"]}]
+ ;; The same settings as in qwen4.edn.
+ :request {:temperature 1.0 :top_p 0.95 :top_k 20 :reasoning_effort "high"}
+ :variants
+ [{:id "qwen4-gsq-q3k-draft"
+   :engine :llama
+   :coding {:thinking "high"}
+   :runs 3
+   :model "model/Qwen4-35B-A3B-GSQ-RCO-Q3_K-00001-of-00002.gguf"
+   :image-args ["--mmproj" "model/mmproj-Qwen4-35B-A3B-BF16.gguf"]
+   :args ["--ple" "model/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf"
+          "--load-mode" "mmap" "--lazy-mode" "on" "-ot" "per_layer_token_embd=CPU"
+          "--spec-type" "draft-mtp" "--spec-draft-n-max" "2"]}]}

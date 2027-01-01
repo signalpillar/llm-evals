@@ -1,0 +1,14 @@
+;; Inkling-2-Mini, changed to think less. Another way to the same goal as Caveling-2-Mini.
+{:name "Inkling-2-Mini Thinkingless, IQ3_M"
+ :inputs #{:text :image}
+ :downloads [{:repo "Ash-Eriga/Inkling-2-Mini-Thinkingless-GGUF"
+              :revision "29f9081c1c0813ff3411fb593188ba6b120b069b"
+              :files ["Inkling-2-Mini-Thinkingless-IQ3_M.gguf" "mmproj-Inkling-2-Mini-Thinkingless-BF16.gguf"]}]
+ :request {:temperature 1.0 :reasoning_effort "medium"}
+ :variants
+ [{:id "inkling-thinkingless"
+   :engine :llama
+   :coding {:thinking "medium"}
+   :runs 3
+   :model "model/Inkling-2-Mini-Thinkingless-IQ3_M.gguf"
+   :image-args ["--mmproj" "model/mmproj-Inkling-2-Mini-Thinkingless-BF16.gguf"]}]}

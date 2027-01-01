@@ -1,0 +1,16 @@
+;; A 27B model with three values for each weight (-1, 0, 1), based on Qwen3.8 27B. Q2_0 runs in the normal llama.cpp.
+{:name "Ternary Bonsai 2.5 27B, Q2_0"
+ :inputs #{:text :image}
+ :downloads [{:repo "prism-ml/Ternary-Bonsai-2.5-27B-GGUF"
+              :revision "28a7093cc25bc151cc2b284c5570f12ce343fdcf"
+              :files ["Ternary-Bonsai-2.5-27B-Q2_0-mtp.gguf" "Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf"]}]
+ ;; The model card: medium gives shorter answers than xhigh, and low is not supported.
+ :request {:temperature 1.0 :top_p 0.95 :top_k 20 :min_p 0 :reasoning_effort "medium"}
+ :variants
+ [{:id "bonsai-q2-draft"
+   :engine :llama
+   :coding {:thinking "medium"}
+   :runs 3
+   :model "model/Ternary-Bonsai-2.5-27B-Q2_0-mtp.gguf"
+   :image-args ["--mmproj" "model/Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf"]
+   :args ["--spec-type" "draft-mtp" "--spec-draft-n-max" "2"]}]}
