@@ -135,7 +135,7 @@ flowchart TD
 | You want | Command | Model now | Install it once |
 |---|---|---|---|
 | The fastest answers | `runme run serve-fastest` | Neutrino-2, closed runtime | `runme run setup` |
-| A good general model | `runme run serve-good-generic` | Qwen4 35B, needs 19 GiB of memory | `runme run setup-qwen4` |
+| A good general model | `runme run serve-good-generic` | Qwen4 35B, also reads images, needs 20 GiB of memory | `runme run setup-qwen4` |
 | An agent that changes code | `runme run serve-for-coding` | Glimmer, Ora 2.5-bit, slow | `runme run setup-glimmer` |
 
 ```sh {"name":"serve-fastest"}
@@ -167,7 +167,7 @@ bb scripts/evals.clj setup neutrino2
 bb scripts/evals.clj serve neutrino2-draft
 ```
 
-**Qwen4 35B, IQ4_XS** - a download of 30 GiB and a build of llama.cpp, model name `local`
+**Qwen4 35B, IQ4_XS** - a download of 31 GiB and a build of llama.cpp, model name `local`
 
 ```sh {"name":"setup-qwen4"}
 bb scripts/evals.clj setup qwen4

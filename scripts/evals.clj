@@ -433,7 +433,8 @@
         port (if given-port (parse-long given-port) port)
         id (get recommended id (or id variant))
         v (first (filter #(= id (:id %)) variants))
-        v (when v (assoc v :ctx-size (get-in config [:serve :ctx-size])))]
+        v (when v (-> (assoc v :ctx-size (get-in config [:serve :ctx-size]))
+                      (update :args concat (:serve-args v))))]
     (when-not v (fail (str "unknown variant " id ". Recommended: " (str/join " " (sort (keys recommended))))))
     (when-not (every? #(fs/exists? (path "model" %)) (mapcat :files (:downloads (models (:model-id v)))))
       (fail (str "the files of " id " are missing. Run: bb scripts/evals.clj setup " (:model-id v))))

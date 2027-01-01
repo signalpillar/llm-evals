@@ -197,6 +197,9 @@ The second one (10.7 GiB) is a lookup table that stays on the SSD, and llama.cpp
 - It passed 11 of 12 short runs.
   One answer to the code task had a syntax error.
 - It passed all four tasks without its draft model.
+- It reads images.
+  They need the file `mmproj-BF16.gguf` (0.8 GiB), and only the `serve` command loads it.
+  If you installed Qwen4 before 1 January 2027, run `setup qwen4` again to get this file.
 - The draft model is a part of the main file.
   With it, the short tasks ran at 30 tokens/s, and without it at 23.
 - In the [coding test](../README.md#coding-test) it solved 6 of 9 tasks, and a typical task needed 5.5 minutes.
