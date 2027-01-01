@@ -1,0 +1,65 @@
+{:variant "oxil-qwen4-6bit",
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "35%",
+   :swap-used "12335.06M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "36%",
+   :swap-used "12319.06M"}},
+ :results
+ [{:passed true,
+   :task "logic",
+   :content
+   "## Setting Up\n\nLet me count numbers from 1 to 1000 divisible by 3 or 5, then remove those also divisible by 7.\n\n**Step 1: Count divisible by 3 or 5**\n\n- Divisible by 3: $\\lfloor 1000/3 \\rfloor = 333$\n- Divisible by 5: $\\lfloor 1000/5 \\rfloor = 200$\n- Divisible by 15: $\\lfloor 1000/15 \\rfloor = 66$\n\nBy inclusion–exclusion:\n$$333 + 200 - 66 = 467$$\n\n**Step 2: Among these, count those also divisible by 7**\n\nA number divisible by 3 or 5 **and** by 7 is divisible by 21 or 35.\n\n- Divisible by 21: $\\lfloor 1000/21 \\rfloor = 47$\n- Divisible by 35: $\\lfloor 1000/35 \\rfloor = 28$\n- Divisible by 105: $\\lfloor 1000/105 \\rfloor = 9$\n\n$$47 + 28 - 9 = 66$$\n\n**Step 3: Subtract**\n\n$$467 - 66 = \\boxed{401}$$",
+   :ttft-s 1.2481024169828743,
+   :tools [],
+   :reasoning
+   "We need integers from 1 to 1000 divisible by 3 or 5, but not by 7.\n\nCount divisible by 3: floor(1000/3) = 333\nDivisible by 5: 200\nDivisible by 15: 66\nDivisible by 3 or 5: 333 + 200 - 66 = 467\n\nNow subtract those divisible by 3 or 5 AND by 7, i.e., divisible by 21 or 35.\nDivisible by 21: floor(1000/21) = 47\nDivisible by 35: floor(1000/35) = 28\nDivisible by 105: floor(1000/105) = 9\nSo 47 + 28 - 9 = 66\n\nAnswer: 467 - 66 = 401.\n\nLet me verify: floor(1000/21) = 47.619 → 47. floor(1000/35) = 28.57 → 28. floor(1000/105) = 9.52 → 9. Yes 66.\n\n467 - 66 = 401.\n\nAlso check floor(1000/3)=333.33→333, floor(1000/5)=200, floor(1000/15)=66.67→66. 333+200-66=467. Good.\n\nAnswer: 401.\n\nLet me double check with an alternative approach: count numbers divisible by 3 or 5, and not divisible by 7.\n\nUse inclusion-exclusion on the complement within multiples of 3 or 5: 467 total, those divisible by 7: multiples of 21 (47) or 35 (28) minus multiples of 105 (9) = 66. 467-66 = 401. ✓",
+   :finish "stop",
+   :prompt-tokens 55,
+   :tokens 829,
+   :decode-tps 49.01067831995509,
+   :total-s 18.144740167073905}
+  {:passed true,
+   :task "code",
+   :content
+   "```python\nimport re\n\n_UNIT_SECONDS = {'d': 86400, 'h': 3600, 'm': 60, 's': 1}\n_UNIT_ORDER = {'d': 0, 'h': 1, 'm': 2, 's': 3}\n_DURATION_RE = re.compile(r'(?:[0-9]+[dhms])+')\n_COMPONENT_RE = re.compile(r'([0-9]+)([dhms])')\n\n\ndef parse_duration(s):\n    \"\"\"Convert strings like '1h30m', '45s', '2d4h' into total seconds (int).\n\n    Raises ValueError for anything else (bad characters, missing digits,\n    repeated units, wrong order, empty string, non-str input).\n    \"\"\"\n    if not isinstance(s, str) or not _DURATION_RE.fullmatch(s):\n        raise ValueError(f'invalid duration string: {s!r}')\n\n    total = 0\n    last_order = -1\n    for number, unit in _COMPONENT_RE.findall(s):\n        order = _UNIT_ORDER[unit]\n        if order <= last_order:  # repeated unit or wrong order\n            raise ValueError(f'invalid duration string: {s!r}')\n        last_order = order\n        total += int(number) * _UNIT_SECONDS[unit]\n    return total\n```",
+   :ttft-s 1.4524570000357926,
+   :tools [],
+   :reasoning
+   "We need to write parse_duration(s) that parses strings like '1h30m'. Raise ValueError for any other input, including empty string.\n\nRequirements: units d, h, m, s; each at most once; order must be d, h, m, s. Raise ValueError for any other input.\n\nEdge cases: \"1h30m\" -> 5400. \"45s\" -> 45. \"2d4h\" -> 2*86400 + 4*3600. Invalid: \"h30m\" (missing digits), \"1x\", \"1h2h\", \"30m1h\" (wrong order), \"\" empty, non-string input maybe also ValueError? Let's handle non-string with TypeError? The spec says raise ValueError for any other input. Let's raise ValueError for non-strings too (safe). Actually raising ValueError for a non-string type is a bit odd, but spec says \"any other input\". I'll convert to check isinstance and raise ValueError.\n\nAlso digits must be non-empty positive integers presumably. Should \"0h\" be allowed? Probably fine, allow. Should leading zeros allowed? Probably allow \"01h\" -> fine with int(). Maybe require digits only.\n\nImplement with regex:\n\nimport re\n\nUNITS = {'d':86400,'h':3600,'m':60,'s':1}\n\ndef parse_duration(s):\n    if not isinstance(s, str):\n        raise ValueError(...)\n    parts = re.findall(r'(\\d+)([dhms])', s)\n    ... need to verify the full string consumed, and ordering.\n\nCheck: re.fullmatch of pattern ((?:\\d+[dhms])+)? Empty string must be invalid, so require at least one component.\n\npattern = re.compile(r'(?:\\d+[dhms])+')\nif not isinstance(s,str) or not pattern.fullmatch(s): raise ValueError\n\nThen findall, check ordering: order indices strictly increasing, and no duplicates.\n\nReturn total.\n\nNote: `\\d` in Python matches Unicode digits like '١' (Arabic-Indic). Use re.ASCII flag or [0-9]. I'll use [0-9].\n\nAlso negative sign \"-1h\"? fullmatch would fail since '-' not allowed. Good.\n\nLet's write:\n\nimport re\n\n_DURATION_RE = re.compile(r'(?:[0-9]+[dhms])+')\n_UNIT_SECONDS = {'d': 86400, 'h': 3600, 'm': 60, 's': 1}\n_UNIT_ORDER = {'d': 0, 'h': 1, 'm': 2, 's': 3}\n\ndef parse_duration(s):\n    if not isinstance(s, str) or not _DURATION_RE.fullmatch(s):\n        raise ValueError(f'invalid duration: {s!r}')\n    total = 0\n    last_index = -1\n    for num, unit in re.findall(r'([0-9]+)([dhms])', s):\n        idx = _UNIT_ORDER[unit]\n        if idx <= last_index:\n            raise ValueError(...)\n        last_index = idx\n        total += int(num) * _UNIT_SECONDS[unit]\n    return total\n\nThat handles ordering and duplicates. Return int.\n\nReply with one Python code block only.",
+   :finish "stop",
+   :prompt-tokens 120,
+   :tokens 1031,
+   :decode-tps 32.21791001521627,
+   :total-s 33.42561949999072}
+  {:passed true,
+   :task "long-log",
+   :content "req-7f3a9",
+   :ttft-s 31.245176499942318,
+   :tools [],
+   :reasoning
+   "The billing FAILED entry: \"2026-12-01T10:01:37Z service=billing id=req-7f3a9 status=FAILED ms=401\"",
+   :finish "stop",
+   :prompt-tokens 5850,
+   :tokens 54,
+   :decode-tps 21.135765238375225,
+   :total-s 33.917709124973044}
+  {:passed true,
+   :task "tool",
+   :content "",
+   :ttft-s 4.207426541950554,
+   :tools
+   [{:name "web_fetch",
+     :arguments
+     "{\"url\":\"https://huggingface.co/LoyalAI/loyal-6gb\"}"}],
+   :reasoning "",
+   :finish "tool_calls",
+   :prompt-tokens 202,
+   :tokens 40,
+   :decode-tps nil,
+   :total-s 4.212112167151645}]}

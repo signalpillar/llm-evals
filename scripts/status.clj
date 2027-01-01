@@ -178,7 +178,8 @@
          (format "  %-14s %s %3.0f%%   %s\n\n" "whole test" (bar share 1 30) (* 100.0 share)
                  (cond (zero? left) "complete"
                        now-running (str "about " (duration left) " left")
-                       queue (str "about " (duration left) " left")
+                       ;; A pause or a wait is normal, so say it at the top.
+                       queue (str "about " (duration left) " left\n  ⏸ " state)
                        :else (str "nothing runs now, about " (duration left) " of work left")))
          (str/join "\n"
                    (for [{:keys [label total done results running?]} rows]

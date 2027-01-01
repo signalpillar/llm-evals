@@ -270,7 +270,7 @@ bb scripts/evals.clj test qwen4
   Fewer failed tasks are better, then less time.
 - It waits while the charger is not connected, Low Power Mode is on, the Mac sleeps, or another model runs.
 - It makes a pause of 2 minutes after each part, so that the Mac cools down.
-- When one model fails, it continues with the next one.
+- When one part fails, it continues with the next part, and then with the next model.
 - If you stop it with Ctrl-C, run the same command again.
   Parts with complete results do not run again.
 - To repeat a complete part, delete its file in `results/` first.

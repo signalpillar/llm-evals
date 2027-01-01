@@ -28,7 +28,6 @@
    :coding {:thinking "high"}
    :runs 3
    :model "model/swift-qwen4-6bit"
-   ;; OXIL has the image part in the model. These arguments only tell our script to run the image test.
-   :image-args ["--vision" "auto"]
+   ;; No :image-args: OXIL cannot read images together with HYPREX.
    ;; Without a budget, the model fills all memory that OXIL permits, and each request fails.
    :args ["--dflash-dir" "model/qwen4-dflash2" "--hyprex-budget-gb" "16"]}]}

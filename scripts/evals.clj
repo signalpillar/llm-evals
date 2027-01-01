@@ -480,6 +480,7 @@
   (spit (path "logs/test.edn") (pr-str {:pid (.pid (java.lang.ProcessHandle/current)) :queue queue :id id :state state})))
 
 (defn wait-until-ready [queue id]
+  (note-state queue id "starts the next part, after a check that the Mac is free")
   (loop [last-reasons nil, ready 0]
     (let [reasons (seq (blockers))]
       (when (and reasons (not= reasons last-reasons))
@@ -581,18 +582,20 @@
     (let [failed (atom #{})
           run-parts
           (fn [queue {:keys [id] :as v} parts]
-            ;; An error in one model does not stop the others.
-            (try
-              (doseq [[label run-part] parts]
-                (wait-until-ready queue id)
-                (note-state queue id (str "runs " label))
-                (println (str "\n" (str (java.time.LocalTime/now)) " " id ": " label))
+            (doseq [[label run-part] parts]
+              (wait-until-ready queue id)
+              (note-state queue id (str "runs " label))
+              (println (str "\n" (str (java.time.LocalTime/now)) " " id ": " label))
+              ;; An error in one part does not stop the other parts and models.
+              (try
                 (run-part)
-                (note-state queue id (str "pauses after " label ", so that the Mac cools down"))
-                (Thread/sleep (* 1000 (:pause-s config))))
-              (catch Exception e
-                (println (str "error: " id " stopped: " (ex-message e)))
-                (swap! failed conj id))))]
+                (catch Exception e
+                  (println (str "error: " label " of " id " stopped: " (ex-message e)))
+                  (swap! failed conj id)))
+              (let [pause (:pause-s config)]
+                (note-state queue id (format "cools down after %s, continues at %s" label
+                                             (subs (str (.plusSeconds (java.time.LocalTime/now) pause)) 0 8)))
+                (Thread/sleep (* 1000 pause)))))]
       (doseq [{:keys [id] :as v} vs :when (empty? (missing-parts v))]
         (println (str "\n== " id ": all parts are complete")))
       (when (next vs)
