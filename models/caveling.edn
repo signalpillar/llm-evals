@@ -1,0 +1,17 @@
+;; Inkling-2-Mini, trained further to think less. Only its attention weights are different.
+{:name "Caveling-2-Mini 26.4B, GSQ-RCO quantization"
+ :inputs #{:text :image}
+ :downloads [{:repo "caveman-so/caveling-2-mini-GSQ-RCO-GGUF"
+              :revision "d1621548225e7fd32680500ac15d0c9b153a2658"
+              :files ["Caveling-2-Mini-GSQ-RCO-IQ3_S.gguf"
+                      ;; For images.
+                      "mmproj-Caveling-2-Mini-BF16.gguf"]}]
+ ;; The same settings as in inkling.edn.
+ :request {:temperature 1.0 :reasoning_effort "medium"}
+ :variants
+ [{:id "caveling-iq3s"
+   :engine :llama
+   :coding {:thinking "medium"}
+   :runs 3
+   :model "model/Caveling-2-Mini-GSQ-RCO-IQ3_S.gguf"
+   :image-args ["--mmproj" "model/mmproj-Caveling-2-Mini-BF16.gguf"]}]}
