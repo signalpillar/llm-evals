@@ -548,7 +548,8 @@
   [ids]
   (let [select (fn [id]
                  (let [vs (filter #(= id (:model-id %)) variants)]
-                   (or (seq (filter #(= id (:id %)) variants)) (seq (filter :coding vs)) (seq vs)
+                   ;; A model and a variant can have the same name. Then the name means the model.
+                   (or (seq (filter :coding vs)) (seq vs) (seq (filter #(= id (:id %)) variants))
                        (fail (str "unknown model or variant " id)))))
         vs (vec (distinct (mapcat select ids)))
         queue (mapv :id vs)]
