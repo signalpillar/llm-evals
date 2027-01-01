@@ -14,6 +14,9 @@
                        "good-generic" "qwen4-iq4xs-draft"
                        "coding" "ora-2.5bpw-draft"}}
 
+ ;; The status command expects this number of coding runs for each variant with :coding.
+ :coding-runs 3
+
  ;; Applies to every task.
  :request {:max_tokens 6000 :seed 42}
 

@@ -256,6 +256,15 @@ An answer can have 6,000 tokens, reasoning included.
 bb scripts/evals.clj compare
 ```
 
+This cell shows how far a test is, and refreshes every 5 seconds until Ctrl-C.
+It only reads files, so it does not disturb the test:
+
+```sh {"name":"status"}
+bb scripts/status.clj
+```
+
+To see another variant, add its name: `bb scripts/status.clj inkling-iq3s`.
+
 This cell runs the image test with each model that reads images:
 
 ```sh {"name":"images"}
