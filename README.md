@@ -261,6 +261,9 @@ It can run the whole night:
 bb scripts/evals.clj test qwen4
 ```
 
+- With more than one model, it first takes a sample: each model does the four short tasks one time.
+  Then the most promising model gets its full test first.
+  Fewer failed tasks are better, then less time.
 - It waits while the charger is not connected, Low Power Mode is on, the Mac sleeps, or another model runs.
 - It makes a pause of 2 minutes after each part, so that the Mac cools down.
 - When one model fails, it continues with the next one.

@@ -542,8 +542,28 @@
              :when (seq missing)]
          [(str "coding run " run) #(code-run v run (set missing))])))))
 
+(defn short-results
+  "The results of all short tasks, or else of the sample with one answer for each task."
+  [{:keys [id]}]
+  (let [n (count (:tasks config))]
+    (->> [(path "results" (str id ".edn")) (path "results/sample" (str id ".edn"))]
+         (filter fs/exists?)
+         (map #(:results (edn/read-string (slurp %))))
+         (filter #(= n (count (set (map :task %)))))
+         first)))
+
+(defn sample-rank
+  "The place of a model in the queue, from its short tasks: fewer failed tasks first, then less time.
+  In our results, models with a short time for the short tasks also had short coding tasks."
+  [v]
+  (let [by-task (vals (group-by :task (short-results v)))]
+    [(count (remove #(some :passed %) by-task))
+     (reduce + (map (fn [rs] (/ (reduce + (map :total-s rs)) (count rs))) by-task))]))
+
 (defn test-models
-  "Run all parts of the test for the given models or variants, one after the other.
+  "Run all parts of the test for the given models or variants.
+  With more than one model, each model first gets a sample: each short task one time.
+  Then the most promising model gets its full test first.
   A model means its variant with :coding, or else all its variants. Parts with complete results do not run again."
   [ids]
   (let [select (fn [id]
@@ -558,21 +578,33 @@
             :when (not (downloaded? model-id))]
       (fail (str "the files of " id " are missing. Run: bb scripts/evals.clj setup " model-id)))
     (p/process "caffeinate" "-i" "-s" "-w" (str (.pid (java.lang.ProcessHandle/current))))
-    (let [failed (atom [])]
-      (doseq [{:keys [id] :as v} vs]
-        (when (empty? (missing-parts v)) (println (str "\n== " id ": all parts are complete")))
-        ;; An error in one model does not stop the others.
-        (try
-          (doseq [[label run-part] (missing-parts v)]
-            (wait-until-ready queue id)
-            (note-state queue id (str "runs " label))
-            (println (str "\n" (str (java.time.LocalTime/now)) " " id ": " label))
-            (run-part)
-            (note-state queue id (str "pauses after " label ", so that the Mac cools down"))
-            (Thread/sleep (* 1000 (:pause-s config))))
-          (catch Exception e
-            (println (str "error: " id " stopped: " (ex-message e)))
-            (swap! failed conj id))))
+    (let [failed (atom #{})
+          run-parts
+          (fn [queue {:keys [id] :as v} parts]
+            ;; An error in one model does not stop the others.
+            (try
+              (doseq [[label run-part] parts]
+                (wait-until-ready queue id)
+                (note-state queue id (str "runs " label))
+                (println (str "\n" (str (java.time.LocalTime/now)) " " id ": " label))
+                (run-part)
+                (note-state queue id (str "pauses after " label ", so that the Mac cools down"))
+                (Thread/sleep (* 1000 (:pause-s config))))
+              (catch Exception e
+                (println (str "error: " id " stopped: " (ex-message e)))
+                (swap! failed conj id))))]
+      (doseq [{:keys [id] :as v} vs :when (empty? (missing-parts v))]
+        (println (str "\n== " id ": all parts are complete")))
+      (when (next vs)
+        (doseq [v vs :when (and (seq (missing-parts v)) (not (short-results v)))]
+          (run-parts queue v [["sample" #(compare-variant (assoc v :runs 1) (:tasks config) "sample")]])))
+      (let [ranked (if (next vs) (vec (sort-by sample-rank (remove #(@failed (:id %)) vs))) vs)]
+        (when (next ranked)
+          (println "\nThe most promising model first:")
+          (doseq [v ranked :let [[failed-tasks seconds] (sample-rank v)]]
+            (println (format "  %-22s %d failed tasks, %.1f minutes for the short tasks"
+                             (:id v) failed-tasks (/ seconds 60.0)))))
+        (doseq [v ranked] (run-parts (mapv :id ranked) v (missing-parts v))))
       (fs/delete-if-exists (path "logs/test.edn"))
       (if (seq @failed)
         (fail (str "not complete: " (str/join " " @failed) ". Run the same command again to continue."))

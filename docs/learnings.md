@@ -54,6 +54,28 @@ Without Glimmer, the solved attempts took this long:
 | The results show what a model solves in 10 minutes, and what it solves at all. | The first number says "useful", the second one says "able". |
 | Results with the old limit stay. | We can count them again with the shorter limits. |
 
+### Which model to test first
+
+A full test of one model needs 1 to 5 hours, so the order is important.
+The time for the four short tasks predicts how long the coding tasks take:
+
+| Model | Minutes for the four short tasks | Average minutes for a coding task | Solved in 10 minutes |
+|---|---:|---:|---:|
+| Neutrino-2 | 0.9 | 6.9 | 4 of 9 |
+| Qwen4 35B, IQ4_XS | 1.2 | 9.1 | **6 of 9** |
+| Caveling-2-Mini, IQ3_S | 1.9 | 9.2 | **6 of 9** |
+| Inkling-2-Mini, IQ3_S | 2.5 | 11.8 | 2 of 9 |
+| Inkling-2-Mini, Q2_K_XL | 3.1 | 12.5 | 3 of 9 |
+| Glimmer, Ora 2.5-bit | 7.5 | 34.7 | 0 of 9 |
+
+The order is the same in both time columns.
+So the `test` command takes a short sample of each model, and tests the most promising one first.
+
+- **The sample decides the order. It does not reject a model.**
+  It predicts the time, but not if the code is correct.
+- **One coding run is too little to judge a model.**
+  Caveling solved 1 of 3 tasks in its first run, the same as the weakest model, and then 5 of 6.
+
 ### Open question
 
 `json-output` does not separate the models, because every model solves it each time.
