@@ -1,0 +1,22 @@
+;; A larger Gemma 4 than the E4B. It runs on the GPU in stock llama.cpp.
+{:name "Gemma 4 12B, Q4_K_M"
+ :inputs #{:text :image}
+ :downloads [{:repo "unsloth/gemma-4-12b-it-GGUF"
+              :revision "fc034cfff751157913579611efad8462ac1be606"
+              :files ["gemma-4-12b-it-Q4_K_M.gguf"
+                      "mtp-gemma-4-12b-it.gguf"
+                      ;; For images. Qwen4 uses the name mmproj-BF16.gguf, so this is the F16 file.
+                      "mmproj-F16.gguf"]}]
+ :request {:temperature 1.0 :top_p 0.95 :top_k 64 :reasoning_effort "high"}
+ :variants
+ [{:id "gemma4-12b-draft"
+   :engine :llama
+   :coding {:thinking "high"}
+   :runs 3
+   :model "model/gemma-4-12b-it-Q4_K_M.gguf"
+   :image-args ["--mmproj" "model/mmproj-F16.gguf"]
+   :args ["--model-draft" "model/mtp-gemma-4-12b-it.gguf" "--spec-type" "draft-mtp"
+          "--spec-draft-n-max" "4" "-ngld" "999"]}
+  {:id "gemma4-12b"
+   :engine :llama
+   :model "model/gemma-4-12b-it-Q4_K_M.gguf"}]}

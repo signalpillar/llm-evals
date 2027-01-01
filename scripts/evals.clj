@@ -87,6 +87,34 @@
              "--python" (str venv "/bin/python") "-r" (path "engines/neutrino.txt"))
     (check-sandbox)))
 
+(defn oxil-sandbox
+  "Command prefix that runs a program in the OXIL sandbox with an empty environment."
+  []
+  (let [home (path "engines/oxil-home")
+        param (fn [k v] ["-D" (str k "=" v)])]
+    (fs/create-dirs home)
+    (concat ["/usr/bin/env" "-i" "PATH=/usr/bin:/bin:/usr/sbin:/sbin" (str "HOME=" home)
+             "OXIL_NO_UPDATE_CHECK=1" "DO_NOT_TRACK=1" "/usr/bin/sandbox-exec"]
+            (param "HOME" home) (param "BIN" (path "engines/oxil")) (param "MODEL" (path "model"))
+            (param "HUB" (str (fs/path (fs/home) ".cache/huggingface/hub")))
+            ["-f" (path "engines/oxil.sb")])))
+
+(defn install-oxil
+  "Get the pinned OXIL release, check its hash, and check that it accepts the installed mlx."
+  []
+  (let [{:keys [url sha256]} (:oxil config)
+        dir (path "engines/oxil")
+        file (str dir "/oxil.tar.gz")]
+    (fs/create-dirs dir)
+    (p/shell "curl" "-fsSL" "-o" file url)
+    (when-not (= sha256 (first (str/split (sh-out "shasum" "-a" "256" file) #"\s+")))
+      (fail "the hash of the OXIL release is not correct"))
+    (p/shell "tar" "-C" dir "--strip-components" "1" "-xzf" file)
+    (fs/delete file)
+    (when-not (zero? (:exit @(apply p/process {:out :inherit :err :inherit :dir "/"}
+                                    (concat (oxil-sandbox) [(str dir "/oxil-server") "--check-mlx"]))))
+      (fail "OXIL needs mlx 0.33.0 or later. Run: brew install mlx"))))
+
 (defn install-litert
   "Install Google's LiteRT-LM at the pinned versions into engines/litert-venv."
   []
@@ -104,16 +132,23 @@
     (fs/create-dirs (path "model"))
     (doseq [[id {:keys [downloads]}] models
             :when (or (empty? ids) (some #{id} ids))
-            {:keys [repo revision files]} downloads
+            {:keys [repo revision files dir]} downloads
             file files]
       (let [gguf (last (str/split-lines
                         (sh-out "uvx" "-q" "--from" "huggingface_hub" "hf" "download"
                                 "--quiet" "--revision" revision repo file)))
+            file (str (some-> dir (str "/")) file)
             link (path "model" file)]
         (fs/create-dirs (fs/parent link))
         (fs/delete-if-exists link)
         (fs/create-sym-link link gguf)
         (println (format "%.2f GiB  model/%s" (/ (fs/size gguf) (Math/pow 2 30)) file))))))
+
+(defn downloaded?
+  "True when all files of a model are in model/. A download with :dir has its own folder there."
+  [model-id]
+  (every? (fn [{:keys [dir files]}] (every? #(fs/exists? (path "model" (or dir "") %)) files))
+          (:downloads (models model-id))))
 
 (defn clone-llama []
   (let [{:keys [repo tag]} (:llama config)
@@ -139,6 +174,7 @@
     (concat (when (and (:llama engines) (not own-server?))
               [["build llama.cpp" #(do (check-tools ["git" "cmake"]) (clone-llama) (build-llama))]])
             (when (:litert engines) [["install LiteRT-LM" install-litert]])
+            (when (:oxil engines) [["install OXIL" install-oxil]])
             (when setup [[(str "run " (str/join " " setup)) #(apply p/shell {:dir root} setup)]])
             [[(str "download " id) #(fetch-models [id])]]
             ;; Its sandbox permits the real weight files, so install it after the download.
@@ -184,6 +220,11 @@
                                "serve" "neutrino-2" "--ctx" ctx-size "--max-new-ceiling" 16384
                                "--host" host "--port" port]
                               args)
+            ;; It has no option for the context size. The agent stops at its own limit.
+            :oxil (concat (oxil-sandbox)
+                          [(path "engines/oxil/oxil-server") "--model-dir" (path model)
+                           "--host" host "--port" port "--no-ssd-cache" "--max-batch-size" 1]
+                          args)
             :oxinfer ["oxinfer" "serve" "--host" host "--port" port "--no-tls" "--no-open"
                       "--no-auto-update" "--no-update-check" "--no-auto-models" "--no-cluster"
                       "--prompt-cache" "none" "--parallel" 1 "--preload"
@@ -477,7 +518,7 @@
         queue (mapv :id vs)]
     (when (empty? vs) (fail "give one or more models, for example: test inkling"))
     (doseq [{:keys [id model-id]} vs
-            :when (not (every? #(fs/exists? (path "model" %)) (mapcat :files (:downloads (models model-id)))))]
+            :when (not (downloaded? model-id))]
       (fail (str "the files of " id " are missing. Run: bb scripts/evals.clj setup " model-id)))
     (p/process "caffeinate" "-i" "-s" "-w" (str (.pid (java.lang.ProcessHandle/current))))
     (let [failed (atom [])]
@@ -564,7 +605,7 @@
         v (when v (-> (assoc v :ctx-size (get-in config [:serve :ctx-size]))
                       (update :args concat (:image-args v))))]
     (when-not v (fail (str "unknown variant " id ". Recommended: " (str/join " " (sort (keys recommended))))))
-    (when-not (every? #(fs/exists? (path "model" %)) (mapcat :files (:downloads (models (:model-id v)))))
+    (when-not (downloaded? (:model-id v))
       (fail (str "the files of " id " are missing. Run: bb scripts/evals.clj setup " (:model-id v))))
     (println (format "%s: http://127.0.0.1:%d  API: http://127.0.0.1:%d/v1" id port port))
     (let [cmd (server-command v)
@@ -575,7 +616,7 @@
 
 (def commands
   {"clone-llama" clone-llama
-   "build-llama" build-llama "install-litert" install-litert
+   "build-llama" build-llama "install-litert" install-litert "install-oxil" install-oxil
    "install-neutrino" install-neutrino "check-sandbox" check-sandbox "report" report "check-coding" coding/check-reference})
 
 (let [[cmd & args] *command-line-args*]

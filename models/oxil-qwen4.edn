@@ -1,0 +1,33 @@
+;; Qwen4 with little compression. The file is larger than the memory of a Mac with 32 GB.
+;; The HYPREX function of OXIL keeps only some of the experts in memory and reads the others from the SSD.
+{:name "Swift-Qwen4 35B, 6-bit, in OXIL with HYPREX"
+ :inputs #{:text :image}
+ :downloads [{:repo "ukisai/Swift-Qwen4-35B-A3B-MLX-6bit"
+              :revision "aa4c920e0ea457cf3fa6343ed6dc2a5f6b22a382"
+              :dir "swift-qwen4-6bit"
+              :files ["config.json" "generation_config.json" "chat_template.jinja" "tokenizer_config.json"
+                      "tiktoken.model" "preprocessor_config.json" "processor_config.json" "video_preprocessor_config.json"
+                      "tokenizer-compat/tokenizer.json" "tokenizer-compat/tokenizer_config.json"
+                      "tokenizer-compat/vocab.json" "tokenizer-compat/merges.txt" "tokenizer-compat/chat_template.jinja"
+                      "model.safetensors.index.json"
+                      "model-00001-of-00009.safetensors" "model-00002-of-00009.safetensors"
+                      "model-00003-of-00009.safetensors" "model-00004-of-00009.safetensors"
+                      "model-00005-of-00009.safetensors" "model-00006-of-00009.safetensors"
+                      "model-00007-of-00009.safetensors" "model-00008-of-00009.safetensors"
+                      "model-00009-of-00009.safetensors" "model-00010-of-00010.safetensors"]}
+             ;; The draft model that OXIL itself recommends.
+             {:repo "RadixArk/Qwen4-35B-A3B-Dflash2"
+              :revision "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8"
+              :dir "qwen4-dflash2"
+              :files ["config.json" "model.safetensors"]}]
+ ;; The same settings as in qwen4.edn.
+ :request {:temperature 1.0 :top_p 0.95 :top_k 20 :reasoning_effort "high"}
+ :variants
+ [{:id "oxil-qwen4-6bit"
+   :engine :oxil
+   :coding {:thinking "high"}
+   :runs 3
+   :model "model/swift-qwen4-6bit"
+   ;; OXIL has the image part in the model. These arguments only tell our script to run the image test.
+   :image-args ["--vision" "auto"]
+   :args ["--dflash-dir" "model/qwen4-dflash2"]}]}

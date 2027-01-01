@@ -3,4 +3,6 @@ model/
 logs/
 engines/*-venv/
 engines/neutrino-home/
+engines/oxil/
+engines/oxil-home/
 coding/work/

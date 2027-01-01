@@ -1,0 +1,18 @@
+(version 1)
+;; Sandbox for the OXIL server, a prebuilt program from a young project.
+;; Parameters: HOME (its own folder), BIN, MODEL, HUB (the Hugging Face cache, where the model files are).
+(allow default)
+;; No network, except a server on this Mac.
+(deny network*)
+(allow network-bind (local ip "localhost:*"))
+(allow network-inbound (local ip "localhost:*"))
+;; No user files, except the program and the model files.
+(deny file-read-data (subpath "/Users") (subpath "/Volumes"))
+(allow file-read-data
+  (subpath (param "HOME")) (subpath (param "BIN")) (subpath (param "MODEL")) (subpath (param "HUB")))
+;; Writes only in its own folder and the system temp folders.
+(deny file-write*)
+(allow file-write* (subpath (param "HOME")) (subpath "/private/var/folders") (subpath "/dev"))
+;; It cannot ask another app to act for it.
+(deny appleevent-send)
+(deny process-exec (literal "/usr/bin/open") (literal "/usr/bin/osascript"))

@@ -1,0 +1,18 @@
+;; Almost the same model as in inkling.edn, to compare OXIL with llama.cpp.
+{:name "Inkling-2-Mini, MLX 4-bit, in OXIL"
+ :inputs #{:text}
+ :downloads [{:repo "lmstudio-community/Inkling-2-Mini-MLX-4bit"
+              :revision "af9152e595415dd13dce300f88fcadbc845fb659"
+              :dir "inkling-mlx-4bit"
+              :files ["config.json" "generation_config.json" "chat_template.jinja" "hf_quant_config.json"
+                      "processor_config.json" "special_tokens_map.json" "tokenizer.json" "tokenizer_config.json"
+                      "model.safetensors.index.json"
+                      "model-00001-of-00004.safetensors" "model-00002-of-00004.safetensors"
+                      "model-00003-of-00004.safetensors" "model-00004-of-00004.safetensors"]}]
+ :request {:temperature 1.0 :reasoning_effort "medium"}
+ :variants
+ [{:id "oxil-inkling"
+   :engine :oxil
+   :coding {:thinking "medium"}
+   :runs 3
+   :model "model/inkling-mlx-4bit"}]}

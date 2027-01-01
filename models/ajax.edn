@@ -1,0 +1,18 @@
+;; A small model for web search and agent work, based on Qwen3.5 9B, by PewDiePie.
+;; Its makers trained it for the tools of their own app Odysseus and do not recommend it for other apps.
+;; Here it runs with the agent pi, like all other models, and without its tool router.
+{:name "Ajax 9B, Q4_K_M"
+ :inputs #{:text :image}
+ :downloads [{:repo "pewdsiepie/Ajax-9B-GGUF"
+              :revision "9b5d7f1e836ebf8c3d1061264aedfb482ced73ed"
+              :files ["ajax-base-Q4_K_M.gguf" "ajax-adapter-f32.gguf" "mmproj-ajax-f16.gguf"]}]
+ :request {:temperature 1.0 :reasoning_effort "high"}
+ :variants
+ [{:id "ajax-9b-draft"
+   :engine :llama
+   :coding {:thinking "high"}
+   :runs 3
+   :model "model/ajax-base-Q4_K_M.gguf"
+   :image-args ["--mmproj" "model/mmproj-ajax-f16.gguf"]
+   ;; The model card requires the adapter and recommends the draft settings.
+   :args ["--lora" "model/ajax-adapter-f32.gguf" "--spec-type" "draft-mtp" "--spec-draft-n-max" "3"]}]}
