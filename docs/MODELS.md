@@ -26,7 +26,8 @@ You can run the cells of this page from the project folder, for example `runme r
 | Glimmer, Ora 2.5-bit | ✅ | ✅ | `mmproj-Muse-Glimmer-1.5-30B-INT4.gguf`, 1.6 GiB |
 | Glimmer, other files | ✅ | not tested | the same file |
 | Gemma 4 E4B | ✅ | ✅ | part of the model file |
-| Qwen4 35B | ✅ | ✅ | `mmproj-BF16.gguf`, 0.8 GiB |
+| Qwen4 35B, IQ4_XS | ✅ | ✅ | `mmproj-BF16.gguf`, 0.8 GiB |
+| Qwen4 35B, UD-Q4_K_XL | ✅ | not enough memory here | the same file |
 | Inkling-2-Mini, IQ3_S | ✅ | ✅ | `mmproj-Inkling-2-Mini-BF16.gguf`, 0.6 GiB |
 | Caveling-2-Mini, IQ3_S | ✅ | ✅ | `mmproj-Caveling-2-Mini-BF16.gguf` |
 | Neutrino-2 | ✅ | no | - |
@@ -259,6 +260,7 @@ It needs 23.4 GiB of memory, and macOS gives the GPU at most about 25 GiB on a M
 | | UD-Q4_K_XL | IQ4_XS |
 |---|---:|---:|
 | Size in memory | 23.4 GiB | 19.1 GiB |
+| Images | not enough GPU memory | 3 of 3 |
 | Short tasks | 12 of 12 | 11 of 12 |
 | Speed of the short tasks | 37 tokens/s | 30 tokens/s |
 | Coding test, solved in 10 minutes | **7 of 9** | 6 of 9 |

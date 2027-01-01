@@ -50,7 +50,7 @@ The best variant of each model, from 28 December 2026 to 1 January 2027:
 | Model | Logic | Code | Long log | Tool call | Images | Tokens/s | Minutes for all four |
 |---|:---:|:---:|:---:|:---:|:---:|---:|---:|
 | **Neutrino-2** | ✅ | ✅ | ✅ | ✅ | text only | 58 | **0.9** |
-| **Qwen4 35B, UD-Q4_K_XL** | ✅ | ✅ | ✅ | ✅ | not tested | 37 | 1.0 |
+| **Qwen4 35B, UD-Q4_K_XL** | ✅ | ✅ | ✅ | ✅ | ❌ no memory | 37 | 1.0 |
 | **Qwen4 35B, IQ4_XS** | ✅ | ⚠️ 2 of 3 | ✅ | ✅ | ✅ | 30 | 1.2 |
 | **Caveling-2-Mini, IQ3_S** | ✅ | ✅ | ✅ | ✅ | ✅ | 21 | 1.9 |
 | **Inkling-2-Mini, IQ3_S** | ✅ | ✅ | ✅ | ✅ | ✅ | 20 | 2.5 |

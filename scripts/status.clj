@@ -15,10 +15,11 @@
 
 (def config (read-edn (path "config.edn")))
 (def coding (read-edn (path "coding/tasks.edn")))
-(def variants
+(defn read-variants []
   (into {} (for [f (fs/glob (path "models") "*.edn")
                  v (:variants (read-edn (str f)))]
              [(:id v) v])))
+(def variants (read-variants))
 
 (defn now [] (System/currentTimeMillis))
 (defn modified [file] (if (fs/exists? file) (.toMillis (fs/last-modified-time file)) 0))
@@ -96,7 +97,7 @@
 
 (defn current
   "What runs now: the index of the part, the done steps in it, and a text."
-  [{:keys [id] :as v} plan]
+  [{:keys [id engine image-args] :as v} plan state]
   (when-let [{:keys [start command log]} (server v)]
     (let [{:keys [writing]} (log-facts log)
           new-events (for [f (fs/glob (path "coding/work") (str id "-*/events.jsonl"))
@@ -114,14 +115,19 @@
            :text (str (format "%s: %.1f of max %d minutes, turn %d, context %.0f%% full"
                               task (if task-start (minutes-since task-start) 0.0) (:timeout-min coding) (inc turns) context)
                       (when writing (str "\n      writing: " writing)))})
-        (let [part (if (str/includes? command "--mmproj") :images :short)
-              i (index #(= part (:part %)))
-              {:keys [file total]} (nth plan i)
+        (let [sample? (= state "runs sample")
+              part (if (and image-args (str/includes? command (str/join " " image-args))) :images :short)
+              ;; A plan always has the short tasks.
+              i (or (index #(= part (:part %))) 0)
+              {:keys [file total]} (if sample?
+                                     {:file (path "results/sample" (str id ".edn")) :total (count (:tasks config))}
+                                     (nth plan i))
               ;; The results from before this server started are old.
               done (if (> (modified file) start) (count (:results (read-edn file))) 0)]
           (when (< done total)
-            {:index i :done done :elapsed 0
-             :text (or (some->> writing (str "writing: ")) "reading the prompt")}))))))
+            {:index i :done (if sample? 0 done) :elapsed 0
+             :text (str (when sample? (format "sample: %d of %d answers, " done total))
+                        (or (some->> writing (str "writing: ")) (if (= :llama engine) "reading the prompt" "works on an answer")))}))))))
 
 ;; ---- The queue of the test command
 
@@ -149,7 +155,7 @@
 
 (defn view [v {:keys [queue id state]}]
   (let [plan (vec (parts v))
-        now-running (current v plan)
+        now-running (current v plan state)
         rows (map-indexed
               (fn [i {:keys [file] :as part}]
                 (let [running? (= i (:index now-running))
@@ -199,6 +205,8 @@
     (println "error: unknown variant" id "\nVariants:" (str/join " " (sort (keys variants))))
     (System/exit 1))
   (loop []
+    ;; The settings of a model can change while the status is open.
+    (alter-var-root #'variants (constantly (read-variants)))
     (let [state (test-state)
           v (variants (or id (:id state) (newest)))
           text (if v (view v state) "No test ran yet.")]
