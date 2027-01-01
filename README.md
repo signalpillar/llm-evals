@@ -266,13 +266,19 @@ bb scripts/evals.clj test qwen4
   Parts with complete results do not run again.
 - To repeat a complete part, delete its file in `results/` first.
 
+This command compares the pure speed of llama.cpp models, in turns and without draft models:
+
+```sh {"name":"speed","excludeFromRunAll":"true"}
+bb scripts/evals.clj speed inkling-iq3s caveling-iq3s
+```
+
 This cell runs only the short tasks, with all variants:
 
 ```sh {"name":"compare"}
 bb scripts/evals.clj compare
 ```
 
-This cell shows how far a test is, and refreshes every 5 seconds until Ctrl-C.
+This cell shows how far a test or a speed comparison is, and refreshes every 5 seconds until Ctrl-C.
 It only reads files, so it does not disturb the test:
 
 ```sh {"name":"status"}

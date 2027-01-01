@@ -131,6 +131,13 @@
   (let [{:keys [pid] :as state} (read-edn (path "logs/test.edn"))]
     (when (and pid (.isPresent (java.lang.ProcessHandle/of pid))) state)))
 
+(defn speeds
+  "The results of a variant from the newest speed comparison that contains it."
+  [id]
+  (->> (fs/glob (path "results/speed") "*.edn") (map str) (sort-by (comp - modified))
+       (map #(filter (fn [r] (= id (:variant r))) (:results (read-edn %))))
+       (filter seq) first))
+
 ;; ---- The view
 
 (defn bar [done total width]
@@ -175,6 +182,9 @@
                                              (format "%s %s %.0f min" (if (passed? r) "✅" "❌") (:task r) (double (:minutes r)))))
                             (str/join (map #(if (passed? %) "✅" "❌") results)))
                           (when running? (str "\n    ▸ " (:text now-running))))))
+         (when-let [rs (seq (speeds (:id v)))]
+           (format "\n  %-14s writing %.1f tokens/s, reading %.0f (average of %d rounds, without draft models)" "speed"
+                   (/ (reduce + (map :write-tps rs)) (count rs)) (/ (reduce + (map :read-tps rs)) (count rs)) (count rs)))
          (when queue
            (str "\n\n  queue: " (str/join "  " (map #(if (= id %) (str "▶ " %) %) queue)) "\n  now:   " id " " state))
          "\n\n  The time left is an estimate. " (str/replace (str (java.time.LocalTime/now)) #"\..*" ""))))

@@ -163,7 +163,7 @@
   (let [dir (path "llama.cpp")]
     (apply p/shell {:dir dir} "cmake" "-B" "build" (get-in config [:llama :cmake-flags]))
     (p/shell {:dir dir} "cmake" "--build" "build" "-j" (sh-out "sysctl" "-n" "hw.ncpu")
-             "--target" "llama-server")
+             "--target" "llama-server" "llama-bench")
     (p/shell {:dir dir} "build/bin/llama-server" "--version")))
 
 (defn setup-steps
@@ -490,6 +490,42 @@
         (Thread/sleep 15000)
         (recur reasons (if reasons 0 1))))))
 
+(defn speed
+  "Compare the pure speed of llama.cpp variants with llama-bench, in turns and without draft models."
+  [ids]
+  (let [{:keys [rounds read-tokens write-tokens pause-s]} (:speed config)
+        vs (mapv (fn [id] (or (first (filter #(and (= id (:id %)) (= :llama (:engine %)) (not (:bin %))) variants))
+                              (fail (str id " is not a llama.cpp variant"))))
+                 ids)
+        file (path "results/speed" (str (str/join "-vs-" ids) ".edn"))]
+    (when (empty? vs) (fail "give one or more variants, for example: speed inkling-iq3s caveling-iq3s"))
+    (fs/create-dirs (fs/parent file))
+    (println (format "%-20s %8s %8s  tokens/s" "variant" "reading" "writing"))
+    (let [results
+          (reduce
+           (fn [results [n {:keys [id model]}]]
+             (wait-until-ready ids id)
+             (note-state ids id (format "measures the speed, round %d of %d" n rounds))
+             (let [out (:out (p/shell {:dir root :out :string :err (io/file (path "logs/speed.log"))}
+                                      (path "llama.cpp/build/bin/llama-bench") "-m" model "-ngl" "99"
+                                      "-t" (:threads server) "-p" read-tokens "-n" write-tokens "-r" "1" "-o" "jsonl"))
+                   tests (map #(json/parse-string % true) (str/split-lines (str/trim out)))
+                   rate (fn [k] (:avg_ts (first (filter #(pos? (k %)) tests))))
+                   r {:variant id :round n :read-tps (rate :n_prompt) :write-tps (rate :n_gen)}
+                   results (conj results r)]
+               (println (format "%-20s %8.0f %8.1f" id (:read-tps r) (:write-tps r)))
+               (spit file (with-out-str ((requiring-resolve 'clojure.pprint/pprint)
+                                         {:conditions (conditions) :results results})))
+               (note-state ids id (str "pauses after round " n))
+               (Thread/sleep (* 1000 pause-s))
+               results))
+           [] (for [n (range 1 (inc rounds)), v vs] [n v]))]
+      (fs/delete-if-exists (path "logs/test.edn"))
+      (println "\naverage")
+      (doseq [id ids :let [rs (filter #(= id (:variant %)) results)
+                           mean (fn [k] (/ (reduce + (map k rs)) (count rs)))]]
+        (println (format "%-20s %8.0f %8.1f" id (double (mean :read-tps)) (double (mean :write-tps))))))))
+
 (defn missing-parts
   "The parts of the test that have no complete results. Each one has a name and a function."
   [{:keys [id runs image-args coding] :or {runs 1} :as v}]
@@ -627,7 +663,8 @@
     (= cmd "serve") (serve args)
     (= cmd "code") (code args)
     (= cmd "test") (test-models args)
+    (= cmd "speed") (speed args)
     (= cmd "fetch-models") (fetch-models args)
     (commands cmd) ((commands cmd))
-    :else (do (println "commands:" (str/join " " (sort (conj (keys commands) "code" "compare" "fetch-models" "images" "serve" "setup" "test"))))
+    :else (do (println "commands:" (str/join " " (sort (conj (keys commands) "code" "compare" "fetch-models" "images" "serve" "setup" "speed" "test"))))
               (System/exit (if cmd 1 0)))))

@@ -22,6 +22,9 @@
  :coding-runs 3
  :pause-s 120
 
+ ;; The speed command measures the models in turns, because the Mac gets slower during long work.
+ :speed {:rounds 3 :read-tokens 2048 :write-tokens 256 :pause-s 70}
+
  ;; A model that solves a coding task in this time is useful in daily work.
  :useful-min 10
 
