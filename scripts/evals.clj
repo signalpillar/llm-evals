@@ -252,6 +252,8 @@
                    (if-not (str/starts-with? line "data: ")
                      acc
                      (let [event (json/parse-string (subs line 6) true)
+                           ;; An error of the server, such as too little GPU memory, is not a wrong answer.
+                           _ (when (:error event) (throw (ex-info (str "the server stopped the answer: " (:error event)) {})))
                            choice (-> event :choices clojure.core/first)
                            {:keys [content reasoning_content reasoning tool_calls]} (:delta choice)
                            output? (or (seq content) (seq reasoning_content) (seq reasoning) (seq tool_calls))
