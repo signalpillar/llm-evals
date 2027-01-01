@@ -3,7 +3,7 @@
 {:repo "https://github.com/signalpillar/ouou-lint.git"
  :commit "02ffd407c1fa7e8548a75db018d8a3fb3b954fa2"
  :ctx-size 32768
- :timeout-min 40
+ :timeout-min 20
  :tasks
  [{:id "file-names"
    :prompt "Bug report: `ouou-lint lint` silently skips some changed files. When a changed file has a space in its name (for example `my notes.yaml`) or a non-ASCII character (for example `café.yaml`), a rule with the path glob `*.yaml` is never applied to it. The input is the normal output of `git diff`. Reproduce the bug with real `git diff` output, find the cause and fix it, so that these files are linted and findings show their real names. Add tests. Run the tests with `.venv/bin/python -m unittest discover -s tests`."}

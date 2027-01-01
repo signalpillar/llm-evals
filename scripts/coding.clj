@@ -183,16 +183,20 @@
                    r results]
                (assoc r :variant variant :run (or run 1)))
         task-ids (map :id (:tasks config))
-        ratio (fn [rs] (if (seq rs) (str (count (filter solved? rs)) "/" (count rs)) "-"))]
+        ratio (fn [rs] (if (seq rs) (str (count (filter solved? rs)) "/" (count rs)) "-"))
+        useful (:useful-min (edn/read-string (slurp (path "config.edn"))))
+        limit (:timeout-min config)
+        ;; Older runs had a limit of 40 minutes. An attempt that the limit stopped has a few seconds more.
+        within (fn [rs minutes] (str (count (filter #(and (solved? %) (<= (:minutes %) (+ minutes 0.3))) rs)) "/" (count rs)))]
     (str/join
      "\n"
      (concat
-      [(str "| Variant | " (str/join " | " task-ids) " | All | Average minutes |")
-       (str "|---|" (str/join (repeat (+ 2 (count task-ids)) "---:|")))]
+      [(str "| Variant | " (str/join " | " task-ids) " | In " useful " minutes | In " limit " minutes | Solved at all | Average minutes |")
+       (str "|---|" (str/join (repeat (+ 4 (count task-ids)) "---:|")))]
       (for [[variant rs] (sort-by key (group-by :variant rows))]
-        (format "| %s | %s | **%s** | %.1f |" variant
+        (format "| %s | %s | **%s** | %s | %s | %.1f |" variant
                 (str/join " | " (for [t task-ids] (ratio (filter #(= t (:task %)) rs))))
-                (ratio rs) (/ (reduce + (map :minutes rs)) (count rs))))
+                (within rs useful) (within rs limit) (ratio rs) (/ (reduce + (map :minutes rs)) (count rs))))
       ["" "<details>" "<summary><b>Each run</b></summary>" "" "| Variant | Task | Run | Result | Hidden tests | Minutes | Turns | Tool errors | Output tokens |"
        "|---|---|---:|---|---|---:|---:|---:|---:|"]
       (for [{:keys [variant task run hidden minutes turns tool-errors output-tokens timeout] :as r}

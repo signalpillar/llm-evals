@@ -333,7 +333,11 @@ The quality stays the same, and it needs some more memory.
 > Three tasks from one project are still a small test.
 
 An agent works on real tasks in a copy of [ouou-lint](https://github.com/signalpillar/ouou-lint), at a pinned commit.
-The agent is [pi](https://pi.dev), with a context of 32,768 tokens and a limit of 40 minutes for each task.
+The agent is [pi](https://pi.dev), with a context of 32,768 tokens and a limit of 20 minutes for each task.
+The tests until Caveling-2-Mini had a limit of 40 minutes.
+
+The column **In 10 minutes** says if a model is useful in daily work.
+The column **Solved at all** says if it is able to do the task.
 
 ```mermaid
 flowchart LR

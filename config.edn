@@ -18,6 +18,9 @@
  :coding-runs 3
  :pause-s 120
 
+ ;; A model that solves a coding task in this time is useful in daily work.
+ :useful-min 10
+
  ;; Applies to every task.
  :request {:max_tokens 6000 :seed 42}
 
