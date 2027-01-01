@@ -1,0 +1,97 @@
+{:variant "inkling-q2kxl",
+ :run 1,
+ :project
+ {:repo "https://github.com/signalpillar/ouou-lint.git",
+  :commit "02ffd407c1fa7e8548a75db018d8a3fb3b954fa2",
+  :tasks-sha256 "20904dbd5264fc61",
+  :pi "1.7.0"},
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "16%",
+   :swap-used "20676.94M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "16%",
+   :swap-used "30058.38M"}},
+ :results
+ [{:tool-calls 38,
+   :turns 37,
+   :max-context 28689,
+   :exit 0,
+   :task "file-names",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.085s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.113s\n\nOK\n"},
+   :output-tokens 14138,
+   :last-stop "length",
+   :hidden
+   {:passed false,
+    :summary "FAILED (failures=3)",
+    :output
+    "test_deleted_file_is_still_skipped (test_hidden_file_names.HiddenFileNames.test_deleted_file_is_still_skipped) ... ok\ntest_findings_show_real_names (test_hidden_file_names.HiddenFileNames.test_findings_show_real_names) ... FAIL\ntest_space_and_accent_from_the_report (test_hidden_file_names.HiddenFileNames.test_space_and_accent_from_the_report) ... FAIL\ntest_split_diff_gives_real_names (test_hidden_file_names.HiddenFileNames.test_split_diff_gives_real_names) ... FAIL\n\n======================================================================\nFAIL: test_findings_show_real_names (test_hidden_file_names.HiddenFileNames.test_findings_show_real_names)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/inkling-q2kxl-file-names/check/tests/test_hidden_file_names.py\", line 27, in test_findings_show_real_names\n    self.assertEqual(sorted(f.path for f in found), sorted(NAMES[:2]))\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: [] != ['café.yaml', 'my notes.yaml']\n\nSecond list contains 2 additional elements.\nFirst extra element 0:\n'café.yaml'\n\n- []\n+ ['café.yaml', 'my notes.yaml']\n\n======================================================================\nFAIL: test_space_and_accent_from_the_report (test_hidden_file_names.HiddenFileNames.test_space_and_accent_from_the_report)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/inkling-q2kxl-file-names/check/tests/test_hidden_file_names.py\", line 23, in test_space_and_accent_from_the_report\n    self.assertEqual(sorted(lint.split_diff(git_diff(NAMES[:2]))), sorted(NAMES[:2]))\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['my notes.yaml\\t'] != ['café.yaml', 'my notes.yaml']\n\nFirst differing element 0:\n'my notes.yaml\\t'\n'café.yaml'\n\nSecond list contains 1 additional elements.\nFirst extra element 1:\n'my notes.yaml'\n\n- ['my notes.yaml\\t']\n+ ['café.yaml', 'my notes.yaml']\n\n======================================================================\nFAIL: test_split_diff_gives_real_names (test_hidden_file_names.HiddenFileNames.test_split_diff_gives_real_names)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/inkling-q2kxl-file-names/check/tests/test_hidden_file_names.py\", line 21, in test_split_diff_gives_real_names\n    self.assertEqual(sorted(lint.split_diff(git_diff(NAMES))), sorted(NAMES))\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['my notes.yaml\\t', 'plain.yaml'] != ['a \"quoted\" name.yaml', 'café.yaml', 'dir [58 chars]aml']\n\nFirst differing element 0:\n'my notes.yaml\\t'\n'a \"quoted\" name.yaml'\n\nSecond list contains 4 additional elements.\nFirst extra element 2:\n'dir with space/ü.yaml'\n\n- ['my notes.yaml\\t', 'plain.yaml']\n+ ['a \"quoted\" name.yaml',\n+  'café.yaml',\n+  'dir with space/ü.yaml',\n+  'my notes.yaml',\n+  'plain.yaml',\n+  '日本 語.yaml']\n\n----------------------------------------------------------------------\nRan 4 tests in 0.238s\n\nFAILED (failures=3)\n"},
+   :tool-errors 3,
+   :error nil,
+   :minutes 22.2551270986,
+   :timeout false}
+  {:tool-calls 14,
+   :turns 15,
+   :max-context 20791,
+   :exit 0,
+   :task "large-hunk",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "..................................\n----------------------------------------------------------------------\nRan 34 tests in 0.070s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.082s\n\nOK\n"},
+   :output-tokens 9292,
+   :last-stop "stop",
+   :hidden
+   {:passed false,
+    :summary "FAILED (failures=1)",
+    :output
+    "test_long_line_is_split_with_its_marker (test_hidden_large_hunk.HiddenLargeHunk.test_long_line_is_split_with_its_marker) ... ok\ntest_mixed_sizes_keep_all_lines (test_hidden_large_hunk.HiddenLargeHunk.test_mixed_sizes_keep_all_lines) ... ok\ntest_no_line_is_lost (test_hidden_large_hunk.HiddenLargeHunk.test_no_line_is_lost) ... FAIL\ntest_small_hunks_are_still_grouped (test_hidden_large_hunk.HiddenLargeHunk.test_small_hunks_are_still_grouped) ... ok\n\n======================================================================\nFAIL: test_no_line_is_lost (test_hidden_large_hunk.HiddenLargeHunk.test_no_line_is_lost)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/inkling-q2kxl-large-hunk/check/tests/test_hidden_large_hunk.py\", line 15, in test_no_line_is_lost\n    self.assertEqual(got, lines)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^\nAssertionError: Lists differ: ['+li[241 chars]e 016', '+line 017\\n', '+line 018\\n', '+line 0[1191 chars]099'] != ['+li[241 chars]e 016\\n', '+line 017\\n', '+line 018\\n', '+line[1203 chars]9\\n']\n\nFirst differing element 16:\n'+line 016'\n'+line 016\\n'\n\nDiff is 1998 characters long. Set self.maxDiff to None to see it.\n\n----------------------------------------------------------------------\nRan 4 tests in 0.001s\n\nFAILED (failures=1)\n"},
+   :tool-errors 1,
+   :error nil,
+   :minutes 15.170430399316666,
+   :timeout false}
+  {:tool-calls 17,
+   :turns 17,
+   :max-context 22504,
+   :exit 0,
+   :task "json-output",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "....................................\n----------------------------------------------------------------------\nRan 36 tests in 0.047s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.062s\n\nOK\n"},
+   :output-tokens 6428,
+   :last-stop "stop",
+   :hidden
+   {:passed true,
+    :summary "OK",
+    :output
+    "test_findings (test_hidden_json_output.HiddenJsonOutput.test_findings) ... ok\ntest_no_findings (test_hidden_json_output.HiddenJsonOutput.test_no_findings) ... ok\ntest_readme_names_the_option (test_hidden_json_output.HiddenJsonOutput.test_readme_names_the_option) ... coding/work/inkling-q2kxl-json-output/check/tests/test_hidden_json_output.py:29: ResourceWarning: unclosed file <_io.TextIOWrapper name='README.md' mode='r' encoding='UTF-8'>\n  self.assertIn('--format', open('README.md').read())\nResourceWarning: Enable tracemalloc to get the object allocation traceback\nok\ntest_text_is_unchanged (test_hidden_json_output.HiddenJsonOutput.test_text_is_unchanged) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.008s\n\nOK\n"},
+   :tool-errors 0,
+   :error nil,
+   :minutes 9.872154388183333,
+   :timeout false}]}

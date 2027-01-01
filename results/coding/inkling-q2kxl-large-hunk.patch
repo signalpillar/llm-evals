@@ -1,0 +1,97 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..441e41d 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -37,15 +37,56 @@ def split_diff(text):
+ 
+ 
+ def chunk(hunks, limit=MAX_CHUNK_CHARS):
+-    """Group hunks into chunks of at most `limit` chars; a single oversized hunk is cut."""
++    """Group hunks into chunks of at most `limit` chars.
++
++    Small hunks are grouped as-is. An oversized hunk is split at line ends into pieces
++    of at most `limit` chars, each starting with the hunk's `@@ ... @@` header line.
++    A single line too long for one piece is split into parts, each starting with the
++    same first character (`+`, `-` or space) as the line. Nothing is dropped.
++    """
+     chunks, current = [], ''
+     for hunk in hunks:
+-        hunk = hunk[:limit]
+-        if current and len(current) + len(hunk) > limit:
++        if len(hunk) <= limit:
++            if current and len(current) + len(hunk) > limit:
++                chunks.append(current)
++                current = ''
++            current += hunk
++            continue
++        if current:
+             chunks.append(current)
+             current = ''
+-        current += hunk
+-    return chunks + [current] if current else chunks
++        before = len(chunks)
++        lines = hunk.split('\n')
++        while lines and lines[-1] == '':
++            lines.pop()
++        header, body_lines = lines[0], lines[1:]
++        head = header + '\n'
++        room = max(limit - len(head), 1)
++        current_content = ''
++        for line in body_lines:
++            if len(line) > room:
++                if current_content:
++                    chunks.append(head + current_content)
++                    current_content = ''
++                character, remainder = line[0], line[1:]
++                while remainder:
++                    piece = character + remainder[:room - 1]
++                    remainder = remainder[room - 1:]
++                    chunks.append(head + piece)
++                continue
++            candidate = line if not current_content else current_content + '\n' + line
++            if len(candidate) <= room:
++                current_content = candidate
++            else:
++                chunks.append(head + current_content)
++                current_content = line
++        if current_content:
++            chunks.append(head + current_content)
++        if len(chunks) == before:
++            chunks.append(head)
++    if current:
++        chunks.append(current)
++    return chunks
+ 
+ 
+ def rules_for(path, rules):
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..fd710c9 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -117,6 +117,26 @@ class SplitDiff(unittest.TestCase):
+         self.assertEqual(len(chunks), 2)
+         self.assertTrue(all(len(c) <= 100 for c in chunks))
+ 
++    def test_an_oversized_hunk_is_split_at_line_ends_keeping_every_line(self):
++        hunk = '@@ h\n' + 'aaaa\nbbbb\ncccc'
++        chunks = lint.chunk([hunk], limit=10)
++        self.assertTrue(all(len(c) <= 10 for c in chunks))
++        self.assertTrue(all(c.startswith('@@ h') for c in chunks))
++        body = '\n'.join(c.split('\n', 1)[1] for c in chunks)
++        self.assertEqual(body.count('aaaa'), 1)
++        self.assertEqual(body.count('bbbb'), 1)
++        self.assertEqual(body.count('cccc'), 1)
++
++    def test_a_line_too_long_for_one_piece_is_split_keeping_its_first_character(self):
++        hunk = '@@ h\n' + '+' + 'x' * 90
++        chunks = lint.chunk([hunk], limit=30)
++        self.assertTrue(len(chunks) > 1)
++        self.assertTrue(all(len(c) <= 30 for c in chunks))
++        self.assertTrue(all(c.startswith('@@ h') for c in chunks))
++        bodies = [c.split('\n', 1)[1] for c in chunks]
++        self.assertTrue(all(b.startswith('+') for b in bodies))
++        self.assertEqual(sum(len(b) - 1 for b in bodies), 90)
++
+ 
+ class Coverage(unittest.TestCase):
+     def test_an_empty_diff_reports_zero_files_so_a_silent_pass_is_visible(self):

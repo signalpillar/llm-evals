@@ -91,6 +91,7 @@ xychart-beta
 | ora-2.5bpw | 1/1 | 1/1 | 1/1 | 1/1 | 5.9 | 79 | 4665 | 14.3 |
 | inkling-iq3s | 3/3 | 3/3 | 3/3 | 3/3 | 19.9 | 171 | 2770 | 2.5 |
 | inkling-iq3s-draft | 1/1 | 1/1 | 1/1 | 1/1 | 20.6 | 189 | 2819 | 2.7 |
+| inkling-q2kxl | 3/3 | 3/3 | 3/3 | 3/3 | 20.9 | 180 | 3744 | 3.1 |
 | loyal-llamacpp | 1/1 | 0/1 | 1/1 | 1/1 | 9.2 | 100 | 7451 | 14.6 |
 | minico-llamacpp-medium | 3/3 | 0/3 | 1/3 | 3/3 | 48.8 | 1234 | 14108 | 4.8 |
 | minico-llamacpp-low | 3/3 | 0/3 | 0/3 | 3/3 | 49.8 | 1603 | 10183 | 3.4 |
@@ -282,6 +283,7 @@ The quality stays the same, and it needs some more memory.
 > [!NOTE]
 > **The slowest model is the most reliable one.**
 > In three runs of three tasks, Glimmer (Ora 2.5-bit) solved 9 of 9, Qwen4 and Inkling-2-Mini 6 of 9, and Neutrino-2 4 of 9.
+> The smaller file of Inkling-2-Mini (Q2_K_XL) solved only 3 of 9.
 > Three tasks from one project are still a small test.
 
 An agent works on real tasks in a copy of [ouou-lint](https://github.com/signalpillar/ouou-lint), at a pinned commit.
@@ -311,6 +313,7 @@ flowchart LR
 |---|---:|---:|---:|---:|---:|
 | inkling-iq3s | 1/3 | 2/3 | 3/3 | **6/9** | 11.8 |
 | inkling-iq3s-cpu | 1/1 | 1/1 | 1/1 | **3/3** | 31.1 |
+| inkling-q2kxl | 0/3 | 0/3 | 3/3 | **3/9** | 12.5 |
 | neutrino2-draft | 0/3 | 1/3 | 3/3 | **4/9** | 6.9 |
 | ora-2.5bpw-draft | 3/3 | 3/3 | 3/3 | **9/9** | 34.7 |
 | qwen4-iq4xs-draft | 2/3 | 1/3 | 3/3 | **6/9** | 9.1 |
@@ -332,6 +335,15 @@ flowchart LR
 | inkling-iq3s-cpu | file-names | 1 | pass (time limit) | 4/4 | 40.0 | 20 | 2 | 7510 |
 | inkling-iq3s-cpu | large-hunk | 1 | pass | 4/4 | 34.9 | 8 | 1 | 9761 |
 | inkling-iq3s-cpu | json-output | 1 | pass | 4/4 | 18.5 | 13 | 0 | 4629 |
+| inkling-q2kxl | file-names | 1 | FAIL | 1/4 | 22.3 | 37 | 3 | 14138 |
+| inkling-q2kxl | file-names | 2 | FAIL | 1/4 | 14.9 | 27 | 2 | 10773 |
+| inkling-q2kxl | file-names | 3 | FAIL | 3/4 | 16.6 | 34 | 2 | 12969 |
+| inkling-q2kxl | large-hunk | 1 | FAIL | 3/4 | 15.2 | 15 | 1 | 9292 |
+| inkling-q2kxl | large-hunk | 2 | FAIL | 1/4 | 9.2 | 4 | 0 | 8321 |
+| inkling-q2kxl | large-hunk | 3 | FAIL | 1/4 | 9.0 | 3 | 0 | 8278 |
+| inkling-q2kxl | json-output | 1 | pass | 4/4 | 9.9 | 17 | 0 | 6428 |
+| inkling-q2kxl | json-output | 2 | pass | 4/4 | 8.4 | 18 | 0 | 5767 |
+| inkling-q2kxl | json-output | 3 | pass | 4/4 | 7.3 | 16 | 0 | 4849 |
 | neutrino2-draft | file-names | 1 | FAIL | 1/4 | 8.9 | 30 | 1 | 18329 |
 | neutrino2-draft | file-names | 2 | FAIL | 0/4 | 5.1 | 57 | 3 | 12795 |
 | neutrino2-draft | file-names | 3 | FAIL | 1/4 | 7.4 | 39 | 5 | 12630 |
@@ -377,6 +389,9 @@ flowchart LR
 - **Inkling** failed on details.
   Two times its fix worked for the names in the report, but not for all other special names.
   One time it used a full reply of 8,192 tokens for thinking, and changed no code.
+- **`inkling-q2kxl`**, the smaller file of Inkling, reached a limit in 5 of its 6 failed runs.
+  Three times its context was full, and two times it used a full reply of 8,192 tokens for thinking.
+  Its times are a little too long, because other programs used the Mac during this test.
 - **Neutrino-2** repeated itself on `file-names`.
   It ran the same command 15, 9 and 5 times, until its context was full.
 - The Mac used 15 to 34 GB of swap during these runs, because other apps were open.
@@ -429,6 +444,11 @@ The changes that each model made are in `results/coding/*.patch`.
   Neutrino-2 is more than 5 times faster here.
   Its base model, Inkling-2-Mini, does the work of only 5.4 billion weights for each token.
   See [the numbers for all models](docs/MODELS.md#number-of-weights).
+- A smaller file of the same model is not always a good trade.
+  Inkling-2-Mini Q2_K_XL saves 1.5 GiB and is 5% faster than IQ3_S, but it solved 3 of 9 coding tasks instead of 6.
+  The short tasks did not show this difference: both files passed 12 of 12.
+- Close other programs during a speed test.
+  The same short tasks ran at 15 tokens/s on a busy Mac, and at 21 later.
 - A closed runtime is not the main reason for the speed of Neutrino-2.
   Without draft models, Neutrino-2 makes 35 tokens/s, Inkling-2-Mini in llama.cpp 20, and Glimmer 5 to 6.
 - A draft model does not always help.
@@ -474,7 +494,6 @@ The numbers are from their makers.
 
 | Model | Size | Why |
 |---|---:|---|
-| [Inkling-2-Mini GSQ-RCO](https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF), Q2_K_XL | 9.1 GiB | A smaller file that keeps 98.0%. |
 | [Qwen4 35B](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF), UD-Q4_K_XL | 34.1 GiB | The choice of Unsloth for Macs with 32 GB. It needs 23.4 GiB of memory, so close other apps. |
 | [Caveling-2-Mini GSQ-RCO](https://huggingface.co/caveman-so/caveling-2-mini-GSQ-RCO-GGUF), IQ3_S | 10.8 GiB | Inkling-2-Mini, changed to think less. |
 | [Gemma 4 12B](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF), Q4_K_M | 6.6 GiB | A larger Gemma 4 than the E4B that failed the code task. It has a draft model of 0.4 GiB. |

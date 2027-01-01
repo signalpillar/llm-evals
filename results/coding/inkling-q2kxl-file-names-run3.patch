@@ -1,0 +1,65 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..d0964fd 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -24,15 +24,58 @@ READING_GUIDE = ('Unified diff of one file. Lines starting with + were added, -
+ Finding = namedtuple('Finding', 'rule path score')
+ 
+ 
++# git C-quotes paths containing bytes of any kind: \", \\, and \ooo octal escapes,
++# or the simple escapes \n, \t, \r, \a, \b, \f, \v. Git also keeps space
++# paths plain but appends a literal tab to the `---`/`+++` lines.
++_SIMPLE_ESCAPES = {'"': '"', '\\': '\\', 'n': '\n', 't': '\t', 'r': '\r',
++                   'a': '\a', 'b': '\b', 'f': '\f', 'v': '\v'}
++
++
++def _decode_c_quoted(body):
++    raw = bytearray()
++    i = 0
++    while i < len(body):
++        c = body[i]
++        if c != '\\':
++            raw += c.encode('utf-8')
++            i += 1
++            continue
++        if i + 4 <= len(body) and re.fullmatch(r'[0-7]{3}', body[i + 1:i + 4]):
++            raw.append(int(body[i + 1:i + 4], 8))
++            i += 4
++            continue
++        nxt = body[i + 1] if i + 1 < len(body) else ''
++        if nxt in _SIMPLE_ESCAPES:
++            raw += _SIMPLE_ESCAPES[nxt].encode('utf-8')
++            i += 2
++            continue
++        raw += c.encode('utf-8') + nxt.encode('utf-8')
++        i += 2
++    return bytes(raw).decode('utf-8', errors='surrogateescape')
++
++
++def _decode_header_path(line):
++    """The path git writes on a `+++ b/...` line, decoded back to the real name."""
++    if line.startswith('"'):
++        if len(line) < 2 or line[-1] != '"':
++            return line
++        return _decode_c_quoted(line[1:-1])
++    return line.rstrip('\t')
++
++
+ def split_diff(text):
+     """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
++        header = section.split('@@', 1)[0]
++        match = re.search(r'(?m)^\+\+\+ (.+)$', header)
+         if not match:
+             continue
++        path = _decode_header_path(match.group(1))
++        if not path.startswith('b/'):
++            continue  # a deletion: `+++ /dev/null`
+         hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        files[path[2:]] = hunks
+     return files
+ 
+ 
