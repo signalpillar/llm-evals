@@ -1,0 +1,13 @@
+;; The smaller file of Inkling-2-Mini. It is a separate model here, so that setup does not download both files.
+{:name "Inkling-2-Mini 26.4B, GSQ-RCO quantization, smaller file"
+ :downloads [{:repo "ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF"
+              :revision "8b0c21abbd86a247864dfe7053506a0cd05441bb"
+              :files ["Inkling-2-Mini-GSQ-RCO-Q2_K_XL.gguf"]}]
+ ;; The same settings as in inkling.edn.
+ :request {:temperature 1.0 :reasoning_effort "medium"}
+ :variants
+ [{:id "inkling-q2kxl"
+   :engine :llama
+   :coding {:thinking "medium"}
+   :runs 3
+   :model "model/Inkling-2-Mini-GSQ-RCO-Q2_K_XL.gguf"}]}
