@@ -129,7 +129,7 @@
         agent-dir (write-agent-config work port variant)
         events (str (fs/path work "events.jsonl"))
         start (System/nanoTime)
-        proc (apply p/process {:dir repo :out (io/file events) :err (io/file (str work "/agent.log")) :in ""}
+        proc (apply p/process {:dir repo :out (io/file events) :err (io/file (str work "/agent.log")) :in "" :shutdown p/destroy-tree}
                     (concat (sandbox work port {"PI_CODING_AGENT_DIR" agent-dir "PI_OFFLINE" "1"})
                             [(str (fs/real-path (fs/which "pi")))
                              "--provider" "local" "--model" (:model request "local")

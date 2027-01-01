@@ -74,13 +74,12 @@
          :log log}))))
 
 (defn log-facts
-  "Finished answers, and the progress of the current answer, from the log of llama.cpp."
+  "The progress of the current answer, from the log of llama.cpp."
   [log]
   (let [text (slurp log)
         live (last (str/split text #"launch_slot_"))
         [_ tokens speed] (last (re-seq #"n_gen =\s+(\d+), tg =\s+([\d.]+)" live))]
-    {:answers (count (re-seq #"release:" text))
-     :writing (when (and tokens (not (str/includes? live "release:")))
+    {:writing (when (and tokens (not (str/includes? live "release:")))
                 (format "%s tokens in this answer, %s tokens/s" tokens speed))}))
 
 (defn agent-facts
@@ -99,7 +98,7 @@
   "What runs now: the index of the part, the done steps in it, and a text."
   [{:keys [id] :as v} plan]
   (when-let [{:keys [start command log]} (server v)]
-    (let [{:keys [answers writing]} (log-facts log)
+    (let [{:keys [writing]} (log-facts log)
           new-events (for [f (fs/glob (path "coding/work") (str id "-*/events.jsonl"))
                            :when (> (modified (str f)) start)]
                        (str f))
@@ -117,12 +116,20 @@
                       (when writing (str "\n      writing: " writing)))})
         (let [part (if (str/includes? command "--mmproj") :images :short)
               i (index #(= part (:part %)))
-              ;; The first short answer is a warm-up.
-              done (max 0 (min (:total (nth plan i)) (dec answers)))]
-          (when-not (> (modified (:file (nth plan i))) start)
+              {:keys [file total]} (nth plan i)
+              ;; The results from before this server started are old.
+              done (if (> (modified file) start) (count (:results (read-edn file))) 0)]
+          (when (< done total)
             {:index i :done done :elapsed 0
-             :text (str (format "%d answers are complete, the results come at the end of this part" done)
-                        (when writing (str "\n      writing: " writing)))}))))))
+             :text (or (some->> writing (str "writing: ")) "reading the prompt")}))))))
+
+;; ---- The queue of the test command
+
+(defn test-state
+  "What the test command does now. Nil when it does not run."
+  []
+  (let [{:keys [pid] :as state} (read-edn (path "logs/test.edn"))]
+    (when (and pid (.isPresent (java.lang.ProcessHandle/of pid))) state)))
 
 ;; ---- The view
 
@@ -133,14 +140,14 @@
 (defn duration [minutes]
   (if (< minutes 90) (format "%.0f minutes" (double minutes)) (format "%.1f hours" (/ minutes 60.0))))
 
-(defn view [v]
+(defn view [v {:keys [queue id state]}]
   (let [plan (vec (parts v))
         now-running (current v plan)
         rows (map-indexed
               (fn [i {:keys [file] :as part}]
                 (let [running? (= i (:index now-running))
                       ;; While a part runs again, its old results do not count.
-                      results (when-not (and running? (or (not= :coding (:part part)) (zero? (:done now-running))))
+                      results (when-not (and running? (zero? (:done now-running)))
                                 (:results (read-edn file)))
                       done (if running? (:done now-running) (min (:total part) (count results)))]
                   (assoc part :running? running? :results results :done done)))
@@ -158,6 +165,7 @@
          (format "  %-14s %s %3.0f%%   %s\n\n" "whole test" (bar share 1 30) (* 100.0 share)
                  (cond (zero? left) "complete"
                        now-running (str "about " (duration left) " left")
+                       queue (str "about " (duration left) " left")
                        :else (str "nothing runs now, about " (duration left) " of work left")))
          (str/join "\n"
                    (for [{:keys [label total done results running?]} rows]
@@ -167,6 +175,8 @@
                                              (format "%s %s %.0f min" (if (passed? r) "✅" "❌") (:task r) (double (:minutes r)))))
                             (str/join (map #(if (passed? %) "✅" "❌") results)))
                           (when running? (str "\n    ▸ " (:text now-running))))))
+         (when queue
+           (str "\n\n  queue: " (str/join "  " (map #(if (= id %) (str "▶ " %) %) queue)) "\n  now:   " id " " state))
          "\n\n  The time left is an estimate. " (str/replace (str (java.time.LocalTime/now)) #"\..*" ""))))
 
 (let [args (remove #{"once"} *command-line-args*)
@@ -179,8 +189,9 @@
     (println "error: unknown variant" id "\nVariants:" (str/join " " (sort (keys variants))))
     (System/exit 1))
   (loop []
-    (let [v (variants (or id (newest)))
-          text (if v (view v) "No test ran yet.")]
+    (let [state (test-state)
+          v (variants (or id (:id state) (newest)))
+          text (if v (view v state) "No test ran yet.")]
       (when-not once? (print "\u001b[H\u001b[2J"))
       (println text)
       (flush)

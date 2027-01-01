@@ -252,6 +252,22 @@ flowchart LR
 
 An answer can have 6,000 tokens, reasoning included.
 
+This command runs all tests of one or more models, one after the other: the short tasks, the images and three coding runs.
+It can run the whole night:
+
+```sh {"name":"test","excludeFromRunAll":"true"}
+bb scripts/evals.clj test qwen4
+```
+
+- It waits while the charger is not connected, Low Power Mode is on, the Mac sleeps, or another model runs.
+- It makes a pause of 2 minutes after each part, so that the Mac cools down.
+- When one model fails, it continues with the next one.
+- If you stop it with Ctrl-C, run the same command again.
+  Parts with complete results do not run again.
+- To repeat a complete part, delete its file in `results/` first.
+
+This cell runs only the short tasks, with all variants:
+
 ```sh {"name":"compare"}
 bb scripts/evals.clj compare
 ```
@@ -515,7 +531,7 @@ An M1 Max has more memory bandwidth than a base M5, so expect lower speeds here.
 ## Add a model
 
 1. Add `models/<name>.edn` with the downloads, the request settings and the variants.
-2. Run `bb scripts/evals.clj setup <name>`, then `bb scripts/evals.clj compare <name>`.
+2. Run `bb scripts/evals.clj setup <name>`, then `bb scripts/evals.clj test <name>`.
 3. Run `runme run report`.
 4. Add a section to [docs/MODELS.md](docs/MODELS.md).
 

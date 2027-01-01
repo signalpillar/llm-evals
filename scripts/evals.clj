@@ -199,7 +199,10 @@
   (when (ready? engine) (fail (str base-url " is already in use")))
   (fs/create-dirs (path "logs"))
   (let [log (path "logs" (str id ".log"))
-        proc (apply p/process {:dir root :out (io/file log) :err :out} (server-command variant))]
+        proc (apply p/process {:dir root :out (io/file log) :err :out
+                               ;; Ctrl-C stops the server too.
+                               :shutdown p/destroy-tree}
+                     (server-command variant))]
     (try
       (loop [n (:ready-timeout-s server)]
         (cond
@@ -231,8 +234,9 @@
                                 (assoc (merge {:model "local"} body) :stream true
                                        :stream_options {:include_usage true}))
                          :as :stream :throw false :timeout (* 60 60 1000)})]
+    ;; Throw, so that with-server stops the server.
     (when (not= 200 (:status resp))
-      (fail (str "HTTP " (:status resp) " " (slurp (:body resp)))))
+      (throw (ex-info (str "HTTP " (:status resp) " " (slurp (:body resp))) {})))
     (with-open [rdr (io/reader (:body resp))]
       (loop [lines (line-seq rdr)
              acc {:content "" :reasoning "" :tools {} :first nil :last nil :usage nil :finish nil}]
@@ -331,7 +335,7 @@
     :else prompt))
 
 (defn compare-variant
-  "Run the tasks with one variant and write results/<dir>/<id>.edn."
+  "Run the tasks with one variant and write results/<dir>/<id>.edn after each answer."
   [{:keys [id request runs hidden-thinking] :or {runs 1} :as variant} tasks dir]
   (println "\n==" id)
   (check-power)
@@ -340,11 +344,10 @@
       ;; Keep the Mac awake while this process runs.
       (p/process "caffeinate" "-i" "-w" (str (.pid (java.lang.ProcessHandle/current))))
       (chat (merge request {:messages [{:role "user" :content "Say hi."}] :max_tokens 16}))
-      (let [start (conditions)
-            results
-            (vec (for [{:keys [tools check] :as task} tasks
-                       run (range (or (:runs task) runs))]
-                   (let [content (message-content task)
+      (fs/create-dirs (path "results" dir))
+      (let [start (conditions)]
+        (reduce (fn [results [{:keys [tools check] :as task} run]]
+                  (let [content (message-content task)
                          r (chat (cond-> (merge (update (:request config) :seed + run) request
                                                 {:messages [{:role "user" :content content}]})
                                    tools (assoc :tools tools)))
@@ -353,11 +356,13 @@
                                       (:id task) (if (:passed r) "PASS" "FAIL") (or (:tokens r) 0)
                                       (double (or (tokens-per-second hidden-thinking r) 0)) (double (or (:ttft-s r) 0))
                                       (double (:total-s r))))
-                     r)))]
-        (fs/create-dirs (path "results" dir))
-        (spit (path "results" dir (str id ".edn"))
-              (with-out-str ((requiring-resolve 'clojure.pprint/pprint)
-                             {:variant id :conditions {:start start :end (conditions)} :results results})))))))
+                    (spit (path "results" dir (str id ".edn"))
+                          (with-out-str ((requiring-resolve 'clojure.pprint/pprint)
+                                         {:variant id :conditions {:start start :end (conditions)}
+                                          :results (conj results r)})))
+                    (conj results r)))
+                []
+                (for [task tasks, run (range (or (:runs task) runs))] [task run]))))))
 
 (defn compare-all
   "Run the given models or variants. Without ids, run all."
@@ -377,25 +382,23 @@
 
 (load-file (path "scripts/coding.clj"))
 
-(defn code
-  "Run the coding tasks with a variant: code <variant> [task] [run]. Run 2 and later get their own result files."
-  [[id & args]]
-  (let [run (or (some parse-long args) 1)
-        task-id (first (remove parse-long args))
-        suffix (when (> run 1) (str "-run" run))
-        v (first (filter #(= id (:id %)) variants))
+(defn coding-file [id run] (path "results/coding" (str id (when (> run 1) (str "-run" run)) ".edn")))
+
+(defn code-run
+  "Run the given coding tasks once. Results of other tasks in the same file stay, unless all tasks run."
+  [{:keys [id] :as v} run task-ids]
+  (let [suffix (when (> run 1) (str "-run" run))
         v (assoc v :ctx-size (:ctx-size coding/config))]
-    (when-not (:id v) (fail (str "unknown variant " id)))
-    (when (and task-id (not-any? #(= task-id (:id %)) (:tasks coding/config))) (fail (str "unknown task " task-id)))
     (println "\n==" id "run" run)
     (check-power)
     (with-server v
       (fn []
         (p/process "caffeinate" "-i" "-w" (str (.pid (java.lang.ProcessHandle/current))))
         ;; Save after each task, so that a later error does not lose the finished ones.
-        (let [file (path "results/coding" (str id suffix ".edn"))
+        (let [file (coding-file id run)
               start (conditions)
-              old (when (and task-id (fs/exists? file)) (:results (edn/read-string (slurp file))))]
+              old (when (fs/exists? file)
+                    (remove #(task-ids (:task %)) (:results (edn/read-string (slurp file)))))]
           (reduce (fn [results t]
                     (let [r (coding/run-task (:port server) v t suffix)
                           results (conj (vec (remove #(= (:id t) (:task %)) results)) r)]
@@ -404,7 +407,98 @@
                                                  :conditions {:start start :end (conditions)} :results results})))
                       results))
                   (vec old)
-                  (filter #(or (nil? task-id) (= task-id (:id %))) (:tasks coding/config))))))))
+                  (filter #(task-ids (:id %)) (:tasks coding/config))))))))
+
+(defn code
+  "Run the coding tasks with a variant: code <variant> [task] [run]. Run 2 and later get their own result files."
+  [[id & args]]
+  (let [run (or (some parse-long args) 1)
+        task-id (first (remove parse-long args))
+        all (set (map :id (:tasks coding/config)))
+        v (first (filter #(= id (:id %)) variants))]
+    (when-not v (fail (str "unknown variant " id)))
+    (when (and task-id (not (all task-id))) (fail (str "unknown task " task-id)))
+    (code-run v run (if task-id #{task-id} all))))
+
+;; ---- The whole test of a model
+
+(defn blockers
+  "The reasons why a measurement cannot start now."
+  []
+  (let [{:keys [power low-power-mode]} (conditions)]
+    (cond-> []
+      (not= "AC Power" power) (conj "the charger is not connected")
+      low-power-mode (conj "Low Power Mode is on")
+      (not (str/includes? (sh-out "pmset" "-g" "systemstate") "Graphics")) (conj "the Mac is not fully awake")
+      (some #(zero? (:exit (p/sh "nc" "-z" (:host server) (str %)))) [(:port server) (get-in config [:serve :port])])
+      (conj "another model runs"))))
+
+(defn note-state
+  "Tell the status command what the test does now."
+  [queue id state]
+  (spit (path "logs/test.edn") (pr-str {:pid (.pid (java.lang.ProcessHandle/current)) :queue queue :id id :state state})))
+
+(defn wait-until-ready [queue id]
+  (loop [last-reasons nil, ready 0]
+    (let [reasons (seq (blockers))]
+      (when (and reasons (not= reasons last-reasons))
+        (println "waiting:" (str/join ", " reasons))
+        (note-state queue id (str "waits: " (str/join ", " reasons))))
+      ;; Two good checks in sequence, because a server can restart.
+      (when (or reasons (zero? ready))
+        (Thread/sleep 15000)
+        (recur reasons (if reasons 0 1))))))
+
+(defn missing-parts
+  "The parts of the test that have no complete results. Each one has a name and a function."
+  [{:keys [id runs image-args coding] :or {runs 1} :as v}]
+  (let [results #(when (fs/exists? %) (:results (edn/read-string (slurp %))))
+        steps (fn [tasks] (reduce + (map #(or (:runs %) runs) tasks)))]
+    (concat
+     (when (< (count (results (path "results" (str id ".edn")))) (steps (:tasks config)))
+       [["short tasks" #(compare-variant v (:tasks config) "")]])
+     (when (and image-args (< (count (results (path "results/images" (str id ".edn")))) (steps (:image-tasks config))))
+       [["images" #(compare-variant (update v :args concat image-args) (:image-tasks config) "images")]])
+     (when coding
+       (for [run (range 1 (inc (:coding-runs config)))
+             :let [missing (remove (set (map :task (results (coding-file id run)))) (map :id (:tasks coding/config)))]
+             :when (seq missing)]
+         [(str "coding run " run) #(code-run v run (set missing))])))))
+
+(defn test-models
+  "Run all parts of the test for the given models or variants, one after the other.
+  A model means its variant with :coding, or else all its variants. Parts with complete results do not run again."
+  [ids]
+  (let [select (fn [id]
+                 (let [vs (filter #(= id (:model-id %)) variants)]
+                   (or (seq (filter #(= id (:id %)) variants)) (seq (filter :coding vs)) (seq vs)
+                       (fail (str "unknown model or variant " id)))))
+        vs (vec (distinct (mapcat select ids)))
+        queue (mapv :id vs)]
+    (when (empty? vs) (fail "give one or more models, for example: test inkling"))
+    (doseq [{:keys [id model-id]} vs
+            :when (not (every? #(fs/exists? (path "model" %)) (mapcat :files (:downloads (models model-id)))))]
+      (fail (str "the files of " id " are missing. Run: bb scripts/evals.clj setup " model-id)))
+    (p/process "caffeinate" "-i" "-s" "-w" (str (.pid (java.lang.ProcessHandle/current))))
+    (let [failed (atom [])]
+      (doseq [{:keys [id] :as v} vs]
+        (when (empty? (missing-parts v)) (println (str "\n== " id ": all parts are complete")))
+        ;; An error in one model does not stop the others.
+        (try
+          (doseq [[label run-part] (missing-parts v)]
+            (wait-until-ready queue id)
+            (note-state queue id (str "runs " label))
+            (println (str "\n" (str (java.time.LocalTime/now)) " " id ": " label))
+            (run-part)
+            (note-state queue id (str "pauses after " label ", so that the Mac cools down"))
+            (Thread/sleep (* 1000 (:pause-s config))))
+          (catch Exception e
+            (println (str "error: " id " stopped: " (ex-message e)))
+            (swap! failed conj id))))
+      (fs/delete-if-exists (path "logs/test.edn"))
+      (if (seq @failed)
+        (fail (str "not complete: " (str/join " " @failed) ". Run the same command again to continue."))
+        (println "\nAll tests are complete. To update the tables: bb scripts/evals.clj report")))))
 
 ;; ---- Report
 
@@ -420,7 +514,9 @@
 
 (defn row [{:keys [id hidden-thinking] :as variant}]
   (let [f (path "results" (str id ".edn"))]
-    (when (fs/exists? f)
+    ;; A test that stopped early has no row.
+    (when (and (fs/exists? f)
+               (= (set (map :id (:tasks config))) (set (map :task (:results (edn/read-string (slurp f)))))))
       (let [{rs :results c :conditions} (edn/read-string (slurp f))
             sum #(reduce + (map % rs))
             runs (/ (count rs) (count (:tasks config)))
@@ -489,7 +585,8 @@
     (= cmd "setup") (setup args)
     (= cmd "serve") (serve args)
     (= cmd "code") (code args)
+    (= cmd "test") (test-models args)
     (= cmd "fetch-models") (fetch-models args)
     (commands cmd) ((commands cmd))
-    :else (do (println "commands:" (str/join " " (sort (conj (keys commands) "code" "compare" "fetch-models" "images" "serve" "setup"))))
+    :else (do (println "commands:" (str/join " " (sort (conj (keys commands) "code" "compare" "fetch-models" "images" "serve" "setup" "test"))))
               (System/exit (if cmd 1 0)))))
