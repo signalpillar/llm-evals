@@ -1,0 +1,49 @@
+{:variant "qwen4-iq4xs-draft",
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "9%",
+   :swap-used "18103.62M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "9%",
+   :swap-used "18031.62M"}},
+ :results
+ [{:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 4.671744584105909,
+   :tools [],
+   :reasoning
+   "The user wants four numbers separated by spaces: table number, Camden Pale Ale price, Smash Avo Beef price, total.\n\nLooking at the receipt: TBL# 30. Camden Pale Ale is 4.50. Smash Avo Beef is 12.95. Total is £50.30, so 50.30.\n\nSo the line should be: 30 4.50 12.95 50.30\n\nI need to make sure I extract correctly. Table number 30. Yes. Camden Pale Ale 4.50. Smash Avo Beef 12.95. Total 50.30.\n\nOne line, four numbers separated by spaces. Done.",
+   :finish "stop",
+   :prompt-tokens 1094,
+   :tokens 183,
+   :decode-tps 46.82893342441508,
+   :total-s 8.617625999962911}
+  {:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 0.08742208313196898,
+   :tools [],
+   :reasoning
+   "The user wants four numbers separated by spaces on one line: table number, Camden Pale Ale price, Smash Avo Beef price, total.\n\nLooking at the receipt: TBL# is 30. Camden Pale Ale price is 4.50. Smash Avo Beef is 12.95. Total is £50.30, so 50.30.\n\nThus: 30 4.50 12.95 50.30.\n\nI need to provide exactly one line with these four numbers. Let me double check the table number field: \"TBL# 30\". Yes. The \"# 10\" is guests count perhaps? Actually GUESTS 2 is listed. The \"# 10\" might be something else, but table number is clearly 30.\n\nCamden Pale Ale 4.50 correct. Smash Avo Beef 12.95 correct. Total 50.30 correct.\n\nFinal answer line.",
+   :finish "stop",
+   :prompt-tokens 1094,
+   :tokens 237,
+   :decode-tps 46.718612584372394,
+   :total-s 5.139097916195169}
+  {:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 0.08287970907986164,
+   :tools [],
+   :reasoning
+   "The user wants four numbers separated by spaces on one line: table number, Camden Pale Ale price, Smash Avo Beef price, total.\n\nReading the receipt: TBL# is 30. Camden Pale Ale is 4.50. Smash Avo Beef is 12.95. Total is £50.30, so 50.30.\n\nThus the line: 30 4.50 12.95 50.30.\n\nI need to provide just that one line. The reasoning should narrow down to exactly these values. Confirm no extra text.",
+   :finish "stop",
+   :prompt-tokens 1094,
+   :tokens 152,
+   :decode-tps 44.41333060294898,
+   :total-s 3.4828645419329405}]}

@@ -18,6 +18,21 @@ You can run the cells of this page from the project folder, for example `runme r
 | [Loyal 6GB](#loyal-6gb) | 5.7 GiB | patched llama.cpp | Apache 2.0 |
 | [Minico M2.1 1.7B](#minico-m21-17b) | 1.0 or 1.3 GiB | llama.cpp | limits for companies |
 
+### Inputs
+
+| Model | Text | Images | File for images |
+|---|:---:|:---:|---|
+| Glimmer, Ora 2.5-bit | ✅ | ✅ | `mmproj-Muse-Glimmer-1.5-30B-INT4.gguf`, 1.6 GiB |
+| Glimmer, other files | ✅ | not tested | the same file |
+| Gemma 4 E4B | ✅ | ✅ | part of the model file |
+| Qwen4 35B | ✅ | ✅ | `mmproj-BF16.gguf`, 0.8 GiB |
+| Inkling-2-Mini, IQ3_S | ✅ | ✅ | `mmproj-Inkling-2-Mini-BF16.gguf`, 0.6 GiB |
+| Neutrino-2 | ✅ | no | - |
+| Loyal 6GB | ✅ | no | - |
+| Minico M2.1 | ✅ | no | - |
+
+Some of these models also read audio or video, but this project does not test that.
+
 ### Number of weights
 
 The weights that work on each token decide the speed more than the total number.
@@ -199,7 +214,7 @@ The second one (10.7 GiB) is a lookup table that stays on the SSD, and llama.cpp
 - It passed all four tasks without its draft model.
 - It reads images.
   They need the file `mmproj-BF16.gguf` (0.8 GiB), and only the `serve` command loads it.
-  If you installed Qwen4 before 1 January 2027, run `setup qwen4` again to get this file.
+  If you installed Qwen4 before 1 January 2027, run `bb scripts/evals.clj setup qwen4` again to get this file.
 - The draft model is a part of the main file.
   With it, the short tasks ran at 30 tokens/s, and without it at 23.
 - In the [coding test](../README.md#coding-test) it solved 6 of 9 tasks, and a typical task needed 5.5 minutes.

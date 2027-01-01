@@ -1,0 +1,49 @@
+{:variant "inkling-iq3s",
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "35%",
+   :swap-used "18015.62M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "36%",
+   :swap-used "17847.62M"}},
+ :results
+ [{:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 4.532059999881312,
+   :tools [],
+   :reasoning
+   "The user wants four numbers separated by spaces: table number, price of Camden Pale Ale, price of Smash Avo Beef, and total.\n\nFrom the receipt:\n- TBL# 30\n- 1 CAMDEN PALE ALE 4.50\n- 1 Smash Avo Beef 12.95\n- TOTAL: £50.30\n\nSo: 30 4.50 12.95 50.30\n\nThe total is £50.30, and subtotal 50.30. They want total, so 50.30.",
+   :finish "stop",
+   :prompt-tokens 726,
+   :tokens 144,
+   :decode-tps 23.50917801152705,
+   :total-s 10.713453916832805}
+  {:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 4.034526000032201,
+   :tools [],
+   :reasoning
+   "The user wants four numbers: table number, price of Camden Pale Ale, price of Smash Avo Beef, and total.\n\nFrom the receipt:\n- TBL# 30\n- CAMDEN PALE ALE: 4.50\n- Smash Avo Beef: 12.95\n- TOTAL: £50.30\n\nSo the line should be: 30 4.50 12.95 50.30\n\nNeed to reply with one line only.",
+   :finish "stop",
+   :prompt-tokens 726,
+   :tokens 125,
+   :decode-tps 23.830655707791284,
+   :total-s 9.32674212497659}
+  {:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 3.9543832088820636,
+   :tools [],
+   :reasoning
+   "The user wants four numbers separated by spaces: table number, price of Camden Pale Ale, price of Smash Avo Beef, and total.\n\nLooking at the receipt:\n- TBL# 30\n- 1 CAMDEN PALE ALE ... 4.50\n- 1 Smash Avo Beef ... 12.95\n- TOTAL: £50.30\n\nSo: 30 4.50 12.95 50.30\n\nThe total is shown as £50.30. They want numbers; I'll give 50.30 (or £50.30?). They said four numbers separated by spaces. Use 30 4.50 12.95 50.30.",
+   :finish "stop",
+   :prompt-tokens 726,
+   :tokens 175,
+   :decode-tps 22.851988213750367,
+   :total-s 11.657640042016283}]}

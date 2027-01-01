@@ -45,19 +45,22 @@ The rest of this document leaves it out.
 
 ## Results
 
-The best variant of each model, on 28 December 2026:
+The best variant of each model, from 28 December 2026 to 1 January 2027:
 
-| Model | Logic | Code | Long log | Tool call | Tokens/s | Minutes for all four |
-|---|:---:|:---:|:---:|:---:|---:|---:|
-| **Neutrino-2** | ✅ | ✅ | ✅ | ✅ | 58 | **0.9** |
-| **Qwen4 35B, IQ4_XS** | ✅ | ⚠️ 2 of 3 | ✅ | ✅ | 30 | 1.2 |
-| **Inkling-2-Mini, IQ3_S** | ✅ | ✅ | ✅ | ✅ | 20 | 2.5 |
-| **Glimmer, Ora 2.5-bit** | ✅ | ✅ | ✅ | ✅ | 10 | 7.5 |
-| Glimmer, Q4_K | ✅ | ✅ | ✅ | ✅ | 10 | 8.3 |
-| Glimmer, Ora 3.1-bit | ✅ | ✅ | ⚠️ 2 of 3 | ✅ | 12 | 8.9 |
-| Gemma 4 E4B, Neural Engine | ✅ | ❌ | ✅ | ✅ | 46 | **0.9** |
-| Minico M2.1, 16K tokens | ✅ | ❌ | ⚠️ 2 of 3 | ✅ | 50 | 8.7 |
-| Loyal 6GB | ✅ | ❌ | ✅ | ✅ | 9 | 14.6 |
+| Model | Logic | Code | Long log | Tool call | Images | Tokens/s | Minutes for all four |
+|---|:---:|:---:|:---:|:---:|:---:|---:|---:|
+| **Neutrino-2** | ✅ | ✅ | ✅ | ✅ | text only | 58 | **0.9** |
+| **Qwen4 35B, IQ4_XS** | ✅ | ⚠️ 2 of 3 | ✅ | ✅ | ✅ | 30 | 1.2 |
+| **Inkling-2-Mini, IQ3_S** | ✅ | ✅ | ✅ | ✅ | ✅ | 20 | 2.5 |
+| **Glimmer, Ora 2.5-bit** | ✅ | ✅ | ✅ | ✅ | ✅ | 10 | 7.5 |
+| Glimmer, Q4_K | ✅ | ✅ | ✅ | ✅ | not tested | 10 | 8.3 |
+| Glimmer, Ora 3.1-bit | ✅ | ✅ | ⚠️ 2 of 3 | ✅ | not tested | 12 | 8.9 |
+| Gemma 4 E4B, Neural Engine | ✅ | ❌ | ✅ | ✅ | ✅ | 46 | **0.9** |
+| Minico M2.1, 16K tokens | ✅ | ❌ | ⚠️ 2 of 3 | ✅ | text only | 50 | 8.7 |
+| Loyal 6GB | ✅ | ❌ | ✅ | ✅ | text only | 9 | 14.6 |
+
+**Images** is a separate test: the model reads four numbers from a [photo of a receipt](inputs/receipt.jpeg), three times.
+Its time is not in the last column.
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#5B2EFF"}}}}%%
@@ -80,16 +83,16 @@ xychart-beta
 | Variant | logic | code | long-log | tool | image | Decode (tokens/s) | Prompt (tokens/s) | Output tokens per run | Minutes per run |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | gemma4-e4b-ane-think | 1/1 | 0/1 | 1/1 | 1/1 | - | 22.3 (total time) | - | 6307 | 4.7 |
-| gemma4-e4b-ane | 1/1 | 0/1 | 1/1 | 1/1 | - | 45.9 | 1373 | 2143 | 0.9 |
+| gemma4-e4b-ane | 1/1 | 0/1 | 1/1 | 1/1 | 3/3 | 45.9 | 1373 | 2143 | 0.9 |
 | glimmer-llamacpp | 1/1 | 1/1 | 1/1 | 1/1 | - | 4.9 | 73 | 4860 | 17.9 |
 | glimmer-llamacpp-draft | 3/3 | 3/3 | 3/3 | 3/3 | - | 10.1 | 94 | 4795 | 8.3 |
 | glimmer-oxinfer | 1/1 | 1/1 | 1/1 | 1/1 | - | 5.0 | 93 | 5219 | 18.5 |
 | glimmer-oxinfer-draft | 1/1 | 1/1 | 1/1 | 1/1 | - | 7.3 | 84 | 5388 | 13.3 |
 | ora-3.1bpw-draft | 3/3 | 3/3 | 2/3 | 3/3 | - | 11.6 | 89 | 5884 | 8.9 |
-| ora-2.5bpw-draft | 3/3 | 3/3 | 3/3 | 3/3 | - | 10.4 | 94 | 4435 | 7.5 |
+| ora-2.5bpw-draft | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 10.4 | 94 | 4435 | 7.5 |
 | ora-3.1bpw | 1/1 | 1/1 | 0/1 | 1/1 | - | 5.5 | 80 | 8792 | 28.1 |
 | ora-2.5bpw | 1/1 | 1/1 | 1/1 | 1/1 | - | 5.9 | 79 | 4665 | 14.3 |
-| inkling-iq3s | 3/3 | 3/3 | 3/3 | 3/3 | - | 19.9 | 171 | 2770 | 2.5 |
+| inkling-iq3s | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 19.9 | 171 | 2770 | 2.5 |
 | inkling-iq3s-draft | 1/1 | 1/1 | 1/1 | 1/1 | - | 20.6 | 189 | 2819 | 2.7 |
 | inkling-q2kxl | 3/3 | 3/3 | 3/3 | 3/3 | - | 20.9 | 180 | 3744 | 3.1 |
 | loyal-llamacpp | 1/1 | 0/1 | 1/1 | 1/1 | text only | 9.2 | 100 | 7451 | 14.6 |
@@ -98,7 +101,7 @@ xychart-beta
 | minico-llamacpp-medium-16k | 3/3 | 0/3 | 2/3 | 3/3 | text only | 49.5 | 1759 | 25850 | 8.7 |
 | neutrino2-draft | 3/3 | 3/3 | 3/3 | 3/3 | text only | 57.9 | 355 | 2149 | 0.9 |
 | neutrino2 | 1/1 | 1/1 | 1/1 | 1/1 | text only | 34.7 | 329 | 2053 | 1.2 |
-| qwen4-iq4xs-draft | 3/3 | 2/3 | 3/3 | 3/3 | - | 29.8 | 274 | 1919 | 1.2 |
+| qwen4-iq4xs-draft | 3/3 | 2/3 | 3/3 | 3/3 | 3/3 | 29.8 | 274 | 1919 | 1.2 |
 | qwen4-iq4xs | 1/1 | 1/1 | 1/1 | 1/1 | - | 23.2 | 321 | 1850 | 1.7 |
 <!-- results:end -->
 
@@ -252,6 +255,24 @@ An answer can have 6,000 tokens, reasoning included.
 ```sh {"name":"compare"}
 bb scripts/evals.clj compare
 ```
+
+This cell runs the image test with each model that reads images:
+
+```sh {"name":"images"}
+bb scripts/evals.clj images
+```
+
+The rows of the receipt are slanted, so the model must connect each name with the correct price.
+All four models gave the correct answer in all three runs:
+
+| Model | Correct | Seconds for each answer |
+|---|---:|---:|
+| Gemma 4 E4B, Neural Engine | 3 of 3 | 5 |
+| Qwen4 35B, IQ4_XS | 3 of 3 | 6 |
+| Inkling-2-Mini, IQ3_S | 3 of 3 | 11 |
+| Glimmer, Ora 2.5-bit | 3 of 3 | 84 |
+
+The `serve` command loads the image file of a model, and the other tests do not.
 
 > [!WARNING]
 > Without a name, `compare` runs all variants of all models and takes some hours.

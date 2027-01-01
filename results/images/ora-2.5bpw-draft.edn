@@ -1,0 +1,49 @@
+{:variant "ora-2.5bpw-draft",
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "40%",
+   :swap-used "17847.62M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "41%",
+   :swap-used "15565.75M"}},
+ :results
+ [{:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 16.58038158295676,
+   :tools [],
+   :reasoning
+   "We need parse image.\n\nBYRON restaurant bill.\n\nCHK# 96 TBL# 30\n\n# 10\n06/12/2018 20:21:46 GUESTS 2\n\nEat In\n1 12 Buffalo Wings 8.50\n1 w Cheddar 1.40\n1 Fries 3.00\n1 MISSISSIPI SHAKE 5.00\n1 Jug Tap Water 0.00\n1 CAMDEN PALE ALE 4.50\n1 Holy Cheesemas 14.95\n1 Smash Avo Beef 12.95\nSUBTOTAL: 50.30\nTerminal C T#0000053\nTOTAL: £50.30\n\nQuestion: Reply with one line that has four numbers, separated by spaces: the table number, the price of the Camden Pale Ale, the price of the Smash Avo Beef, and the total.\n\nTable number: TBL# 30 -> 30\nPrice of Camden Pale Ale: 4.50\nPrice of Smash Avo Beef: 12.95\nTotal: ? Probably 50.30 ? Or £50.30 ? Likely just number: 50.30\n\nNeed format: four numbers, separated by spaces.\n\nSo: 30 4.50 12.95 50.30\n\nCheck spelling: CAMDEN PALE ALE 4.50 yes.\nSmash Avo Beef 12.95 yes.\n\nTotal: £50.30 -> 50.30\n\nEnsure one line.\n\nPotentially they might want 30 4.50 12.95 50.30 exactly.\n\nCould there be ambiguity: table number #10? Wait TBL# 30 then below # 10 ??? Let's examine image:\n\nCHK# 96 TBL# 30\n        # 10\n06/12/2018 ...\n\nMaybe # 10 is something else? Could be ??? Hmm.\n\nProbably TBL# is table number = 30. The # 10 maybe ??? Could be server? Unclear.\n\nTypically TBL# 30 is table number.\n\nAlternative interpretation: Might be ??? Let's zoom mentally: Top section:\n\nCHK# 96 TBL# 30\n           # 10\n06/12/2018 20:21:46 GUESTS 2\n\nThe # 10 aligned under TBL#? Maybe it's ??? Possibly ???\n\nBut likely answer expects 30.\n\nCheck other similar puzzles: Usually they'd ask table number, that's TBL#. So 30.\n\nPrices: Ensure decimal format preserved as in bill: 4.50 not 4.5 . Probably keep two decimals.\n\nTotal: 50.30\n\nThus output one line: \"30 4.50 12.95 50.30\"\n\nMake sure no extra explanation. Instruction: Reply with one line that has four numbers, separated by spaces\n\nSo just output that line.\n\nProbably no period.\n\nEnsure no trailing spaces? fine.\n\nDeliver.",
+   :finish "stop",
+   :prompt-tokens 1183,
+   :tokens 635,
+   :decode-tps 8.468954512795497,
+   :total-s 91.4421763329301}
+  {:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 23.20465562515892,
+   :tools [],
+   :reasoning
+   "This photo shows a restaurant bill. Reply with one line that has four numbers, separated by spaces: the table number, the price of the Camden Pale Ale, the price of the Smash Avo Beef, and the total.\n\nWe need parse image.\n\nBYRON\n11 BANK BUILDINGS, FULHAM BROADWAY\nLONDON SW6 1ER\nTEL: 0207 6103807\nVAT: 178 2206 04\nSITE: BYR 541\n\nCHK# 96 TBL# 30\n# 10\n06/12/2018 20:21:46 GUESTS 2\n\nEat In\n1 12 Buffalo Wings 8.50\n1 w Cheddar 1.40\n1 Fries 3.00\n1 MISSISSIPI SHAKE 5.00\n1 Jug Tap Water 0.00\n1 CAMDEN PALE ALE 4.50\n1 Holy Cheesemas 14.95\n1 Smash Avo Beef 12.95\nSUBTOTAL: 50.30\nTerminal C T#0000053\nTOTAL: £50.30\n\nLast Serviced 06/12/2018 20:56:25\n\nSERVICE NOT INCLUDED...\n\nSo table number: TBL# 30 -> 30\n\nprice of Camden Pale Ale: 4.50\n\nprice of Smash Avo Beef: 12.95\n\ntotal: 50.30 ? Or £50.30 ? Probably just numbers. Instruction: Reply with one line that has four numbers, separated by spaces: the table number, the price of the Camden Pale Ale, the price of the Smash Avo Beef, and the total.\n\nSo: 30 4.50 12.95 50.30\n\nCheck formatting: numbers separated by spaces. Should we include £? Probably not, as numbers only. Use exactly as in bill: 4.50, 12.95, 50.30\n\nTable number 30\n\nEnsure one line.\n\nPotential pitfalls: Camden spelled CAMDEN PALE ALE. Yes 4.50.\n\nSmash Avo Beef 12.95 yes.\n\nTotal 50.30 yes.\n\nDouble-check no other totals: Subtotal also 50.30. Total same.\n\nThus answer: 30 4.50 12.95 50.30\n\nMust reply with one line that has four numbers, separated by spaces.\n\nSo output exactly that line. No extra explanation.",
+   :finish "stop",
+   :prompt-tokens 1183,
+   :tokens 537,
+   :decode-tps 11.645712947443322,
+   :total-s 69.23029504204169}
+  {:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 22.189521207939833,
+   :tools [],
+   :reasoning
+   "This photo shows a restaurant bill. Reply with one line that has four numbers, separated by spaces: the table number, the price of the Camden Pale Ale, the price of the Smash Avo Beef, and the total.\n\nWe need to parse image.\n\nBYRON\n\n...\n\nCHK# 96 TBL# 30\n# 10\n06/12/2018 20:21:46 GUESTS 2\n\nEat In\n1 12 Buffalo Wings 8.50\n1 w Cheddar 1.40\n1 Fries 3.00\n1 MISSISSIPI SHAKE 5.00\n1 Jug Tap Water 0.00\n1 CAMDEN PALE ALE 4.50\n1 Holy Cheesemas 14.95\n1 Smash Avo Beef 12.95\nSUBTOTAL: 50.30\nTerminal C T#0000053\nTOTAL: £50.30\n\nLast Serviced 06/12/2018 20:56:25\n\n...\n\nSo table number: TBL# 30 => 30\n\nprice of the Camden Pale Ale: 4.50\n\nprice of the Smash Avo Beef: 12.95\n\ntotal: 50.30 ??? Or £50.30 . Probably just number: 50.30\n\nReply with one line that has four numbers, separated by spaces: the table number, the price of the Camden Pale Ale, the price of the Smash Avo Beef, and the total.\n\nSo: 30 4.50 12.95 50.30\n\nCheck formatting: numbers separated by spaces. One line.\n\nProbably that's it.\n\nNeed ensure no extra text. The instruction: Reply with one line that has four numbers, separated by spaces\n\nThus output exactly that line.\n\nProbably no £ sign, just numbers. Table number is integer. Prices have decimal.\n\nDouble-check: Is Camden Pale Ale 4.50 yes. Smash Avo Beef 12.95 yes.\n\nTotal 50.30 yes subtotal also 50.30.\n\nCould total be 50.30 or 50.30? Yes.\n\nMake sure not misreading: TBL# 30, # 10 ??? Wait there is \"# 10\" under? Let's examine image description: CHK# 96 TBL# 30\n # 10\n06/12/2018 ...\n\nPossibly ??? The second # maybe ??? But table number is clearly 30.\n\nCHK# 96 is check number, not table.\n\nTBL# 30.\n\nGood.\n\nPotential trick: price format: 4.50 vs 4.5? Image shows 4.50. Use as shown.\n\n12.95\n\n50.30\n\nOutput: 30 4.50 12.95 50.30\n\nEnsure single line.\n\nNo period.\n\nProceed.",
+   :finish "stop",
+   :prompt-tokens 1183,
+   :tokens 607,
+   :decode-tps 8.935074623818085,
+   :total-s 90.01233412488364}]}
