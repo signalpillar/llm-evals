@@ -121,13 +121,37 @@ bb scripts/evals.clj report
 ```mermaid
 flowchart TD
     A([What do you need?]) --> B{"An agent that<br/>changes code?"}
-    B -->|yes| O["<b>Glimmer, Ora 2.5-bit</b><br/>slow, but solved all tasks<br/>runme run serve-glimmer"]
+    B -->|yes| O["<b>Glimmer, Ora 2.5-bit</b><br/>slow, but solved all tasks<br/>runme run serve-for-coding"]
     B -->|no| C{"Is a closed runtime<br/>in a sandbox OK?"}
-    C -->|yes| N["<b>Neutrino-2</b><br/>runme run serve"]
+    C -->|yes| N["<b>Neutrino-2</b><br/>runme run serve-fastest"]
     C -->|no| D{"19 GiB of<br/>free memory?"}
-    D -->|yes| Q["<b>Qwen4 35B</b><br/>runme run serve-qwen4"]
+    D -->|yes| Q["<b>Qwen4 35B</b><br/>runme run serve-good-generic"]
     D -->|no| I["<b>Inkling-2-Mini</b><br/>runme run serve-inkling"]
 ```
+
+### Start the recommended model for a task
+
+| You want | Command | Model now | Install it once |
+|---|---|---|---|
+| The fastest answers | `runme run serve-fastest` | Neutrino-2, closed runtime | `runme run setup` |
+| A good general model | `runme run serve-good-generic` | Qwen4 35B, needs 19 GiB of memory | `runme run setup-qwen4` |
+| An agent that changes code | `runme run serve-for-coding` | Glimmer, Ora 2.5-bit, slow | `runme run setup-glimmer` |
+
+```sh {"name":"serve-fastest"}
+bb scripts/evals.clj serve fastest
+```
+
+```sh {"name":"serve-good-generic"}
+bb scripts/evals.clj serve good-generic
+```
+
+```sh {"name":"serve-for-coding"}
+bb scripts/evals.clj serve coding
+```
+
+The list is in `config.edn` (`:recommended`), so the commands stay the same when a better model arrives.
+
+### Start a specific model
 
 Install a model once, then start it.
 Each step is safe to run again.
@@ -419,8 +443,8 @@ The changes that each model made are in `results/coding/*.patch`.
 
 - Low Power Mode made Minico about two times slower.
   The script refuses to measure in this mode.
-- Keep the lid open.
-  With a closed lid, macOS sleeps, and in between it runs at less than half the speed.
+- Keep the Mac awake.
+  With a closed lid and no external display, macOS sleeps, and in between it runs at less than half the speed.
 - The Mac gets slower during long runs.
   One benchmark gave the opposite order of three models when it had no pauses.
 - The same seed gives the same text.

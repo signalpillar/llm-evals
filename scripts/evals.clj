@@ -426,14 +426,17 @@
 ;; ---- Use the model
 
 (defn serve
-  "Run one variant in the foreground on the given port, or on the :serve port."
+  "Run one variant in the foreground on the given port, or on the :serve port.
+  A purpose, such as coding, selects the recommended variant."
   [[id given-port]]
-  (let [{:keys [port variant]} (:serve config)
+  (let [{:keys [port variant recommended]} (:serve config)
         port (if given-port (parse-long given-port) port)
-        id (or id variant)
+        id (get recommended id (or id variant))
         v (first (filter #(= id (:id %)) variants))
         v (when v (assoc v :ctx-size (get-in config [:serve :ctx-size])))]
-    (when-not v (fail (str "unknown variant " id)))
+    (when-not v (fail (str "unknown variant " id ". Recommended: " (str/join " " (sort (keys recommended))))))
+    (when-not (every? #(fs/exists? (path "model" %)) (mapcat :files (:downloads (models (:model-id v)))))
+      (fail (str "the files of " id " are missing. Run: bb scripts/evals.clj setup " (:model-id v))))
     (println (format "%s: http://127.0.0.1:%d  API: http://127.0.0.1:%d/v1" id port port))
     (let [cmd (server-command v)
           i (.indexOf cmd "--port")]

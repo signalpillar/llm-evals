@@ -7,8 +7,12 @@
  ;; One server at a time. Each variant gets the same requests.
  :server {:host "127.0.0.1" :port 8085 :ctx-size 16384 :threads 4 :ready-timeout-s 600}
 
- ;; The serve command runs this variant.
- :serve {:port 8090 :variant "neutrino2-draft" :ctx-size 32768}
+ ;; The serve command runs :variant, or the recommended variant for a purpose: serve coding.
+ ;; When a new model is better for a purpose, change it here.
+ :serve {:port 8090 :variant "neutrino2-draft" :ctx-size 32768
+         :recommended {"fastest" "neutrino2-draft"
+                       "good-generic" "qwen4-iq4xs-draft"
+                       "coding" "ora-2.5bpw-draft"}}
 
  ;; Applies to every task.
  :request {:max_tokens 6000 :seed 42}
