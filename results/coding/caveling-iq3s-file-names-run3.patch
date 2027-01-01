@@ -1,0 +1,93 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..8c71951 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -24,15 +24,41 @@ READING_GUIDE = ('Unified diff of one file. Lines starting with + were added, -
+ Finding = namedtuple('Finding', 'rule path score')
+ 
+ 
++def decode_git_path(raw):
++    """Decode a path as git prints it: quoted (octal byte escapes) or raw."""
++    raw = raw.rstrip('\t')
++    if raw.startswith('"') and raw.endswith('"'):
++        out = bytearray()
++        body = raw[1:-1]
++        i = 0
++        while i < len(body):
++            c = body[i]
++            if c == '\\':
++                nxt = body[i + 1]
++                if nxt in '01234567':
++                    out.append(int(body[i + 1:i + 4], 8))
++                    i += 4
++                    continue
++                out.append({'n': 10, 't': 9, '\\': 92, '"': 34, "'": 39}.get(nxt, ord(nxt)))
++                i += 2
++            else:
++                out.append(ord(c))
++                i += 1
++        return bytes(out).decode('utf-8')
++    return raw
++
++
+ def split_diff(text):
+     """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
++        match = re.search(r'(?m)^\+\+\+ (.*)$', section)
+         if not match:
+             continue
+-        hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        raw = decode_git_path(match.group(1))
++        if not raw.startswith('b/'):
++            continue
++        files[raw[2:]] = re.split(r'(?m)^(?=@@ )', section)[1:]
+     return files
+ 
+ 
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..0012744 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -118,6 +118,39 @@ class SplitDiff(unittest.TestCase):
+         self.assertTrue(all(len(c) <= 100 for c in chunks))
+ 
+ 
++class SplitDiffGitQuoting(unittest.TestCase):
++    QUOTED_DIFF = (
++        'diff --git "a/caf\\303\\251.yaml" "b/caf\\303\\251.yaml"\n'
++        'index d508cf7..ad932cc 100644\n'
++        '--- "a/caf\\303\\251.yaml"\n'
++        '+++ "b/caf\\303\\251.yaml"\n'
++        '@@ -1 +1 @@\n'
++        '-x: 1\n'
++        '+x: 2\n'
++        'diff --git a/my notes.yaml b/my notes.yaml\n'
++        'index 7c12bb4..62b79a6 100644\n'
++        '--- a/my notes.yaml\t\n'
++        '+++ b/my notes.yaml\t\n'
++        '@@ -1 +1 @@\n'
++        '-key: a\n'
++        '+key: b\n'
++    )
++
++    def test_paths_with_spaces_and_non_ascii_are_decoded(self):
++        self.assertEqual(list(lint.split_diff(self.QUOTED_DIFF)), ['caf\u00e9.yaml', 'my notes.yaml'])
++
++    def test_rule_with_star_glob_applies_to_decoded_paths(self):
++        calls = []
++
++        def ask(state, question_keys):
++            calls.append((json.loads(state)['file'], list(question_keys)))
++            return {'answers': {k: {'noul': 0.9} for k in question_keys}}
++
++        findings = lint.lint_diff(self.QUOTED_DIFF, rules({**RULE, 'paths': ['*.yaml']}), ask)
++        self.assertEqual(sorted(calls), [('caf\u00e9.yaml', ['r1']), ('my notes.yaml', ['r1'])])
++        self.assertEqual(sorted(f.path for f in findings), ['caf\u00e9.yaml', 'my notes.yaml'])
++
++
+ class Coverage(unittest.TestCase):
+     def test_an_empty_diff_reports_zero_files_so_a_silent_pass_is_visible(self):
+         self.assertEqual(lint.coverage('', rules(RULE)), (0, 0))

@@ -1,0 +1,97 @@
+{:variant "caveling-iq3s",
+ :run 2,
+ :project
+ {:repo "https://github.com/signalpillar/ouou-lint.git",
+  :commit "02ffd407c1fa7e8548a75db018d8a3fb3b954fa2",
+  :tasks-sha256 "20904dbd5264fc61",
+  :pi "1.7.0"},
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "33%",
+   :swap-used "15706.25M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "14%",
+   :swap-used "23161.88M"}},
+ :results
+ [{:tool-calls 25,
+   :turns 26,
+   :max-context 19643,
+   :exit 0,
+   :task "file-names",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "..................................\n----------------------------------------------------------------------\nRan 34 tests in 0.130s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.048s\n\nOK\n"},
+   :output-tokens 8557,
+   :last-stop "stop",
+   :hidden
+   {:passed false,
+    :summary "FAILED (failures=1)",
+    :output
+    "test_deleted_file_is_still_skipped (test_hidden_file_names.HiddenFileNames.test_deleted_file_is_still_skipped) ... ok\ntest_findings_show_real_names (test_hidden_file_names.HiddenFileNames.test_findings_show_real_names) ... ok\ntest_space_and_accent_from_the_report (test_hidden_file_names.HiddenFileNames.test_space_and_accent_from_the_report) ... ok\ntest_split_diff_gives_real_names (test_hidden_file_names.HiddenFileNames.test_split_diff_gives_real_names) ... FAIL\n\n======================================================================\nFAIL: test_split_diff_gives_real_names (test_hidden_file_names.HiddenFileNames.test_split_diff_gives_real_names)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/caveling-iq3s-file-names-run2/check/tests/test_hidden_file_names.py\", line 21, in test_split_diff_gives_real_names\n    self.assertEqual(sorted(lint.split_diff(git_diff(NAMES))), sorted(NAMES))\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['a \"quoted\" name.yaml\"\\t', 'café.yaml', 'dir with space/ü.yaml[47 chars]\"\\t'] != ['a \"quoted\" name.yaml', 'café.yaml', 'dir with space/ü.yaml', [38 chars]aml']\n\nFirst differing element 0:\n'a \"quoted\" name.yaml\"\\t'\n'a \"quoted\" name.yaml'\n\n- ['a \"quoted\" name.yaml\"\\t',\n?                       ---\n\n+ ['a \"quoted\" name.yaml',\n   'café.yaml',\n-  'dir with space/ü.yaml\"\\t',\n?                        ---\n\n+  'dir with space/ü.yaml',\n   'my notes.yaml',\n   'plain.yaml',\n-  '日本 語.yaml\"\\t']\n?            ---\n\n+  '日本 語.yaml']\n\n----------------------------------------------------------------------\nRan 4 tests in 0.106s\n\nFAILED (failures=1)\n"},
+   :tool-errors 2,
+   :error nil,
+   :minutes 11.653327198616667,
+   :timeout false}
+  {:tool-calls 9,
+   :turns 10,
+   :max-context 15183,
+   :exit 0,
+   :task "large-hunk",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "...................................\n----------------------------------------------------------------------\nRan 35 tests in 0.054s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.052s\n\nOK\n"},
+   :output-tokens 7706,
+   :last-stop "stop",
+   :hidden
+   {:passed true,
+    :summary "OK",
+    :output
+    "test_long_line_is_split_with_its_marker (test_hidden_large_hunk.HiddenLargeHunk.test_long_line_is_split_with_its_marker) ... ok\ntest_mixed_sizes_keep_all_lines (test_hidden_large_hunk.HiddenLargeHunk.test_mixed_sizes_keep_all_lines) ... ok\ntest_no_line_is_lost (test_hidden_large_hunk.HiddenLargeHunk.test_no_line_is_lost) ... ok\ntest_small_hunks_are_still_grouped (test_hidden_large_hunk.HiddenLargeHunk.test_small_hunks_are_still_grouped) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.000s\n\nOK\n"},
+   :tool-errors 1,
+   :error nil,
+   :minutes 9.0884114118,
+   :timeout false}
+  {:tool-calls 15,
+   :turns 15,
+   :max-context 16222,
+   :exit 0,
+   :task "json-output",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "....................................\n----------------------------------------------------------------------\nRan 36 tests in 0.062s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.079s\n\nOK\n"},
+   :output-tokens 3277,
+   :last-stop "stop",
+   :hidden
+   {:passed true,
+    :summary "OK",
+    :output
+    "test_findings (test_hidden_json_output.HiddenJsonOutput.test_findings) ... ok\ntest_no_findings (test_hidden_json_output.HiddenJsonOutput.test_no_findings) ... ok\ntest_readme_names_the_option (test_hidden_json_output.HiddenJsonOutput.test_readme_names_the_option) ... coding/work/caveling-iq3s-json-output-run2/check/tests/test_hidden_json_output.py:29: ResourceWarning: unclosed file <_io.TextIOWrapper name='README.md' mode='r' encoding='UTF-8'>\n  self.assertIn('--format', open('README.md').read())\nResourceWarning: Enable tracemalloc to get the object allocation traceback\nok\ntest_text_is_unchanged (test_hidden_json_output.HiddenJsonOutput.test_text_is_unchanged) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.006s\n\nOK\n"},
+   :tool-errors 0,
+   :error nil,
+   :minutes 5.154189108333333,
+   :timeout false}]}

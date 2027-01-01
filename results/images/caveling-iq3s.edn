@@ -1,0 +1,49 @@
+{:variant "caveling-iq3s",
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "30%",
+   :swap-used "14043.12M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "29%",
+   :swap-used "14043.12M"}},
+ :results
+ [{:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 6.785678084008396,
+   :tools [],
+   :reasoning
+   "The user wants four numbers: table number, price of Camden Pale Ale, price of Smash Avo Beef, and total.\n\nFrom the receipt:\n- TBL# 30\n- CAMDEN PALE ALE: 4.50\n- Smash Avo Beef: 12.95\n- TOTAL: £50.30\n\nSo answer: 30 4.50 12.95 50.30\n\nNeed one line with four numbers separated by spaces. Use total without currency symbol? They said numbers. \"50.30\". Final only.",
+   :finish "stop",
+   :prompt-tokens 726,
+   :tokens 143,
+   :decode-tps 14.817369014031225,
+   :total-s 16.505822208942845}
+  {:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 5.791989709017798,
+   :tools [],
+   :reasoning
+   "The user wants four numbers: table number, price of Camden Pale Ale, price of Smash Avo Beef, total.\n\nFrom the receipt:\n- TBL# 30\n- Camden Pale Ale: 4.50\n- Smash Avo Beef: 12.95\n- TOTAL: £50.30\n\nNeed one line with four numbers separated by spaces. So \"30 4.50 12.95 50.30\". Should total be 50.30 (without £). Yes.",
+   :finish "stop",
+   :prompt-tokens 726,
+   :tokens 133,
+   :decode-tps 15.080777054621997,
+   :total-s 14.695279625011608}
+  {:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 5.858073791954666,
+   :tools [],
+   :reasoning
+   "The user wants four numbers: table number, price of Camden Pale Ale, price of Smash Avo Beef, and total.\n\nFrom the receipt:\n- TBL# 30\n- Camden Pale Ale: 4.50\n- Smash Avo Beef: 12.95\n- TOTAL: £50.30\n\nSo answer: 30 4.50 12.95 50.30\n\nNeed one line with four numbers separated by spaces. Use numbers only. Maybe \"30 4.50 12.95 50.30\". The total includes pound sign but number is 50.30. Good.",
+   :finish "stop",
+   :prompt-tokens 726,
+   :tokens 157,
+   :decode-tps 14.030716244174007,
+   :total-s 17.12082758289762}]}

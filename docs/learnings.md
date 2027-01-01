@@ -5,7 +5,7 @@ It is not a general ranking of models.
 
 > [!TIP]
 > A model is useful for coding only if it solves a small task in about 10 minutes.
-> Of the models that we tested until 1 January 2027, **Qwen4 35B** is the best one by this rule: 6 of 9 tasks, all of them in less than 10 minutes.
+> Of the models that we tested until 1 January 2027, **Qwen4 35B** and **Caveling-2-Mini** are the best ones by this rule: 6 of 9 tasks in 10 minutes.
 
 ## Useful is not the same as able
 
@@ -21,6 +21,7 @@ Each model had 9 attempts:
 | Model | In 10 minutes | In 20 minutes | In 40 minutes |
 |---|---:|---:|---:|
 | **Qwen4 35B, IQ4_XS** | **6** | **6** | 6 |
+| **Caveling-2-Mini, IQ3_S** | **6** | **6** | 6 |
 | Neutrino-2 | 4 | 4 | 4 |
 | Inkling-2-Mini, Q2_K_XL | 3 | 3 | 3 |
 | Inkling-2-Mini, IQ3_S | 2 | 6 | 6 |
@@ -32,7 +33,7 @@ Each model had 9 attempts:
   For one task, its last code change came after 17 to 19 minutes, and then it only tested.
   We did not check whether that code was already correct.
 - **No other model solved a task after 20 minutes.**
-  The time after that was lost: the first 45 attempts took 11.3 hours, and a limit of 20 minutes saves about 2.6 of them.
+  The time after that was lost: the first 45 attempts, without Caveling, took 11.3 hours, and a limit of 20 minutes saves about 2.6 of them.
 
 ### What a solution needs
 
@@ -41,9 +42,9 @@ Without Glimmer, the solved attempts took this long:
 
 | Task | Solved, all models | Minutes of the solved attempts |
 |---|---:|---:|
-| `json-output` | 15 of 15 | 2.5 to 11 |
-| `file-names` | 6 of 15 | 5 to 12 |
-| `large-hunk` | 7 of 15 | 6 to 16 |
+| `json-output` | 18 of 18 | 2.5 to 11 |
+| `file-names` | 7 of 18 | 5 to 12 |
+| `large-hunk` | 9 of 18 | 6 to 16 |
 
 ### Decisions
 
@@ -71,6 +72,9 @@ In the last coding run of Inkling-2-Mini IQ3_S (36 minutes):
 About two thirds of the written text is thinking.
 So the writing speed and the amount of thinking decide the time of an agent.
 
+- **Less thinking is a direct gain.**
+  Caveling-2-Mini is Inkling-2-Mini, trained to think less.
+  It writes 5% slower, but it solved 6 tasks in 10 minutes, and Inkling only 2.
 - **Too much thinking also causes failures.**
   In 7 of its 9 failed attempts, Inkling (both files) filled its context of 32,768 tokens, or used a full answer of 8,192 tokens, before it was done.
 

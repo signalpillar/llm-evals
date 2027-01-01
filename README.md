@@ -51,6 +51,7 @@ The best variant of each model, from 28 December 2026 to 1 January 2027:
 |---|:---:|:---:|:---:|:---:|:---:|---:|---:|
 | **Neutrino-2** | ✅ | ✅ | ✅ | ✅ | text only | 58 | **0.9** |
 | **Qwen4 35B, IQ4_XS** | ✅ | ⚠️ 2 of 3 | ✅ | ✅ | ✅ | 30 | 1.2 |
+| **Caveling-2-Mini, IQ3_S** | ✅ | ✅ | ✅ | ✅ | ✅ | 21 | 1.9 |
 | **Inkling-2-Mini, IQ3_S** | ✅ | ✅ | ✅ | ✅ | ✅ | 20 | 2.5 |
 | **Glimmer, Ora 2.5-bit** | ✅ | ✅ | ✅ | ✅ | ✅ | 10 | 7.5 |
 | Glimmer, Q4_K | ✅ | ✅ | ✅ | ✅ | not tested | 10 | 8.3 |
@@ -66,9 +67,9 @@ Its time is not in the last column.
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#5B2EFF"}}}}%%
 xychart-beta
     title "Minutes for all four tasks - shorter is better"
-    x-axis ["Neutrino-2", "Gemma 4", "Qwen4", "Inkling", "Ora 2.5", "Glimmer", "Minico", "Ora 3.1", "Loyal"]
+    x-axis ["Neutrino-2", "Gemma 4", "Qwen4", "Caveling", "Inkling", "Ora 2.5", "Glimmer", "Minico", "Ora 3.1", "Loyal"]
     y-axis "Minutes" 0 --> 15
-    bar [0.9, 0.9, 1.2, 2.5, 7.5, 8.3, 8.7, 8.9, 14.6]
+    bar [0.9, 0.9, 1.2, 1.9, 2.5, 7.5, 8.3, 8.7, 8.9, 14.6]
 ```
 
 > [!NOTE]
@@ -82,6 +83,7 @@ xychart-beta
 <!-- results:start -->
 | Variant | logic | code | long-log | tool | image | Decode (tokens/s) | Prompt (tokens/s) | Output tokens per run | Minutes per run |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| caveling-iq3s | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 20.9 | 196 | 2129 | 1.9 |
 | gemma4-e4b-ane-think | 1/1 | 0/1 | 1/1 | 1/1 | - | 22.3 (total time) | - | 6307 | 4.7 |
 | gemma4-e4b-ane | 1/1 | 0/1 | 1/1 | 1/1 | 3/3 | 45.9 | 1373 | 2143 | 0.9 |
 | glimmer-llamacpp | 1/1 | 1/1 | 1/1 | 1/1 | - | 4.9 | 73 | 4860 | 17.9 |
@@ -294,13 +296,14 @@ bb scripts/evals.clj images
 ```
 
 The rows of the receipt are slanted, so the model must connect each name with the correct price.
-All four models gave the correct answer in all three runs:
+All five models gave the correct answer in all three runs:
 
 | Model | Correct | Seconds for each answer |
 |---|---:|---:|
 | Gemma 4 E4B, Neural Engine | 3 of 3 | 5 |
 | Qwen4 35B, IQ4_XS | 3 of 3 | 6 |
 | Inkling-2-Mini, IQ3_S | 3 of 3 | 11 |
+| Caveling-2-Mini, IQ3_S | 3 of 3 | 15, while a video played on the same Mac |
 | Glimmer, Ora 2.5-bit | 3 of 3 | 84 |
 
 The `serve` command loads the image file of a model, and the other tests do not.
@@ -333,8 +336,9 @@ The quality stays the same, and it needs some more memory.
 ## Coding test
 
 > [!NOTE]
-> **The slowest model is the most reliable one.**
-> In three runs of three tasks, Glimmer (Ora 2.5-bit) solved 9 of 9, Qwen4 and Inkling-2-Mini 6 of 9, and Neutrino-2 4 of 9.
+> **Qwen4 and Caveling-2-Mini are the most useful models here: each solved 6 of 9 tasks in 10 minutes.**
+> The slowest model is the most reliable one: Glimmer (Ora 2.5-bit) solved 9 of 9, but none in less than 20 minutes.
+> Inkling-2-Mini also solved 6 of 9, but only 2 in 10 minutes, and Neutrino-2 solved 4 of 9.
 > The smaller file of Inkling-2-Mini (Q2_K_XL) solved only 3 of 9.
 > Three tasks from one project are still a small test.
 
@@ -365,20 +369,30 @@ flowchart LR
 | `json-output` | ✨ feature | Add `--format json`, with tests and documentation. |
 
 <!-- coding:start -->
-| Variant | file-names | large-hunk | json-output | All | Average minutes |
-|---|---:|---:|---:|---:|---:|
-| inkling-iq3s | 1/3 | 2/3 | 3/3 | **6/9** | 11.8 |
-| inkling-iq3s-cpu | 1/1 | 1/1 | 1/1 | **3/3** | 31.1 |
-| inkling-q2kxl | 0/3 | 0/3 | 3/3 | **3/9** | 12.5 |
-| neutrino2-draft | 0/3 | 1/3 | 3/3 | **4/9** | 6.9 |
-| ora-2.5bpw-draft | 3/3 | 3/3 | 3/3 | **9/9** | 34.7 |
-| qwen4-iq4xs-draft | 2/3 | 1/3 | 3/3 | **6/9** | 9.1 |
+| Variant | file-names | large-hunk | json-output | In 10 minutes | In 20 minutes | Solved at all | Average minutes |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| caveling-iq3s | 1/3 | 2/3 | 3/3 | **6/9** | 6/9 | 6/9 | 9.2 |
+| inkling-iq3s | 1/3 | 2/3 | 3/3 | **2/9** | 6/9 | 6/9 | 11.8 |
+| inkling-iq3s-cpu | 1/1 | 1/1 | 1/1 | **0/3** | 1/3 | 3/3 | 31.1 |
+| inkling-q2kxl | 0/3 | 0/3 | 3/3 | **3/9** | 3/9 | 3/9 | 12.5 |
+| neutrino2-draft | 0/3 | 1/3 | 3/3 | **4/9** | 4/9 | 4/9 | 6.9 |
+| ora-2.5bpw-draft | 3/3 | 3/3 | 3/3 | **0/9** | 0/9 | 9/9 | 34.7 |
+| qwen4-iq4xs-draft | 2/3 | 1/3 | 3/3 | **6/9** | 6/9 | 6/9 | 9.1 |
 
 <details>
 <summary><b>Each run</b></summary>
 
 | Variant | Task | Run | Result | Hidden tests | Minutes | Turns | Tool errors | Output tokens |
 |---|---|---:|---|---|---:|---:|---:|---:|
+| caveling-iq3s | file-names | 1 | FAIL | 3/4 | 16.5 | 28 | 6 | 8916 |
+| caveling-iq3s | file-names | 2 | FAIL | 3/4 | 11.7 | 26 | 2 | 8557 |
+| caveling-iq3s | file-names | 3 | pass | 4/4 | 10.0 | 24 | 1 | 8068 |
+| caveling-iq3s | large-hunk | 1 | FAIL | 1/4 | 11.4 | 4 | 0 | 8317 |
+| caveling-iq3s | large-hunk | 2 | pass | 4/4 | 9.1 | 10 | 1 | 7706 |
+| caveling-iq3s | large-hunk | 3 | pass | 4/4 | 8.3 | 11 | 0 | 6942 |
+| caveling-iq3s | json-output | 1 | pass | 4/4 | 5.7 | 14 | 0 | 3260 |
+| caveling-iq3s | json-output | 2 | pass | 4/4 | 5.2 | 15 | 0 | 3277 |
+| caveling-iq3s | json-output | 3 | pass | 4/4 | 5.2 | 12 | 0 | 3359 |
 | inkling-iq3s | file-names | 1 | FAIL | 3/4 | 10.2 | 21 | 1 | 8532 |
 | inkling-iq3s | file-names | 2 | FAIL | 3/4 | 19.9 | 24 | 2 | 14815 |
 | inkling-iq3s | file-names | 3 | pass | 4/4 | 12.4 | 22 | 1 | 9291 |
@@ -440,7 +454,7 @@ flowchart LR
 - **Qwen4** needed 5.5 minutes for a typical task, and Inkling about 12.
   Its average of 9.1 minutes contains one run of 40 minutes.
   In that run its code had an endless loop that filled the memory, and the agent did not find the reason.
-- **The thinking levels are different.** Glimmer and Qwen4 ran with `high`, and Inkling and Neutrino-2 with `medium`.
+- **The thinking levels are different.** Glimmer and Qwen4 ran with `high`, and Inkling, Caveling and Neutrino-2 with `medium`.
   Qwen4 has no `medium`.
 - **Inkling** failed on details.
   Two times its fix worked for the names in the report, but not for all other special names.
@@ -448,6 +462,10 @@ flowchart LR
 - **`inkling-q2kxl`**, the smaller file of Inkling, reached a limit in 5 of its 6 failed runs.
   Three times its context was full, and two times it used a full reply of 8,192 tokens for thinking.
   Its times are a little too long, because other programs used the Mac during this test.
+- **Caveling** was close in two of its three failed runs.
+  Its fix left a quote character at the end of some special file names.
+  One time it used a full reply of 8,192 tokens for thinking, and changed no code.
+  A video in the browser made its first run slower, so the 16.5 minutes of that run are too long.
 - **Neutrino-2** repeated itself on `file-names`.
   It ran the same command 15, 9 and 5 times, until its context was full.
 - The Mac used 15 to 34 GB of swap during these runs, because other apps were open.
@@ -494,7 +512,7 @@ The changes that each model made are in `results/coding/*.patch`.
 
 - **Useful is not the same as able.**
   Glimmer solved every coding task, but needed 24 to 40 minutes for each.
-  Qwen4 solved 6 of 9, all of them in less than 10 minutes.
+  Qwen4 and Caveling solved 6 of 9, all of them in 10 minutes.
 - **Short tasks do not predict agent work.**
   Neutrino-2 passed all short tasks, but got stuck in a loop in a long agent run.
 - **Most of the time goes into writing, and most of the text is thinking.**
@@ -513,9 +531,9 @@ The numbers are from their makers.
 | Model | Size | Why |
 |---|---:|---|
 | [Qwen4 35B](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF), UD-Q4_K_XL | 34.1 GiB | The choice of Unsloth for Macs with 32 GB. It needs 23.4 GiB of memory, so close other apps. |
-| [Caveling-2-Mini GSQ-RCO](https://huggingface.co/caveman-so/caveling-2-mini-GSQ-RCO-GGUF), IQ3_S | 10.8 GiB | Inkling-2-Mini, changed to think less. |
 | [Gemma 4 12B](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF), Q4_K_M | 6.6 GiB | A larger Gemma 4 than the E4B that failed the code task. It has a draft model of 0.4 GiB. |
 | [Ornith 1.0 9B](https://huggingface.co/ornith-ai/Ornith-1.0-9B-GGUF), Q4_K_M | 5.2 GiB | The smallest file in this list. |
+| [Ajax 9B](https://huggingface.co/pewdsiepie/Ajax-9B-GGUF), Q4_K_M | 5.4 GiB | Same base model as Ornith, trained for web search and agents. Its makers recommend it only for their app [Odysseus](https://github.com/odysseus-dev/odysseus). |
 
 Ornith has the MIT license, and the others have the Apache 2.0 license.
 

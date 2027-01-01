@@ -15,6 +15,7 @@ You can run the cells of this page from the project folder, for example `runme r
 | [Neutrino-2 26.4B](#neutrino-2-264b) | 4.5 GiB | its own, in a sandbox | limits for companies |
 | [Qwen4 35B](#qwen4-35b-iq4_xs) | 19.1 GiB, and 10.7 GiB on the SSD | llama.cpp | Apache 2.0 |
 | [Inkling-2-Mini 26.4B](#inkling-2-mini-264b-iq3_s) | 10.6 or 9.1 GiB | llama.cpp | Apache 2.0 |
+| [Caveling-2-Mini 26.4B](#caveling-2-mini-264b-iq3_s) | 10.8 GiB | llama.cpp | Apache 2.0 |
 | [Loyal 6GB](#loyal-6gb) | 5.7 GiB | patched llama.cpp | Apache 2.0 |
 | [Minico M2.1 1.7B](#minico-m21-17b) | 1.0 or 1.3 GiB | llama.cpp | limits for companies |
 
@@ -27,6 +28,7 @@ You can run the cells of this page from the project folder, for example `runme r
 | Gemma 4 E4B | ✅ | ✅ | part of the model file |
 | Qwen4 35B | ✅ | ✅ | `mmproj-BF16.gguf`, 0.8 GiB |
 | Inkling-2-Mini, IQ3_S | ✅ | ✅ | `mmproj-Inkling-2-Mini-BF16.gguf`, 0.6 GiB |
+| Caveling-2-Mini, IQ3_S | ✅ | ✅ | `mmproj-Caveling-2-Mini-BF16.gguf` |
 | Neutrino-2 | ✅ | no | - |
 | Loyal 6GB | ✅ | no | - |
 | Minico M2.1 | ✅ | no | - |
@@ -44,6 +46,7 @@ The weights that work on each token decide the speed more than the total number.
 | Glimmer, Ora 2.5-bit | 27.9 billion | all | 2.5 |
 | Loyal 6GB | 26.9 billion | all | 1.8 |
 | Inkling-2-Mini, IQ3_S | 26.4 billion | **5.4 billion** | 3.5 |
+| Caveling-2-Mini, IQ3_S | 26.4 billion | **5.4 billion** | 3.5 |
 | Inkling-2-Mini, Q2_K_XL | 26.4 billion | **5.4 billion** | 3.0 |
 | Neutrino-2 | 26.4 billion | **5.4 billion** | about 1.5 |
 | Gemma 4 E4B | 8.0 billion | - | - |
@@ -197,6 +200,30 @@ The speeds are averages of three measurements, with the two files in turns and p
 
 ```sh {"name":"compare-inkling-q2"}
 bb scripts/evals.clj compare inkling-q2
+```
+
+## Caveling-2-Mini 26.4B, IQ3_S
+
+[Model card](https://huggingface.co/caveman-so/caveling-2-mini-GSQ-RCO-GGUF).
+Settings: `models/caveling.edn`.
+It is Inkling-2-Mini, trained to think less.
+**Use it instead of Inkling-2-Mini for an agent: it solved the same number of tasks in less time.**
+
+| | Caveling-2-Mini | Inkling-2-Mini |
+|---|---:|---:|
+| Short tasks | 12 of 12 | 12 of 12 |
+| Output tokens for the four short tasks | **2,129** | 2,770 |
+| Coding test, solved at all | 6 of 9 | 6 of 9 |
+| Coding test, solved in 10 minutes | **6 of 9** | 2 of 9 |
+| Average minutes for a coding task | **9.2** | 11.8 |
+| `llama-bench`, writing | 26.0 tokens/s | 27.5 tokens/s |
+| `llama-bench`, reading | 272 tokens/s | 269 tokens/s |
+
+The speeds are averages of three measurements, with the two models in turns and pauses between them.
+So the shorter times come from less text, not from a higher speed.
+
+```sh {"name":"compare-caveling"}
+bb scripts/evals.clj compare caveling
 ```
 
 ## Qwen4 35B, IQ4_XS

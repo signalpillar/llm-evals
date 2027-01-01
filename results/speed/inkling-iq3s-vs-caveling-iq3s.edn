@@ -1,0 +1,30 @@
+{:conditions
+ {:power "AC Power",
+  :low-power-mode false,
+  :free-memory "82%",
+  :swap-used "11920.00M"},
+ :results
+ [{:variant "inkling-iq3s",
+   :round 1,
+   :read-tps 268.74307,
+   :write-tps 27.40806}
+  {:variant "caveling-iq3s",
+   :round 1,
+   :read-tps 271.41611,
+   :write-tps 25.853765}
+  {:variant "inkling-iq3s",
+   :round 2,
+   :read-tps 268.480641,
+   :write-tps 27.465829}
+  {:variant "caveling-iq3s",
+   :round 2,
+   :read-tps 271.654011,
+   :write-tps 25.94669}
+  {:variant "inkling-iq3s",
+   :round 3,
+   :read-tps 271.169656,
+   :write-tps 27.699352}
+  {:variant "caveling-iq3s",
+   :round 3,
+   :read-tps 273.108765,
+   :write-tps 26.089861}]}

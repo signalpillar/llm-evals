@@ -1,0 +1,141 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..6d7a677 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -24,15 +24,68 @@ READING_GUIDE = ('Unified diff of one file. Lines starting with + were added, -
+ Finding = namedtuple('Finding', 'rule path score')
+ 
+ 
++def parse_plus_line(line):
++    """Decode the `b/` path from a `+++` line.
++
++    Git C-quotes paths containing non-printable or non-ASCII bytes
++    (e.g. "b/caf\\303\\251.yaml"); paths with spaces are left raw
++    but get a trailing tab appended. A plain path is used as-is.
++    """
++    rest = line[4:] if line.startswith('+++ ') else line
++    if rest.startswith('"'):
++        rest = rest[1:]
++        if rest.endswith('"'):
++            rest = rest[:-1]
++        data = bytearray()
++        i = 0
++        while i < len(rest):
++            c = rest[i]
++            if c != '\\':
++                data.extend(c.encode('utf-8'))
++                i += 1
++                continue
++            nxt = rest[i + 1] if i + 1 < len(rest) else ''
++            if nxt == '"':
++                data.append(ord('"'))
++                i += 2
++            elif nxt == '\\':
++                data.append(ord('\\'))
++                i += 2
++            elif nxt.isdigit():
++                data.append(int(rest[i + 1:i + 4], 8))
++                i += 4
++            elif nxt == 'n':
++                data.append(10)
++                i += 2
++            elif nxt == 't':
++                data.append(9)
++                i += 2
++            else:
++                data.extend(nxt.encode('utf-8'))
++                i += 2
++        rest = data.decode('utf-8')
++    elif ' ' in rest and rest.endswith('\t'):
++        rest = rest[:-1]
++    if rest.startswith('b/'):
++        rest = rest[2:]
++    return rest
++
++
+ def split_diff(text):
+     """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
++        match = re.search(r'(?m)^\+\+\+ (.+)$', section)
+         if not match:
+             continue
++        rest = match.group(1)
++        if rest == '/dev/null':
++            continue
++        path = parse_plus_line('+++ ' + rest)
++        if not path:
++            continue
+         hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        files[path] = hunks
+     return files
+ 
+ 
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..7681f07 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -4,6 +4,8 @@ A diff must never be judged by rules that do not apply to its files,
+ and a half-answered request must fail rather than pass as clean.
+ """
+ import json
++import shutil
++import subprocess
+ import tempfile
+ import unittest
+ from pathlib import Path
+@@ -118,6 +120,52 @@ class SplitDiff(unittest.TestCase):
+         self.assertTrue(all(len(c) <= 100 for c in chunks))
+ 
+ 
++class RealGitDiff(unittest.TestCase):
++    """Files with spaces or non-ASCII names must survive git's quoting."""
++
++    def git_diff(self, filenames):
++        repo = Path(tempfile.mkdtemp())
++        git = lambda *args: subprocess.check_output(['git', '-C', str(repo), *args],
++                                                   stderr=subprocess.STDOUT, text=True)
++        git('init', '-q')
++        git('config', 'user.email', 't@example.com')
++        git('config', 'user.name', 't')
++        for name in filenames:
++            (repo / name).write_text('a\n')
++        git('add', '.')
++        git('commit', '-q', '-m', 'init')
++        for name in filenames:
++            (repo / name).write_text('b\n')
++        diff = subprocess.check_output(['git', '-C', str(repo), 'diff'], text=True)
++        return diff
++
++    @unittest.skipUnless(shutil.which('git'), 'git is required')
++    def test_space_in_filename_is_linted_with_its_real_name(self):
++        diff = self.git_diff(['my notes.yaml'])
++        files = lint.split_diff(diff)
++        self.assertEqual(list(files), ['my notes.yaml'])
++        ask, calls = AskWith(0.9).ask()
++        findings = lint.lint_diff(diff, rules({**RULE, 'paths': ['*.yaml']}), ask)
++        self.assertEqual([f.path for f in findings], ['my notes.yaml'])
++
++    @unittest.skipUnless(shutil.which('git'), 'git is required')
++    def test_non_ascii_filename_is_linted_with_its_real_name(self):
++        diff = self.git_diff(['café.yaml'])
++        self.assertEqual(list(lint.split_diff(diff)), ['café.yaml'])
++        findings = lint.lint_diff(diff, rules({**RULE, 'paths': ['*.yaml']}), AskWith(0.9).ask()[0])
++        self.assertEqual([f.path for f in findings], ['café.yaml'])
++
++
++class AskWith:
++    def __init__(self, score):
++        self.score = score
++
++    def ask(self):
++        def ask(state, questions):
++            return {'answers': {k: {'noul': self.score} for k in questions}}
++        return ask, []
++
++
+ class Coverage(unittest.TestCase):
+     def test_an_empty_diff_reports_zero_files_so_a_silent_pass_is_visible(self):
+         self.assertEqual(lint.coverage('', rules(RULE)), (0, 0))
