@@ -187,7 +187,9 @@
                           (if (= :coding (:part (first (filter #(= label (:label %)) rows))))
                             (str/join "  " (for [r results]
                                              (format "%s %s %.0f min" (if (passed? r) "✅" "❌") (:task r) (double (:minutes r)))))
-                            (str/join (map #(if (passed? %) "✅" "❌") results)))
+                            ;; The results are in the order of the tasks.
+                            (str/join "  " (for [rs (partition-by :task results)]
+                                             (str (:task (first rs)) " " (str/join (map #(if (passed? %) "✅" "❌") rs))))))
                           (when running? (str "\n    ▸ " (:text now-running))))))
          (when-let [rs (seq (speeds (:id v)))]
            (format "\n  %-14s writing %.1f tokens/s, reading %.0f (average of %d rounds, without draft models)" "speed"
