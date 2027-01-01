@@ -1,5 +1,6 @@
 ;; oxinfer 0.0.53 does not support this model (architecture lfm3).
 {:name "Minico M2.1 1.7B"
+ :inputs #{:text}
  :downloads [{:repo "Mincofficial/Minico-M2.1-1.7B-GGUF"
               :revision "6be0a2d192e956ad2137a7c339e837c1c6c14c57"
               :files ["Minico-M2.1-1.7B-Q6_K.gguf"

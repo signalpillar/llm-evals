@@ -48,4 +48,13 @@ for bad in ['', 'abc', '30m1h', '1h1h', '10', '1h 30m', '-5s', '5x', 'h']:
                        :parameters {:type "object"
                                     :properties {:url {:type "string" :description "The URL to fetch."}}
                                     :required ["url"]}}}]
-   :check [:tool "web_fetch" "huggingface\\.co/LoyalAI/loyal-6gb"]}]}
+   :check [:tool "web_fetch" "huggingface\\.co/LoyalAI/loyal-6gb"]}]
+
+ ;; The images command runs these with each variant that has :image-args.
+ ;; The rows of the photo are slanted, so the model must connect each name with the correct price.
+ :image-tasks
+ [{:id "receipt"
+   :image "inputs/receipt.jpeg"
+   :runs 3
+   :prompt "This photo shows a restaurant bill. Reply with one line that has four numbers, separated by spaces: the table number, the price of the Camden Pale Ale, the price of the Smash Avo Beef, and the total."
+   :check [:regex "\\b30\\b[^\\d\\n]+4\\.50?\\b[^\\d\\n]+12\\.95\\b[^\\d\\n]+50\\.30?\\b"]}]}

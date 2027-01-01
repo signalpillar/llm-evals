@@ -77,29 +77,29 @@ xychart-beta
 <summary><b>All variants and all numbers</b></summary>
 
 <!-- results:start -->
-| Variant | logic | code | long-log | tool | Decode (tokens/s) | Prompt (tokens/s) | Output tokens per run | Minutes per run |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| gemma4-e4b-ane-think | 1/1 | 0/1 | 1/1 | 1/1 | 22.3 (total time) | - | 6307 | 4.7 |
-| gemma4-e4b-ane | 1/1 | 0/1 | 1/1 | 1/1 | 45.9 | 1373 | 2143 | 0.9 |
-| glimmer-llamacpp | 1/1 | 1/1 | 1/1 | 1/1 | 4.9 | 73 | 4860 | 17.9 |
-| glimmer-llamacpp-draft | 3/3 | 3/3 | 3/3 | 3/3 | 10.1 | 94 | 4795 | 8.3 |
-| glimmer-oxinfer | 1/1 | 1/1 | 1/1 | 1/1 | 5.0 | 93 | 5219 | 18.5 |
-| glimmer-oxinfer-draft | 1/1 | 1/1 | 1/1 | 1/1 | 7.3 | 84 | 5388 | 13.3 |
-| ora-3.1bpw-draft | 3/3 | 3/3 | 2/3 | 3/3 | 11.6 | 89 | 5884 | 8.9 |
-| ora-2.5bpw-draft | 3/3 | 3/3 | 3/3 | 3/3 | 10.4 | 94 | 4435 | 7.5 |
-| ora-3.1bpw | 1/1 | 1/1 | 0/1 | 1/1 | 5.5 | 80 | 8792 | 28.1 |
-| ora-2.5bpw | 1/1 | 1/1 | 1/1 | 1/1 | 5.9 | 79 | 4665 | 14.3 |
-| inkling-iq3s | 3/3 | 3/3 | 3/3 | 3/3 | 19.9 | 171 | 2770 | 2.5 |
-| inkling-iq3s-draft | 1/1 | 1/1 | 1/1 | 1/1 | 20.6 | 189 | 2819 | 2.7 |
-| inkling-q2kxl | 3/3 | 3/3 | 3/3 | 3/3 | 20.9 | 180 | 3744 | 3.1 |
-| loyal-llamacpp | 1/1 | 0/1 | 1/1 | 1/1 | 9.2 | 100 | 7451 | 14.6 |
-| minico-llamacpp-medium | 3/3 | 0/3 | 1/3 | 3/3 | 48.8 | 1234 | 14108 | 4.8 |
-| minico-llamacpp-low | 3/3 | 0/3 | 0/3 | 3/3 | 49.8 | 1603 | 10183 | 3.4 |
-| minico-llamacpp-medium-16k | 3/3 | 0/3 | 2/3 | 3/3 | 49.5 | 1759 | 25850 | 8.7 |
-| neutrino2-draft | 3/3 | 3/3 | 3/3 | 3/3 | 57.9 | 355 | 2149 | 0.9 |
-| neutrino2 | 1/1 | 1/1 | 1/1 | 1/1 | 34.7 | 329 | 2053 | 1.2 |
-| qwen4-iq4xs-draft | 3/3 | 2/3 | 3/3 | 3/3 | 29.8 | 274 | 1919 | 1.2 |
-| qwen4-iq4xs | 1/1 | 1/1 | 1/1 | 1/1 | 23.2 | 321 | 1850 | 1.7 |
+| Variant | logic | code | long-log | tool | image | Decode (tokens/s) | Prompt (tokens/s) | Output tokens per run | Minutes per run |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| gemma4-e4b-ane-think | 1/1 | 0/1 | 1/1 | 1/1 | - | 22.3 (total time) | - | 6307 | 4.7 |
+| gemma4-e4b-ane | 1/1 | 0/1 | 1/1 | 1/1 | - | 45.9 | 1373 | 2143 | 0.9 |
+| glimmer-llamacpp | 1/1 | 1/1 | 1/1 | 1/1 | - | 4.9 | 73 | 4860 | 17.9 |
+| glimmer-llamacpp-draft | 3/3 | 3/3 | 3/3 | 3/3 | - | 10.1 | 94 | 4795 | 8.3 |
+| glimmer-oxinfer | 1/1 | 1/1 | 1/1 | 1/1 | - | 5.0 | 93 | 5219 | 18.5 |
+| glimmer-oxinfer-draft | 1/1 | 1/1 | 1/1 | 1/1 | - | 7.3 | 84 | 5388 | 13.3 |
+| ora-3.1bpw-draft | 3/3 | 3/3 | 2/3 | 3/3 | - | 11.6 | 89 | 5884 | 8.9 |
+| ora-2.5bpw-draft | 3/3 | 3/3 | 3/3 | 3/3 | - | 10.4 | 94 | 4435 | 7.5 |
+| ora-3.1bpw | 1/1 | 1/1 | 0/1 | 1/1 | - | 5.5 | 80 | 8792 | 28.1 |
+| ora-2.5bpw | 1/1 | 1/1 | 1/1 | 1/1 | - | 5.9 | 79 | 4665 | 14.3 |
+| inkling-iq3s | 3/3 | 3/3 | 3/3 | 3/3 | - | 19.9 | 171 | 2770 | 2.5 |
+| inkling-iq3s-draft | 1/1 | 1/1 | 1/1 | 1/1 | - | 20.6 | 189 | 2819 | 2.7 |
+| inkling-q2kxl | 3/3 | 3/3 | 3/3 | 3/3 | - | 20.9 | 180 | 3744 | 3.1 |
+| loyal-llamacpp | 1/1 | 0/1 | 1/1 | 1/1 | text only | 9.2 | 100 | 7451 | 14.6 |
+| minico-llamacpp-medium | 3/3 | 0/3 | 1/3 | 3/3 | text only | 48.8 | 1234 | 14108 | 4.8 |
+| minico-llamacpp-low | 3/3 | 0/3 | 0/3 | 3/3 | text only | 49.8 | 1603 | 10183 | 3.4 |
+| minico-llamacpp-medium-16k | 3/3 | 0/3 | 2/3 | 3/3 | text only | 49.5 | 1759 | 25850 | 8.7 |
+| neutrino2-draft | 3/3 | 3/3 | 3/3 | 3/3 | text only | 57.9 | 355 | 2149 | 0.9 |
+| neutrino2 | 1/1 | 1/1 | 1/1 | 1/1 | text only | 34.7 | 329 | 2053 | 1.2 |
+| qwen4-iq4xs-draft | 3/3 | 2/3 | 3/3 | 3/3 | - | 29.8 | 274 | 1919 | 1.2 |
+| qwen4-iq4xs | 1/1 | 1/1 | 1/1 | 1/1 | - | 23.2 | 321 | 1850 | 1.7 |
 <!-- results:end -->
 
 - Each task column shows the passed runs. The second number is the number of runs.

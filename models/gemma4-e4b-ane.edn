@@ -3,6 +3,7 @@
 ;; The server does not send the thinking text, only the answer (:hidden-thinking).
 ;; The context is fixed at 8,192 tokens, for the prompt and the answer together.
 {:name "Gemma 4 E4B on the Apple Neural Engine"
+ :inputs #{:text :image}
  :downloads [{:repo "KamilPyc/gemma-4-E4B-it-coreai"
               :revision "669dbaf13b98ecd08aa8a73ac384fe99bcb0d854"
               :files ["gemma-4-E4B-it_coreai_8k_vision.litertlm"]}]
@@ -15,4 +16,6 @@
    :request {:reasoning_effort "high"}}
   {:id "gemma4-e4b-ane"
    :engine :litert
+   ;; The model file contains the image part.
+   :image-args []
    :request {:reasoning_effort "none"}}]}

@@ -1,9 +1,12 @@
 ;; Inkling-2-Mini is the base model of Neutrino-2. This version runs in stock llama.cpp.
 {:name "Inkling-2-Mini 26.4B, GSQ-RCO quantization"
+ :inputs #{:text :image}
  :downloads [{:repo "ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF"
               :revision "8b0c21abbd86a247864dfe7053506a0cd05441bb"
               :files ["Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf"
-                      "dspark-Inkling-2-Mini-Q8_0.gguf"]}]
+                      "dspark-Inkling-2-Mini-Q8_0.gguf"
+                      ;; For images.
+                      "mmproj-Inkling-2-Mini-BF16.gguf"]}]
  ;; The temperature is the default of the base model. The effort is the same as for Neutrino-2.
  :request {:temperature 1.0 :reasoning_effort "medium"}
  :variants
@@ -11,7 +14,8 @@
    :engine :llama
    :coding {:thinking "medium"}
    :runs 3
-   :model "model/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf"}
+   :model "model/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf"
+   :image-args ["--mmproj" "model/mmproj-Inkling-2-Mini-BF16.gguf"]}
   ;; On a base M5 this draft model gives no gain for code, and it makes prose slower.
   {:id "inkling-iq3s-draft"
    :engine :llama

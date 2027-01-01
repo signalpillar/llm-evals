@@ -317,7 +317,20 @@
   (when (:low-power-mode (conditions))
     (fail "Low Power Mode is on. It makes the speeds invalid. Turn it off and run again.")))
 
-(defn compare-variant [{:keys [id request runs hidden-thinking] :or {runs 1} :as variant}]
+(defn message-content
+  "The prompt of a task, with its long log or its image."
+  [{:keys [prompt image] :as task}]
+  (cond
+    image [{:type "text" :text prompt}
+           {:type "image_url"
+            :image_url {:url (str "data:image/jpeg;base64,"
+                                  (.encodeToString (java.util.Base64/getEncoder) (fs/read-all-bytes (path image))))}}]
+    (:long-log task) (str (long-log) "\n\n" prompt)
+    :else prompt))
+
+(defn compare-variant
+  "Run the tasks with one variant and write results/<dir>/<id>.edn."
+  [{:keys [id request runs hidden-thinking] :or {runs 1} :as variant} tasks dir]
   (println "\n==" id)
   (check-power)
   (with-server variant
@@ -327,9 +340,9 @@
       (chat (merge request {:messages [{:role "user" :content "Say hi."}] :max_tokens 16}))
       (let [start (conditions)
             results
-            (vec (for [{:keys [prompt tools check] :as task} (:tasks config)
-                       run (range runs)]
-                   (let [content (if (:long-log task) (str (long-log) "\n\n" prompt) prompt)
+            (vec (for [{:keys [tools check] :as task} tasks
+                       run (range (or (:runs task) runs))]
+                   (let [content (message-content task)
                          r (chat (cond-> (merge (update (:request config) :seed + run) request
                                                 {:messages [{:role "user" :content content}]})
                                    tools (assoc :tools tools)))
@@ -339,8 +352,8 @@
                                       (double (or (tokens-per-second hidden-thinking r) 0)) (double (or (:ttft-s r) 0))
                                       (double (:total-s r))))
                      r)))]
-        (fs/create-dirs (path "results"))
-        (spit (path "results" (str id ".edn"))
+        (fs/create-dirs (path "results" dir))
+        (spit (path "results" dir (str id ".edn"))
               (with-out-str ((requiring-resolve 'clojure.pprint/pprint)
                              {:variant id :conditions {:start start :end (conditions)} :results results})))))))
 
@@ -349,7 +362,14 @@
   [ids]
   (doseq [v variants
           :when (or (empty? ids) (some #(or (= % (:id v)) (= % (:model-id v))) ids))]
-    (compare-variant v)))
+    (compare-variant v (:tasks config) "")))
+
+(defn compare-images
+  "Run the image tasks with the given models or variants that read images. Without ids, run all of them."
+  [ids]
+  (doseq [v variants
+          :when (and (:image-args v) (or (empty? ids) (some #(or (= % (:id v)) (= % (:model-id v))) ids)))]
+    (compare-variant (update v :args concat (:image-args v)) (:image-tasks config) "images")))
 
 ;; ---- Coding test
 
@@ -386,7 +406,17 @@
 
 ;; ---- Report
 
-(defn row [{:keys [id hidden-thinking]}]
+(defn image-result
+  "The passed image runs of a variant, or - when it is not tested with images."
+  [{:keys [id model-id]}]
+  (let [f (path "results/images" (str id ".edn"))]
+    (cond
+      (not (get-in models [model-id :inputs :image])) "text only"
+      (fs/exists? f) (let [rs (:results (edn/read-string (slurp f)))]
+                       (str (count (filter :passed rs)) "/" (count rs)))
+      :else "-")))
+
+(defn row [{:keys [id hidden-thinking] :as variant}]
   (let [f (path "results" (str id ".edn"))]
     (when (fs/exists? f)
       (let [{rs :results c :conditions} (edn/read-string (slurp f))
@@ -397,8 +427,8 @@
                          :let [t (filter #(= id (:task %)) rs)]]
                      (str (count (filter :passed t)) "/" (count t)))
             long-log (first (filter #(= "long-log" (:task %)) rs))]
-        (format "| %s | %s | %.1f%s | %s | %d | %.1f |"
-                id (str/join " | " passes)
+        (format "| %s | %s | %s | %.1f%s | %s | %d | %.1f |"
+                id (str/join " | " passes) (image-result variant)
                 (/ (sum :tokens) (- (sum :total-s) (if hidden-thinking 0 (sum #(or (:ttft-s %) 0)))))
                 (str (when low-power? " (low power)") (when hidden-thinking " (total time)"))
                 (if hidden-thinking "-" (format "%.0f" (/ (:prompt-tokens long-log) (:ttft-s long-log))))
@@ -417,8 +447,8 @@
   "Write the two results tables into README.md."
   []
   (let [head (str "| Variant | " (str/join " | " (map :id (:tasks config)))
-                  " | Decode (tokens/s) | Prompt (tokens/s) | Output tokens per run | Minutes per run |")
-        line (str "|---|" (str/join (repeat (+ 4 (count (:tasks config))) "---:|")))]
+                  " | image | Decode (tokens/s) | Prompt (tokens/s) | Output tokens per run | Minutes per run |")
+        line (str "|---|" (str/join (repeat (+ 5 (count (:tasks config))) "---:|")))]
     (put-table "results" (str/join "\n" (concat [head line] (keep row variants))))
     (println)
     (put-table "coding" (coding/table))))
@@ -434,7 +464,7 @@
         id (get recommended id (or id variant))
         v (first (filter #(= id (:id %)) variants))
         v (when v (-> (assoc v :ctx-size (get-in config [:serve :ctx-size]))
-                      (update :args concat (:serve-args v))))]
+                      (update :args concat (:image-args v))))]
     (when-not v (fail (str "unknown variant " id ". Recommended: " (str/join " " (sort (keys recommended))))))
     (when-not (every? #(fs/exists? (path "model" %)) (mapcat :files (:downloads (models (:model-id v)))))
       (fail (str "the files of " id " are missing. Run: bb scripts/evals.clj setup " (:model-id v))))
@@ -453,10 +483,11 @@
 (let [[cmd & args] *command-line-args*]
   (cond
     (= cmd "compare") (compare-all args)
+    (= cmd "images") (compare-images args)
     (= cmd "setup") (setup args)
     (= cmd "serve") (serve args)
     (= cmd "code") (code args)
     (= cmd "fetch-models") (fetch-models args)
     (commands cmd) ((commands cmd))
-    :else (do (println "commands:" (str/join " " (sort (conj (keys commands) "code" "compare" "fetch-models" "serve" "setup"))))
+    :else (do (println "commands:" (str/join " " (sort (conj (keys commands) "code" "compare" "fetch-models" "images" "serve" "setup"))))
               (System/exit (if cmd 1 0)))))

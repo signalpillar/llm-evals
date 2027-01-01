@@ -1,5 +1,6 @@
 ;; Loyal needs its own patched llama.cpp. The folder loyal/ builds it.
 {:name "Loyal 6GB"
+ :inputs #{:text}
  :downloads []
  :setup ["bb" "loyal/scripts/loyal.clj" "setup"]
  :request {:temperature 1.0 :top_p 0.95 :top_k 20 :presence_penalty 1.5}
