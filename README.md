@@ -453,8 +453,13 @@ The numbers are from their makers.
 | [Inkling-2-Mini GSQ-RCO](https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF), Q2_K_XL | 9.1 GiB | A smaller file that keeps 98.0%. |
 | [Qwen4 35B](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF), UD-Q4_K_XL | 34.1 GiB | The choice of Unsloth for Macs with 32 GB. It needs 23.4 GiB of memory, so close other apps. |
 | [Caveling-2-Mini GSQ-RCO](https://huggingface.co/caveman-so/caveling-2-mini-GSQ-RCO-GGUF), IQ3_S | 10.8 GiB | Inkling-2-Mini, changed to think less. |
+| [Gemma 4 12B](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF), Q4_K_M | 6.6 GiB | A larger Gemma 4 than the E4B that failed the code task. It has a draft model of 0.4 GiB. |
+| [Ornith 1.0 9B](https://huggingface.co/ornith-ai/Ornith-1.0-9B-GGUF), Q4_K_M | 5.2 GiB | The smallest file in this list. |
 
-All have the Apache 2.0 license.
+Ornith has the MIT license, and the others have the Apache 2.0 license.
+
+Related article: [How to set up a local coding agent on macOS](https://ikyle.me/blog/2026/how-to-setup-a-local-coding-agent-on-macos).
+It uses Gemma 4 with llama.cpp and the agent `pi`.
 
 ### Next engine: OXIL with HYPREX
 
