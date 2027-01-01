@@ -466,56 +466,18 @@ The changes that each model made are in `results/coding/*.patch`.
 
 ## What we learned
 
-**About speed**
-
-- File size does not tell the speed.
-  The number of weights that are active for each token is more important.
-  Glimmer has 27.9 billion weights, and Neutrino-2 has 26.4 billion.
-  Neutrino-2 is more than 5 times faster here.
-  Its base model, Inkling-2-Mini, does the work of only 5.4 billion weights for each token.
-  See [the numbers for all models](docs/MODELS.md#number-of-weights).
-- A smaller file of the same model is not always a good trade.
-  Inkling-2-Mini Q2_K_XL saves 1.5 GiB and is 5% faster than IQ3_S, but it solved 3 of 9 coding tasks instead of 6.
-  The short tasks did not show this difference: both files passed 12 of 12.
-- Close other programs during a speed test.
-  The same short tasks ran at 15 tokens/s on a busy Mac, and at 21 later.
-- A closed runtime is not the main reason for the speed of Neutrino-2.
-  Without draft models, Neutrino-2 makes 35 tokens/s, Inkling-2-Mini in llama.cpp 20, and Glimmer 5 to 6.
-- A draft model does not always help.
-  Inkling-2-Mini has the same speed with and without it.
-- A draft model made decoding about 1.5 to 1.8 times faster in these tests.
-- Tokens per second is not the time to an answer.
-  A model that thinks less can finish earlier at the same speed.
-- Agents and long documents need fast prompt processing.
-  Here the speeds go from 73 to more than 1,300 tokens/s.
-
-**About measurement**
-
-- Low Power Mode made Minico about two times slower.
-  The script refuses to measure in this mode.
-- Keep the Mac awake.
-  With a closed lid and no external display, macOS sleeps, and in between it runs at less than half the speed.
-- The Mac gets slower during long runs.
-  One benchmark gave the opposite order of three models when it had no pauses.
-- The same seed gives the same text.
-  Two runs with one seed are one sample.
-- Draft models are very fast on text that repeats.
-  A model in a loop gets a high speed and a wrong answer.
-- Some servers do not send the thinking text.
-  Then the client can measure only the total time.
-- A wrong server setting can look like a slow model.
-  `--flash-attn on` moved a part of Inkling to the CPU and more than halved its speed.
-  High CPU use of the server showed it.
-- One agent run for each task is not enough.
-  Inkling solved 3 of 3 tasks in one run, and 1 of 3 in the next.
-- More speed did not give better agent work.
-  Neutrino-2 was 5 times faster than Glimmer for each task, and solved less than half of them.
-- Short tasks do not predict agent work.
+- **Useful is not the same as able.**
+  Glimmer solved every coding task, but needed 24 to 40 minutes for each.
+  Qwen4 solved 6 of 9, all of them in less than 10 minutes.
+- **Short tasks do not predict agent work.**
   Neutrino-2 passed all short tasks, but got stuck in a loop in a long agent run.
-- Check that a failure comes from the model.
-  In our first coding run each task failed, because the agent itself did not start.
-- Read the answers that fail.
-  Some failures are a wrong answer, and others are only a token limit.
+- **Most of the time goes into writing, and most of the text is thinking.**
+- **File size does not tell the speed.**
+  The number of weights that are active for each token is more important.
+- **A quiet Mac is necessary for a speed test.**
+  A video in the browser, another model or a closed lid changes the numbers.
+
+See [all learnings](docs/learnings.md), with the numbers.
 
 ## Next candidates
 
