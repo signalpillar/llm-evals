@@ -1,0 +1,185 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..09e3570 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -24,15 +24,63 @@ READING_GUIDE = ('Unified diff of one file. Lines starting with + were added, -
+ Finding = namedtuple('Finding', 'rule path score')
+ 
+ 
++def unquote_git_path(spec):
++    """Decode the path of a `+++` line back to the real file name, or None if it is not one.
++
++    Git appends a tab (sometimes followed by a timestamp) after the path, and it C-quotes
++    paths with spaces or non-ASCII bytes, escaping those bytes in octal -- for example
++    `"b/caf\\303\\251.yaml"` for `b/café.yaml`. Without decoding that, rules whose globs
++    should match silently never see the file and findings would show the escaped name.
++    """
++    path = spec.split('\t', 1)[0]
++    quoted = path.startswith('"')
++    if quoted:
++        path = path[1:]
++    if not path.startswith('b/'):
++        return None  # e.g. /dev/null on the +++ line of a deletion
++    path = path[2:]
++    if not quoted:
++        return path
++    if path.endswith('"'):
++        path = path[:-1]
++    escapes = {'a': '\a', 'b': '\b', 'f': '\f', 'n': '\n', 'r': '\r',
++               't': '\t', 'v': '\v', 'e': '\x1b', '"': '"', '\\': '\\'}
++    decoded, saw_octal, i = '', False, 0
++    while i < len(path):
++        char = path[i]
++        if char == '\\' and i + 1 < len(path):
++            escape = path[i + 1]
++            if escape in escapes:
++                decoded += escapes[escape]
++                i += 2
++                continue
++            if escape in '01234567':
++                decoded += chr(int(path[i + 1:i + 4], 8))
++                saw_octal = True
++                i += 4
++                continue
++        decoded += char
++        i += 1
++    if saw_octal:
++        try:
++            decoded = decoded.encode('latin-1').decode('utf-8')
++        except UnicodeError:
++            pass  # not valid UTF-8 after all; leave the raw bytes as latin-1 text
++    return decoded
++
++
+ def split_diff(text):
+     """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
++        match = re.search(r'(?m)^\+\+\+ (.*)$', section)
+         if not match:
+             continue
++        path = unquote_git_path(match.group(1))
++        if path is None:
++            continue
+         hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        files[path] = hunks
+     return files
+ 
+ 
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..85c0f54 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -4,6 +4,9 @@ A diff must never be judged by rules that do not apply to its files,
+ and a half-answered request must fail rather than pass as clean.
+ """
+ import json
++import os
++import shutil
++import subprocess
+ import tempfile
+ import unittest
+ from pathlib import Path
+@@ -118,6 +121,88 @@ class SplitDiff(unittest.TestCase):
+         self.assertTrue(all(len(c) <= 100 for c in chunks))
+ 
+ 
++# Real `git diff` output (git 2.98) for a change to a file whose name has a space:
++# git appends a tab after the path. And for a non-ASCII name it C-quotes the path
++# and escapes the UTF-8 bytes in octal. Both used to defeat the `*.yaml` glob.
++QUOTED_DIFF_NAMES = '''diff --git "a/caf\\303\\251.yaml" "b/caf\\303\\251.yaml"
++index c92d8cc..92f2e7c 100644
++--- "a/caf\\303\\251.yaml"
+++++ "b/caf\\303\\251.yaml"
++@@ -1 +1,3 @@
++ steps:
+++  - y
++diff --git a/my notes.yaml b/my notes.yaml
++index 7898192..4ac2bee 100644
++--- a/my notes.yaml\t
+++++ b/my notes.yaml\t
++@@ -1 +1,3 @@
++ a
+++b
++'''
++
++
++class UnquoteGitPath(unittest.TestCase):
++    def test_plain_path_keeps_its_name(self):
++        self.assertEqual(lint.unquote_git_path('b/plain.yaml'), 'plain.yaml')
++
++    def test_trailing_tab_and_timestamp_are_stripped(self):
++        self.assertEqual(lint.unquote_git_path('b/my notes.yaml\t2026-02-05 10:00:00.000000000 +0000'),
++                         'my notes.yaml')
++
++    def test_octal_escaped_non_ascii_name_is_decoded_back_to_utf8(self):
++        self.assertEqual(lint.unquote_git_path('"b/caf\\303\\251.yaml"'), 'caf\u00e9.yaml')
++
++    def test_quoted_path_with_escaped_quote_and_backslash(self):
++        self.assertEqual(lint.unquote_git_path('"b/a \\\"b\\\\.yaml"'), 'a "b\\.yaml')
++
++    def test_dev_null_is_not_a_file(self):
++        self.assertIsNone(lint.unquote_git_path('/dev/null'))
++
++
++class SplitDiffWithAwkwardNames(unittest.TestCase):
++    def test_real_git_diff_names_with_spaces_and_non_ascii_are_decoded(self):
++        self.assertEqual(list(lint.split_diff(QUOTED_DIFF_NAMES)), ['caf\u00e9.yaml', 'my notes.yaml'])
++
++
++class SplitDiffRealGit(unittest.TestCase):
++    """End-to-end: run a real `git diff` and make sure the awkward names survive it."""
++
++    @classmethod
++    def setUpClass(cls):
++        if not shutil.which('git'):
++            raise unittest.SkipTest('git is not installed')
++        cls.dir = tempfile.mkdtemp()
++        cls.addClassCleanup(shutil.rmtree, cls.dir, True)
++
++        def git(*args):
++            subprocess.run(['git', *args], cwd=cls.dir, check=True,
++                           env={**os.environ, 'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t',
++                                'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'},
++                           capture_output=True)
++
++        git('init', '-q')
++        for name in ('my notes.yaml', 'caf\u00e9.yaml'):
++            (Path(cls.dir) / name).write_text('steps:\n')
++        git('add', '.')
++        git('commit', '-qm', 'init')
++        for name in ('my notes.yaml', 'caf\u00e9.yaml'):
++            with open(Path(cls.dir) / name, 'a') as f:
++                f.write('  - step\n')
++        cls.diff = subprocess.run(['git', 'diff'], cwd=cls.dir, check=True, capture_output=True).stdout.decode('utf-8')
++
++    def test_real_git_diff_yields_the_real_file_names(self):
++        self.assertEqual(sorted(lint.split_diff(self.diff)), ['caf\u00e9.yaml', 'my notes.yaml'])
++
++    def test_a_glob_rule_reaches_them_and_findings_show_the_real_names(self):
++        rule = guidelines.load_rules([write_rules({**RULE, 'paths': ['*.yaml']})])[0]
++
++        def ask(state, questions):
++            return {'answers': {k: {'noul': 0.9} for k in questions}}
++
++        findings = lint.lint_diff(self.diff, [rule], ask)
++        self.assertEqual(sorted(f.path for f in findings), ['caf\u00e9.yaml', 'my notes.yaml'])
++
++
+ class Coverage(unittest.TestCase):
+     def test_an_empty_diff_reports_zero_files_so_a_silent_pass_is_visible(self):
+         self.assertEqual(lint.coverage('', rules(RULE)), (0, 0))
+@@ -150,6 +235,11 @@ class LintDiff(unittest.TestCase):
+         with self.assertRaises(RuntimeError):
+             lint.lint_diff(DIFF, rules(RULE), lambda state, qs: {'answers': {}})
+ 
++    def test_a_yaml_rule_is_asked_about_files_with_spaces_and_non_ascii_names(self):
++        ask, calls = self.ask_with(0.0)
++        lint.lint_diff(QUOTED_DIFF_NAMES, rules({**RULE, 'paths': ['*.yaml']}), ask)
++        self.assertEqual(sorted(call[0] for call in calls), ['caf\u00e9.yaml', 'my notes.yaml'])
++
+ 
+ if __name__ == '__main__':
+     unittest.main()

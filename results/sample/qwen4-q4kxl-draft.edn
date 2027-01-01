@@ -1,0 +1,65 @@
+{:variant "qwen4-q4kxl-draft",
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "5%",
+   :swap-used "12570.81M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "5%",
+   :swap-used "14293.75M"}},
+ :results
+ [{:passed true,
+   :task "logic",
+   :content
+   "## Setting Up\n\n**Step 1: Count multiples of 3 or 5 (from 1 to 1000).**\n\n- Multiples of 3: ⌊1000/3⌋ = 333\n- Multiples of 5: ⌊1000/5⌋ = 200\n- Multiples of 15: ⌊1000/15⌋ = 66\n\nBy inclusion–exclusion:\n$$333 + 200 - 66 = 467$$\n\n**Step 2: Remove those that are also divisible by 7.**\n\nA number divisible by 3 or 5 *and* by 7 must be divisible by lcm(3,7) = 21 or by lcm(5,7) = 35.\n\n- Multiples of 21: ⌊1000/21⌋ = 47\n- Multiples of 35: ⌊1000/35⌋ = 28\n- Multiples of lcm(21, 35) = 105: ⌊1000/105⌋ = 9\n\n$$47 + 28 - 9 = 66$$\n\n**Step 3: Subtract.**\n\n$$467 - 66 = 401$$\n\n**401**",
+   :ttft-s 0.3236662501003593,
+   :tools [],
+   :reasoning
+   "We need integers from 1 to 1000 divisible by 3 or 5, but not by 7.\n\nCount divisible by 3 or 5: floor(1000/3)=333, floor(1000/5)=200, floor(1000/15)=66. Total = 333+200-66 = 467.\n\nNow subtract those divisible by 3 or 5 AND by 7, i.e., divisible by 21 or 35 (lcm(3,7)=21, lcm(5,7)=35).\n\nCount divisible by 21 or 35: floor(1000/21)=47, floor(1000/35)=28, floor(1000/lcm(21,35)=105)=9. Total = 47+28-9 = 66.\n\nAnswer: 467 - 66 = 401.",
+   :finish "stop",
+   :prompt-tokens 55,
+   :tokens 559,
+   :decode-tps 49.83482984205912,
+   :total-s 11.520744958193973}
+  {:passed true,
+   :task "code",
+   :content
+   "```python\nimport re\n\n_DURATION_RE = re.compile(r'^(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$')\n_UNIT_SECONDS = {'d': 86400, 'h': 3600, 'm': 60, 's': 1}\n\n\ndef parse_duration(s):\n    \"\"\"\n    Convert a duration string into a total number of seconds (int).\n\n    Supported units: d (days), h (hours), m (minutes), s (seconds).\n    Each unit may appear at most once and must appear in the order d, h, m, s.\n\n    >>> parse_duration('1h30m')\n    5400\n    >>> parse_duration('45s')\n    45\n    >>> parse_duration('2d4h')\n    187200\n    >>> parse_duration('0s')\n    0\n\n    Raises ValueError for anything else (including the empty string).\n    \"\"\"\n    if not isinstance(s, str):\n        raise ValueError('duration must be a string, got %r' % (type(s).__name__,))\n\n    match = _DURATION_RE.match(s)\n    if match is None or not any(match.groups()):\n        raise ValueError('invalid duration: %r' % (s,))\n\n    total = 0\n    for value, unit in zip(match.groups(), 'dhms'):\n        if value is not None:\n            total += int(value) * _UNIT_SECONDS[unit]\n    return total\n\n\nif __name__ == '__main__':\n    assert parse_duration('1h30m') == 5400\n    assert parse_duration('45s') == 45\n    assert parse_duration('2d4h') == 187200\n    assert parse_duration('1d2h3m4s') == 93784\n    assert parse_duration('0')if False else True  # placeholder\n    for bad in ['', 'h', '1', '1x', '1h1h', '1m1h', '1h 30m', '-1h', '1.5h',\n                '+1h', ' 1h', '1h ', 's45', '1h30m45s2d', '1D30M']:\n        try:\n            parse_duration(bad)\n        except ValueError:\n            pass\n        else:\n            raise AssertionError('should have raised for %r' % bad)\n    print('ok')\n```",
+   :ttft-s 0.4284249171614647,
+   :tools [],
+   :reasoning
+   "We need to write parse_duration(s) that parses strings like '1h30m', '45s', '2d4h'. Units d, h, m, s. Each unit at most once, in order d, h, m, s. Raise ValueError for other inputs, including empty string.\n\nConsiderations: numbers should be non-negative integers presumably. Should we require digits? Let's require digits (one or more), no signs, no whitespace. Also should the string be non-empty and must have at least one component? Empty string raises ValueError.\n\nImplement with regex: `^(\\d+d)?(\\d+h)?(\\d+m)?(\\d+s)?$` and ensure at least one group matched. But regex alone would allow \"1s1h\"? No because order fixed. But it would allow \"1m1s\" fine. However it wouldn't allow \"1h1m\" reversed... it would reject since regex requires order — actually regex `^(\\d+d)?(\\d+h)?(\\d+m)?(\\d+s)?$` requires order d,h,m,s, so \"1h1d\" would fail. Good.\n\nBut careful: does regex handle \"1h\" -> groups: d=None, h='1', m=None, s=None. Fine.\n\nAlso should we allow just \"0s\"? Probably yes. Let's also validate digits are non-empty and maybe disallow leading zeros? Keep simple.\n\nWrite manual parsing too maybe. I'll write with regex but also manual validation. Let's do a manual approach for clarity and robustness:\n\n```python\nimport re\n\n_DURATION_RE = re.compile(r'^(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$')\n\ndef parse_duration(s):\n    if not isinstance(s, str):\n        raise ValueError(...)\n    m = _DURATION_RE.match(s)\n    if not m or not any(m.groups()):\n        raise ValueError(f\"invalid duration: {s!r}\")\n    units = {'d': 86400, 'h': 3600, 'm': 60, 's': 1}\n    total = 0\n    for value, unit in zip(m.groups(), 'dhms'):\n        if value is not None:\n            total += int(value) * units[unit]\n    return total\n```\n\nEdge: strings with whitespace like \" 1h\" would fail. Good.\n\nMaybe also allow \"0\"? No unit -> ValueError. Good.\n\nReturn code block only.\n\nMaybe also add doctests? Just code block. Include a few asserts? The instruction: \"Reply with one Python code block only.\" I'll include function plus maybe tests in comments. Keep it clean.\n\nAlso consider disallowing very weird inputs like \"1h30m\" ok. What about \"+1h\"? rejected. \"1.5h\"? rejected.\n\nI'll write it.",
+   :finish "stop",
+   :prompt-tokens 120,
+   :tokens 1208,
+   :decode-tps 43.39657625766183,
+   :total-s 28.297407209174708}
+  {:passed true,
+   :task "long-log",
+   :content "req-7f3a9",
+   :ttft-s 12.652873042039573,
+   :tools [],
+   :reasoning
+   "Find the billing FAILED entry: 2026-12-01T10:01:37Z service=billing id=req-7f3a9 status=FAILED ms=401.",
+   :finish "stop",
+   :prompt-tokens 5850,
+   :tokens 56,
+   :decode-tps 46.721610108331106,
+   :total-s 13.83250941708684}
+  {:passed true,
+   :task "tool",
+   :content "",
+   :ttft-s 0.918930749874562,
+   :tools
+   [{:name "web_fetch",
+     :arguments
+     "{\"url\":\"https://huggingface.co/LoyalAI/loyal-6gb\"}"}],
+   :reasoning "",
+   :finish "tool_calls",
+   :prompt-tokens 202,
+   :tokens 41,
+   :decode-tps 73.10079558035522,
+   :total-s 1.5206867919769138}]}

@@ -16,7 +16,7 @@
  :serve {:port 8090 :variant "neutrino2-draft" :ctx-size 32768
          :recommended {"fastest" "neutrino2-draft"
                        "good-generic" "qwen4-iq4xs-draft"
-                       "coding" "ora-2.5bpw-draft"}}
+                       "coding" "qwen4-q4kxl-draft"}}
 
  ;; The test command repeats the coding tasks this often, and makes a pause after each part.
  :coding-runs 3

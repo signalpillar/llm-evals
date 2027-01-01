@@ -5,7 +5,7 @@ It is not a general ranking of models.
 
 > [!TIP]
 > A model is useful for coding only if it solves a small task in about 10 minutes.
-> Of the models that we tested until 1 January 2027, **Qwen4 35B** and **Caveling-2-Mini** are the best ones by this rule: 6 of 9 tasks in 10 minutes.
+> Of the models that we tested until 1 January 2027, **Qwen4 35B** in the file UD-Q4_K_XL is the best one by this rule: 7 of 9 tasks, each in less than 7 minutes.
 
 ## Useful is not the same as able
 
@@ -20,6 +20,7 @@ Each model had 9 attempts:
 
 | Model | In 10 minutes | In 20 minutes | In 40 minutes |
 |---|---:|---:|---:|
+| **Qwen4 35B, UD-Q4_K_XL** | **7** | **7** | 7 |
 | **Qwen4 35B, IQ4_XS** | **6** | **6** | 6 |
 | **Caveling-2-Mini, IQ3_S** | **6** | **6** | 6 |
 | Neutrino-2 | 4 | 4 | 4 |
@@ -42,9 +43,9 @@ Without Glimmer, the solved attempts took this long:
 
 | Task | Solved, all models | Minutes of the solved attempts |
 |---|---:|---:|
-| `json-output` | 18 of 18 | 2.5 to 11 |
-| `file-names` | 7 of 18 | 5 to 12 |
-| `large-hunk` | 9 of 18 | 6 to 16 |
+| `json-output` | 21 of 21 | 2 to 11 |
+| `file-names` | 9 of 21 | 5 to 12 |
+| `large-hunk` | 11 of 21 | 5 to 16 |
 
 ### Decisions
 
@@ -62,19 +63,22 @@ The time for the four short tasks predicts how long the coding tasks take:
 | Model | Minutes for the four short tasks | Average minutes for a coding task | Solved in 10 minutes |
 |---|---:|---:|---:|
 | Neutrino-2 | 0.9 | 6.9 | 4 of 9 |
+| Qwen4 35B, UD-Q4_K_XL | 1.0 | 4.3 | **7 of 9** |
 | Qwen4 35B, IQ4_XS | 1.2 | 9.1 | **6 of 9** |
 | Caveling-2-Mini, IQ3_S | 1.9 | 9.2 | **6 of 9** |
 | Inkling-2-Mini, IQ3_S | 2.5 | 11.8 | 2 of 9 |
 | Inkling-2-Mini, Q2_K_XL | 3.1 | 12.5 | 3 of 9 |
 | Glimmer, Ora 2.5-bit | 7.5 | 34.7 | 0 of 9 |
 
-The order is the same in both time columns.
+The order is almost the same in both time columns.
+Only Neutrino-2 is out of place.
 So the `test` command takes a short sample of each model, and tests the most promising one first.
 
 - **The sample decides the order. It does not reject a model.**
   It predicts the time, but not if the code is correct.
 - **One coding run is too little to judge a model.**
   Caveling solved 1 of 3 tasks in its first run, the same as the weakest model, and then 5 of 6.
+  Qwen4 UD-Q4_K_XL solved 1 of 3 and then 6 of 6.
 
 ### Open question
 

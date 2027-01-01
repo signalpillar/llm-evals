@@ -13,7 +13,7 @@ You can run the cells of this page from the project folder, for example `runme r
 | [Glimmer, Ora quantization](#muse-glimmer-15-30b-ora-quantization) | 8.3 or 10.0 GiB | llama.cpp | Apache 2.0 |
 | [Gemma 4 E4B](#gemma-4-e4b-on-the-apple-neural-engine) | 3.7 GiB | LiteRT-LM | Apache 2.0 |
 | [Neutrino-2 26.4B](#neutrino-2-264b) | 4.5 GiB | its own, in a sandbox | limits for companies |
-| [Qwen4 35B](#qwen4-35b-iq4_xs) | 19.1 GiB, and 10.7 GiB on the SSD | llama.cpp | Apache 2.0 |
+| [Qwen4 35B](#qwen4-35b-iq4_xs) | 19.1 or 23.4 GiB, and 10.7 GiB on the SSD | llama.cpp | Apache 2.0 |
 | [Inkling-2-Mini 26.4B](#inkling-2-mini-264b-iq3_s) | 10.6 or 9.1 GiB | llama.cpp | Apache 2.0 |
 | [Caveling-2-Mini 26.4B](#caveling-2-mini-264b-iq3_s) | 10.8 GiB | llama.cpp | Apache 2.0 |
 | [Loyal 6GB](#loyal-6gb) | 5.7 GiB | patched llama.cpp | Apache 2.0 |
@@ -248,6 +248,27 @@ The second one (10.7 GiB) is a lookup table that stays on the SSD, and llama.cpp
 
 ```sh {"name":"compare-qwen4"}
 bb scripts/evals.clj compare qwen4
+```
+
+### The larger file, UD-Q4_K_XL
+
+Settings: `models/qwen4-q4kxl.edn`.
+**Use it for coding, if you can close other apps.**
+It needs 23.4 GiB of memory, and macOS gives the GPU at most about 25 GiB on a Mac with 32 GB.
+
+| | UD-Q4_K_XL | IQ4_XS |
+|---|---:|---:|
+| Size in memory | 23.4 GiB | 19.1 GiB |
+| Short tasks | 12 of 12 | 11 of 12 |
+| Speed of the short tasks | 37 tokens/s | 30 tokens/s |
+| Coding test, solved in 10 minutes | **7 of 9** | 6 of 9 |
+| Average minutes for a coding task | **4.3** | 9.1, with one run of 40 |
+
+The two files were not measured in turns, so the difference in speed is not certain.
+One more solved task of 9 can also be chance.
+
+```sh {"name":"compare-qwen4-q4kxl"}
+bb scripts/evals.clj compare qwen4-q4kxl
 ```
 
 ## Loyal 6GB

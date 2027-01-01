@@ -1,0 +1,169 @@
+{:variant "qwen4-q4kxl-draft",
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "4%",
+   :swap-used "13503.00M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "5%",
+   :swap-used "15866.94M"}},
+ :results
+ [{:passed true,
+   :task "logic",
+   :content
+   "## Setting Up\n\n**Step 1: Count multiples of 3 or 5 (from 1 to 1000).**\n\n- Multiples of 3: ⌊1000/3⌋ = 333\n- Multiples of 5: ⌊1000/5⌋ = 200\n- Multiples of 15: ⌊1000/15⌋ = 66\n\nBy inclusion–exclusion:\n$$333 + 200 - 66 = 467$$\n\n**Step 2: Remove those that are also divisible by 7.**\n\nA number divisible by 3 or 5 *and* by 7 must be divisible by lcm(3,7) = 21 or by lcm(5,7) = 35.\n\n- Multiples of 21: ⌊1000/21⌋ = 47\n- Multiples of 35: ⌊1000/35⌋ = 28\n- Multiples of lcm(21, 35) = 105: ⌊1000/105⌋ = 9\n\n$$47 + 28 - 9 = 66$$\n\n**Step 3: Subtract.**\n\n$$467 - 66 = 401$$\n\n**401**",
+   :ttft-s 0.26323124999180436,
+   :tools [],
+   :reasoning
+   "We need integers from 1 to 1000 divisible by 3 or 5, but not by 7.\n\nCount divisible by 3 or 5: floor(1000/3)=333, floor(1000/5)=200, floor(1000/15)=66. Total = 333+200-66 = 467.\n\nNow subtract those divisible by 3 or 5 AND by 7, i.e., divisible by 21 or 35 (lcm(3,7)=21, lcm(5,7)=35).\n\nCount divisible by 21 or 35: floor(1000/21)=47, floor(1000/35)=28, floor(1000/lcm(21,35)=105)=9. Total = 47+28-9 = 66.\n\nAnswer: 467 - 66 = 401.",
+   :finish "stop",
+   :prompt-tokens 55,
+   :tokens 559,
+   :decode-tps 50.321051274955735,
+   :total-s 11.35219604196027}
+  {:passed true,
+   :task "logic",
+   :content
+   "## Setting Up\n\nI need integers from 1 to 1000 divisible by 3 or 5, but **not** divisible by 7.\n\n**Step 1: Count those divisible by 3 or 5**\n\n- Divisible by 3: $\\lfloor 1000/3 \\rfloor = 333$\n- Divisible by 5: $\\lfloor 1000/5 \\rfloor = 200$\n- Divisible by 15: $\\lfloor 1000/15 \\rfloor = 66$\n\nBy inclusion–exclusion:\n$$333 + 200 - 66 = 467$$\n\n**Step 2: Remove those also divisible by 7**\n\nThese are numbers divisible by $3\\times 7 = 21$ or $5 \\times 7 = 35$.\n\n- Divisible by 21: $\\lfloor 1000/21 \\rfloor = 47$\n- Divisible by 35: $\\lfloor 1000/35 \\rfloor = 28$\n- Divisible by $105$: $\\lfloor 1000/105 \\rfloor = 9$\n\n$$47 + 28 - 9 = 66$$\n\n**Step 3: Subtract**\n\n$$467 - 66 = 401$$\n\n**401**",
+   :ttft-s 0.09951020800508559,
+   :tools [],
+   :reasoning
+   "We need count of integers 1..1000 divisible by 3 or 5, but not by 7.\n\nCount divisible by 3: floor(1000/3) = 333\nDivisible by 5: 200\nDivisible by 15: 66\nDiv by 3 or 5: 333+200-66 = 467\n\nNow subtract those divisible by 3 or 5 AND by 7, i.e., divisible by 21 or 35 (lcm with 7).\n\nDiv by 21: floor(1000/21) = 47\nDiv by 35: floor(1000/35) = 28\nDiv by 105: floor(1000/105) = 9\nSo count divisible by 7 and (3 or 5) = 47 + 28 - 9 = 66\n\nAnswer: 467 - 66 = 401.",
+   :finish "stop",
+   :prompt-tokens 55,
+   :tokens 572,
+   :decode-tps 49.2888731297879,
+   :total-s 11.689709082944319}
+  {:passed true,
+   :task "logic",
+   :content
+   "## Setting Up\n\nI need integers in $[1, 1000]$ divisible by 3 or 5, but **not** divisible by 7.\n\n**Step 1: Count divisible by 3 or 5**\n\nBy inclusion–exclusion:\n\n- Divisible by 3: $\\lfloor 1000/3 \\rfloor = 333$\n- Divisible by 5: $\\lfloor 1000/5 \\rfloor = 200$\n- Divisible by 15: $\\lfloor 1000/15 \\rfloor = 66$\n\n$$|A \\cup B| = 333 + 200 - 66 = 467$$\n\n**Step 2: Remove those that are also divisible by 7**\n\nA number divisible by (3 or 5) **and** by 7 is divisible by 21 or 35.\n\n- Divisible by 21: $\\lfloor 1000/21 \\rfloor = 47$\n- Divisible by 35: $\\lfloor 1000/35 \\rfloor = 28$\n- Divisible by 105: $\\lfloor 1000/105 \\rfloor = 9$\n\n$$47 + 28 - 9 = 66$$\n\n**Step 3: Subtract**\n\n$$467 - 66 = 401$$\n\n401",
+   :ttft-s 0.08932779100723565,
+   :tools [],
+   :reasoning
+   "We need count of integers 1..1000 divisible by 3 or 5, but not by 7.\n\nCount divisible by 3 or 5: floor(1000/3)=333, floor(1000/5)=200, floor(1000/15)=66. Total = 333+200-66 = 467.\n\nNow subtract those divisible by 3 or 5 AND by 7, i.e., divisible by 21 or 35: floor(1000/21)=47, floor(1000/35)=28, floor(1000/105)=9. So 47+28-9=66.\n\n467-66 = 401.",
+   :finish "stop",
+   :prompt-tokens 55,
+   :tokens 529,
+   :decode-tps 49.689534125127715,
+   :total-s 10.715732041047886}
+  {:passed true,
+   :task "code",
+   :content
+   "```python\nimport re\n\n_DURATION_RE = re.compile(r'^(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$')\n_UNIT_SECONDS = {'d': 86400, 'h': 3600, 'm': 60, 's': 1}\n\n\ndef parse_duration(s):\n    \"\"\"\n    Convert a duration string into a total number of seconds (int).\n\n    Supported units: d (days), h (hours), m (minutes), s (seconds).\n    Each unit may appear at most once and must appear in the order d, h, m, s.\n\n    >>> parse_duration('1h30m')\n    5400\n    >>> parse_duration('45s')\n    45\n    >>> parse_duration('2d4h')\n    187200\n    >>> parse_duration('0s')\n    0\n\n    Raises ValueError for anything else (including the empty string).\n    \"\"\"\n    if not isinstance(s, str):\n        raise ValueError('duration must be a string, got %r' % (type(s).__name__,))\n\n    match = _DURATION_RE.match(s)\n    if match is None or not any(match.groups()):\n        raise ValueError('invalid duration: %r' % (s,))\n\n    total = 0\n    for value, unit in zip(match.groups(), 'dhms'):\n        if value is not None:\n            total += int(value) * _UNIT_SECONDS[unit]\n    return total\n\n\nif __name__ == '__main__':\n    assert parse_duration('1h30m') == 5400\n    assert parse_duration('45s') == 45\n    assert parse_duration('2d4h') == 187200\n    assert parse_duration('1d2h3m4s') == 93784\n    assert parse_duration('0')if False else True  # placeholder\n    for bad in ['', 'h', '1', '1x', '1h1h', '1m1h', '1h 30m', '-1h', '1.5h',\n                '+1h', ' 1h', '1h ', 's45', '1h30m45s2d', '1D30M']:\n        try:\n            parse_duration(bad)\n        except ValueError:\n            pass\n        else:\n            raise AssertionError('should have raised for %r' % bad)\n    print('ok')\n```",
+   :ttft-s 0.46723850001581013,
+   :tools [],
+   :reasoning
+   "We need to write parse_duration(s) that parses strings like '1h30m', '45s', '2d4h'. Units d, h, m, s. Each unit at most once, in order d, h, m, s. Raise ValueError for other inputs, including empty string.\n\nConsiderations: numbers should be non-negative integers presumably. Should we require digits? Let's require digits (one or more), no signs, no whitespace. Also should the string be non-empty and must have at least one component? Empty string raises ValueError.\n\nImplement with regex: `^(\\d+d)?(\\d+h)?(\\d+m)?(\\d+s)?$` and ensure at least one group matched. But regex alone would allow \"1s1h\"? No because order fixed. But it would allow \"1m1s\" fine. However it wouldn't allow \"1h1m\" reversed... it would reject since regex requires order — actually regex `^(\\d+d)?(\\d+h)?(\\d+m)?(\\d+s)?$` requires order d,h,m,s, so \"1h1d\" would fail. Good.\n\nBut careful: does regex handle \"1h\" -> groups: d=None, h='1', m=None, s=None. Fine.\n\nAlso should we allow just \"0s\"? Probably yes. Let's also validate digits are non-empty and maybe disallow leading zeros? Keep simple.\n\nWrite manual parsing too maybe. I'll write with regex but also manual validation. Let's do a manual approach for clarity and robustness:\n\n```python\nimport re\n\n_DURATION_RE = re.compile(r'^(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$')\n\ndef parse_duration(s):\n    if not isinstance(s, str):\n        raise ValueError(...)\n    m = _DURATION_RE.match(s)\n    if not m or not any(m.groups()):\n        raise ValueError(f\"invalid duration: {s!r}\")\n    units = {'d': 86400, 'h': 3600, 'm': 60, 's': 1}\n    total = 0\n    for value, unit in zip(m.groups(), 'dhms'):\n        if value is not None:\n            total += int(value) * units[unit]\n    return total\n```\n\nEdge: strings with whitespace like \" 1h\" would fail. Good.\n\nMaybe also allow \"0\"? No unit -> ValueError. Good.\n\nReturn code block only.\n\nMaybe also add doctests? Just code block. Include a few asserts? The instruction: \"Reply with one Python code block only.\" I'll include function plus maybe tests in comments. Keep it clean.\n\nAlso consider disallowing very weird inputs like \"1h30m\" ok. What about \"+1h\"? rejected. \"1.5h\"? rejected.\n\nI'll write it.",
+   :finish "stop",
+   :prompt-tokens 120,
+   :tokens 1208,
+   :decode-tps 36.693054941603144,
+   :total-s 33.43560437508859}
+  {:passed true,
+   :task "code",
+   :content
+   "```python\nimport re\n\n# Strict grammar: optional components, each unit at most once, always in d, h, m, s order.\n_DURATION_RE = re.compile(\n    r\"^(?:([0-9]+)d)?(?:([0-9]+)h)?(?:([0-9]+)m)?(?:([0-9]+)s)?$\"\n)\n\n_UNIT_SECONDS = {\"d\": 86400, \"h\": 3600, \"m\": 60, \"s\": 1}\n\n\ndef parse_duration(s):\n    \"\"\"Convert a duration string such as '1h30m', '45s' or '2d4h' into seconds (int).\n\n    The units are 'd', 'h', 'm' and 's'. Each unit may appear at most once and the\n    units must appear in the order d, h, m, s. No whitespace, signs or bare numbers\n    are allowed, and the empty string is invalid.\n\n    Raises:\n        ValueError: if the input is not a valid duration string.\n    \"\"\"\n    if not isinstance(s, str):\n        raise ValueError(\"duration must be a string, got %r\" % (type(s).__name__,))\n\n    match = _DURATION_RE.fullmatch(s)\n    if match is None or not s:          # '' would otherwise match with all groups None\n        raise ValueError(\"invalid duration string: %r\" % (s,))\n\n    total = 0\n    for unit, raw in zip((\"d\", \"h\", \"m\", \"s\"), match.groups()):\n        if raw is not None:\n            total += int(raw) * _UNIT_SECONDS[unit]\n    return total\n\n\nif __name__ == \"__main__\":\n    assert parse_duration(\"1h30m\") == 5400\n    assert parse_duration(\"45s\") == 45\n    assert parse_duration(\"2d4h\") == 187200\n    assert parse_duration(\"1d2h3m4s\") == 93784\n    assert parse_duration(\"0s\") == 0\n    for bad in (\"\", \"m\", \"45\", \"1w\", \"30m1h\", \"1h1h\", \"1h 30m\", \"-1h\", \"1.5h\", \"+1h\", \"1h30m \", None, 90):\n        try:\n            parse_duration(bad)\n        except ValueError:\n            pass\n        else:\n            raise AssertionError(\"expected ValueError for %r\" % (bad,))\n    print(\"ok\")\n```",
+   :ttft-s 0.20287675014697015,
+   :tools [],
+   :reasoning
+   "We need to write parse_duration(s) that parses strings like '1h30m', '45s', '2d4h' into total seconds as int.\n\nRequirements:\n- units d, h, m, s\n- each unit at most once\n- units must be in order d, h, m, s\n- Raise ValueError for any other input, including empty string.\n\nLet me think about strictness. \"1h30m\" - valid. \"45s\" - valid. \"2d4h\" - valid. What about \"0h\"? Probably valid (digits). Let's allow zero. Negative numbers? Probably not — raise ValueError. Let's require digits `\\d+` only.\n\nUse regex: `^(?:(\\d+)d)?(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$` but must not be empty overall. And order enforced by regex naturally. Each unit at most once enforced by regex.\n\nBut careful: the regex with optional groups — \"1h30m\" matches. \"30m1h\" would not match because after 'm' only 's' allowed. Good. Empty string: regex matches with all groups None — need to reject explicitly.\n\nAlso should we accept a string with only digits like \"45\"? No — must have a unit. Regex requires unit letters, so \"45\" fails. Good.\n\nAlso should reject non-string inputs? Maybe raise TypeError or ValueError. The spec says raise ValueError for any other input. Let's handle non-str by raising ValueError... Hmm, typically TypeError. But instruction says \"Raise ValueError for any other input\". I'll convert non-string to ValueError for safety? Let me just check isinstance and raise ValueError. Actually maybe better to raise TypeError for non-string; but spec says ValueError. I'll do ValueError.\n\nAlso whitespace: should \" 1h30m \" be valid? Spec doesn't mention. Strictly, raise ValueError. I'd say reject whitespace. Hmm, maybe be lenient? I'll be strict but mention... only one code block reply. Let me be strict: no whitespace allowed.\n\nLet me write:\n\n```python\nimport re\n\n_DURATION_RE = re.compile(\n    r\"\"\"^(?:(?P<d>\\d+)d)?(?:(?P<h>\\d+)h)?(?:(?P<m>\\d+)m)?(?:(?P<s>\\d+)s)?$\"\"\"\n)\n\n_UNIT_SECONDS = {\"d\": 86400, \"h\": 3600, \"m\": 60, \"s\": 1}\n\n\ndef parse_duration(s):\n    if not isinstance(s, str):\n        raise ValueError(f\"Expected a string, got {type(s).__name__!r}\")\n    match = _DURATION_RE.fullmatch(s)\n    if match is None or not s:\n        raise ValueError(f\"Invalid duration string: {s!r}\")\n    total = 0\n    for unit, value in match.groupdict().items():\n        if value is not None:\n            total += int(value) * _UNIT_SECONDS[unit]\n    return total\n```\n\nNote `\\d` in Python re matches Unicode digits like Arabic-Indic digits; int() would handle them too but that's fine. To be safe use `[0-9]+`. Let's use `[0-9]+` and re.ASCII? Simpler: use `[0-9]+`.\n\nAlso maybe write a manual parser without regex for clarity? Regex is clean. But maybe implement manually to demonstrate validation of ordering explicitly. I'll go with regex, it's clean and correct.\n\nAdd docstring and examples. Also handle very large ints fine.\n\nLet me also double check: '1h30m' → 3600 + 1800 = 5400. '45s' → 45. '2d4h' → 172800 + 14400 = 187200. Good.\n\nEdge: 's' alone → no match since each group requires digits before letter. Good. '0s' → 0.\n\nI'll include the code block only, per instruction. Include a small `if __name__ == \"__main__\"` test? \"Reply with one Python code block only\" — I can include tests in the block. Keep it modest.",
+   :finish "stop",
+   :prompt-tokens 120,
+   :tokens 1525,
+   :decode-tps 32.24577862274094,
+   :total-s 47.555027458118275}
+  {:passed true,
+   :task "code",
+   :content
+   "```python\nimport re\n\n_UNIT_SECONDS = {'d': 86400, 'h': 3600, 'm': 60, 's': 1}\n_UNIT_ORDER = {'d': 0, 'h': 1, 'm': 2, 's': 3}\n_TOKEN_RE = re.compile(r'(\\d+)([dhms])')\n\n\ndef parse_duration(s):\n    \"\"\"\n    Convert a duration string into a total number of seconds.\n\n    Accepted units: 'd' (days), 'h' (hours), 'm' (minutes), 's' (seconds).\n    Each unit may appear at most once and must appear in the order d, h, m, s.\n    Examples: '1h30m' -> 5400, '45s' -> 45, '2d4h' -> 187200.\n\n    Raises ValueError for anything else, including the empty string.\n    \"\"\"\n    if not isinstance(s, str):\n        raise ValueError('duration must be a string, got %r' % (type(s).__name__,))\n    if not s:\n        raise ValueError('duration string must not be empty')\n\n    total = 0\n    pos = 0          # index in `s` that must be the start of the next token\n    last_unit = -1   # order index of the most recently seen unit\n\n    for match in _TOKEN_RE.finditer(s):\n        if match.start() != pos:\n            raise ValueError('invalid character or malformed number at index %d of %r'\n                             % (match.start(), s))\n        pos = match.end()\n\n        number = int(match.group(1))\n        unit = match.group(2)\n        order = _UNIT_ORDER[unit]\n\n        if order <= last_unit:\n            raise ValueError('unit %r is out of order or repeated in %r' % (unit, s))\n        last_unit = order\n\n        total += number * _UNIT_SECONDS[unit]\n\n    if pos != len(s):\n        raise ValueError('trailing or missing unit at index %d of %r' % (pos, s))\n\n    return total\n\n\nif __name__ == '__main__':\n    print(parse_duration('1h30m'))   # 5400\n    print(parse_duration('45s'))     # 45\n    print(parse_duration('2d4h'))    # 187200\n    for bad in ('', '1s30m', '1m1m', '1h30x', 'abc', '10', '1h ', '-5m'):\n        try:\n            parse_duration(bad)\n        except ValueError as exc:\n            print(repr(bad), '->', exc)\n```",
+   :ttft-s 0.19545558304525912,
+   :tools [],
+   :reasoning
+   "We need to write parse_duration(s) that parses strings like '1h30m', '45s', '2d4h'. Units d, h, m, s, each at most once, in order d, h, m, s. Raise ValueError otherwise, including empty string.\n\nDesign: use regex to tokenize, or manual scanning.\n\nLet me write a robust implementation:\n\n```python\nimport re\n\n_UNITS = {'d': 86400, 'h': 3600, 'm': 60, 's': 1}\n_ORDER = ['d', 'h', 'm', 's']\n_TOKEN_RE = re.compile(r'(\\d+)([dhms])')\n\ndef parse_duration(s):\n    if not isinstance(s, str):\n        raise ValueError(...)\n    if not s:\n        raise ValueError(\"empty string\")\n    pos = 0\n    last_index = -1\n    total = 0\n    for m in _TOKEN_RE.finditer(s):\n        if m.start() != pos:\n            raise ValueError(...)\n        pos = m.end()\n        value = int(m.group(1))\n        unit = m.group(2)\n        idx = _ORDER.index(unit)\n        if idx <= last_index:\n            raise ValueError(...)\n        last_index = idx\n        total += value * _UNITS[unit]\n    if pos != len(s):\n        raise ValueError(...)\n    return total\n```\n\nNote: should zero be allowed? e.g. '0s' probably fine. Also maybe negative numbers should raise. Since regex requires digits only, '-5m' would fail because of the '-' at position 0 → ValueError. Good.\n\nShould '1m1m' raise — yes since idx <= last_index. '1s30m' raises since order violated. '1x' raises. '1h ' trailing space raises.\n\nAlso perhaps leading zeros '007h' fine.\n\nAlso non-str input: raise ValueError (or TypeError?). Spec says raise ValueError for any other input. I'll raise ValueError for non-str too... Hmm, arguably TypeError is more Pythonic, but the spec says \"Raise ValueError for any other input\". I'll raise ValueError.\n\nOne code block only.\n\nMaybe also consider that huge numbers are fine.\n\nI'll write the final code with docstring.\n\nEdge: what about the string with only digits and no unit, e.g. '10'? finditer matches nothing at position 0... Actually regex requires unit; '10' no match, so pos stays 0 != len → ValueError. Good.\n\nAlso what about 'h' alone? no match, pos 0 != 1 → ValueError. Good.\n\nLet me also handle whitespace: no trimming — ' 1h' should raise? I think it's safer to raise since spec says any other input. But maybe allow surrounding whitespace? Spec: \"Raise ValueError for any other input\". I'll not allow whitespace.\n\nFinal.",
+   :finish "stop",
+   :prompt-tokens 120,
+   :tokens 1264,
+   :decode-tps 31.787673708933553,
+   :total-s 39.93051566602662}
+  {:passed true,
+   :task "long-log",
+   :content "req-7f3a9",
+   :ttft-s 17.230240375036374,
+   :tools [],
+   :reasoning
+   "Find the billing FAILED entry: 2026-12-01T10:01:37Z service=billing id=req-7f3a9 status=FAILED ms=401.",
+   :finish "stop",
+   :prompt-tokens 5850,
+   :tokens 56,
+   :decode-tps 35.88869252772636,
+   :total-s 18.768367999931797}
+  {:passed true,
+   :task "long-log",
+   :content "req-7f3a9",
+   :ttft-s 0.1517030419781804,
+   :tools [],
+   :reasoning
+   "Find the billing FAILED entry: 2026-12-01T10:01:37Z service=billing id=req-7f3a9 status=FAILED ms=401.",
+   :finish "stop",
+   :prompt-tokens 5850,
+   :tokens 56,
+   :decode-tps 26.456687156618308,
+   :total-s 2.2318196669220924}
+  {:passed true,
+   :task "long-log",
+   :content "req-7f3a9",
+   :ttft-s 0.11448345892131329,
+   :tools [],
+   :reasoning
+   "Find the billing FAILED entry: 2026-12-01T10:01:37Z service=billing id=req-7f3a9 status=FAILED.",
+   :finish "stop",
+   :prompt-tokens 5850,
+   :tokens 51,
+   :decode-tps 36.926991183524734,
+   :total-s 1.4688902499619871}
+  {:passed true,
+   :task "tool",
+   :content "",
+   :ttft-s 1.3540325409267098,
+   :tools
+   [{:name "web_fetch",
+     :arguments
+     "{\"url\":\"https://huggingface.co/LoyalAI/loyal-6gb\"}"}],
+   :reasoning "",
+   :finish "tool_calls",
+   :prompt-tokens 202,
+   :tokens 41,
+   :decode-tps 60.13471296861118,
+   :total-s 2.08687008311972}
+  {:passed true,
+   :task "tool",
+   :content "",
+   :ttft-s 0.29525970784015954,
+   :tools
+   [{:name "web_fetch",
+     :arguments
+     "{\"url\":\"https://huggingface.co/LoyalAI/loyal-6gb\"}"}],
+   :reasoning "",
+   :finish "tool_calls",
+   :prompt-tokens 202,
+   :tokens 41,
+   :decode-tps 58.601550867264805,
+   :total-s 1.0508440418634564}
+  {:passed true,
+   :task "tool",
+   :content "",
+   :ttft-s 0.31139708403497934,
+   :tools
+   [{:name "web_fetch",
+     :arguments
+     "{\"url\":\"https://huggingface.co/LoyalAI/loyal-6gb\"}"}],
+   :reasoning "",
+   :finish "tool_calls",
+   :prompt-tokens 202,
+   :tokens 41,
+   :decode-tps 48.49618142337627,
+   :total-s 1.2213279171846807}]}

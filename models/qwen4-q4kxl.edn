@@ -5,7 +5,8 @@
  :downloads [{:repo "unsloth/Qwen4-35B-A3B-GGUF"
               :revision "e1bd2361e113c6445bcacb4f1f9c8b99e46a2dda"
               :files ["UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
-                      "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf"]}]
+                      "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf"
+                      "mmproj-BF16.gguf"]}]
  ;; The same settings as in qwen4.edn.
  :request {:temperature 1.0 :top_p 0.95 :top_k 20 :reasoning_effort "high"}
  :variants
@@ -14,5 +15,6 @@
    :coding {:thinking "high"}
    :runs 3
    :model "model/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
+   :image-args ["--mmproj" "model/mmproj-BF16.gguf"]
    :args ["--load-mode" "mmap" "--lazy-mode" "on" "-ot" "per_layer_token_embd=CPU"
           "--spec-type" "draft-mtp" "--spec-draft-n-max" "2"]}]}

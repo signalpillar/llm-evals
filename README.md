@@ -8,10 +8,10 @@ shell: bash
 This project runs local models on one Mac, with the same tasks and the same measurements.
 
 > [!TIP]
-> The short answer for a base M5 with 34 GB RAM: **Neutrino-2**.
-> It passed all short tasks at 58 tokens/s and uses about 5 GiB of memory.
-> The best choices with an open runtime are **Qwen4 35B** (faster, 19 GiB of memory) and **Inkling-2-Mini** (11 GiB).
-> For an agent that changes code, use **Glimmer (Ora 2.5-bit)**: it solved 9 of 9 coding tasks, but it needs about 35 minutes for each.
+> The short answer for a base M5 with 34 GB RAM:
+> - **For an agent that changes code: Qwen4 35B, UD-Q4_K_XL.** It solved 7 of 9 coding tasks, each in less than 7 minutes, and needs 24 GiB of memory.
+> - **With other apps open: Caveling-2-Mini** (11 GiB). It solved 6 of 9 in about 9 minutes each.
+> - **For quick answers: Neutrino-2**, with a closed runtime in a sandbox. It writes 58 tokens/s and uses about 5 GiB.
 
 [Quick start](#quick-start) · [Results](#results) · [Choose a model](#choose-a-model) · [How it works](#how-it-works) · [Coding test](#coding-test) · [What we learned](#what-we-learned) · [Notes for each model](docs/MODELS.md) · [Why we like this setup](WHY.md)
 
@@ -50,6 +50,7 @@ The best variant of each model, from 28 December 2026 to 1 January 2027:
 | Model | Logic | Code | Long log | Tool call | Images | Tokens/s | Minutes for all four |
 |---|:---:|:---:|:---:|:---:|:---:|---:|---:|
 | **Neutrino-2** | ✅ | ✅ | ✅ | ✅ | text only | 58 | **0.9** |
+| **Qwen4 35B, UD-Q4_K_XL** | ✅ | ✅ | ✅ | ✅ | not tested | 37 | 1.0 |
 | **Qwen4 35B, IQ4_XS** | ✅ | ⚠️ 2 of 3 | ✅ | ✅ | ✅ | 30 | 1.2 |
 | **Caveling-2-Mini, IQ3_S** | ✅ | ✅ | ✅ | ✅ | ✅ | 21 | 1.9 |
 | **Inkling-2-Mini, IQ3_S** | ✅ | ✅ | ✅ | ✅ | ✅ | 20 | 2.5 |
@@ -67,9 +68,9 @@ Its time is not in the last column.
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#5B2EFF"}}}}%%
 xychart-beta
     title "Minutes for all four tasks - shorter is better"
-    x-axis ["Neutrino-2", "Gemma 4", "Qwen4", "Caveling", "Inkling", "Ora 2.5", "Glimmer", "Minico", "Ora 3.1", "Loyal"]
+    x-axis ["Neutrino-2", "Gemma 4", "Qwen4 Q4", "Qwen4 IQ4", "Caveling", "Inkling", "Ora 2.5", "Glimmer", "Minico", "Ora 3.1", "Loyal"]
     y-axis "Minutes" 0 --> 15
-    bar [0.9, 0.9, 1.2, 1.9, 2.5, 7.5, 8.3, 8.7, 8.9, 14.6]
+    bar [0.9, 0.9, 1.0, 1.2, 1.9, 2.5, 7.5, 8.3, 8.7, 8.9, 14.6]
 ```
 
 > [!NOTE]
@@ -105,6 +106,7 @@ xychart-beta
 | neutrino2 | 1/1 | 1/1 | 1/1 | 1/1 | text only | 34.7 | 329 | 2053 | 1.2 |
 | qwen4-iq4xs-draft | 3/3 | 2/3 | 3/3 | 3/3 | 3/3 | 29.8 | 274 | 1919 | 1.2 |
 | qwen4-iq4xs | 1/1 | 1/1 | 1/1 | 1/1 | - | 23.2 | 321 | 1850 | 1.7 |
+| qwen4-q4kxl-draft | 3/3 | 3/3 | 3/3 | 3/3 | - | 37.0 | 340 | 1981 | 1.0 |
 <!-- results:end -->
 
 - Each task column shows the passed runs. The second number is the number of runs.
@@ -127,7 +129,9 @@ bb scripts/evals.clj report
 ```mermaid
 flowchart TD
     A([What do you need?]) --> B{"An agent that<br/>changes code?"}
-    B -->|yes| O["<b>Glimmer, Ora 2.5-bit</b><br/>slow, but solved all tasks<br/>runme run serve-for-coding"]
+    B -->|yes| G{"25 GiB of<br/>free memory?"}
+    G -->|yes| O["<b>Qwen4 35B, UD-Q4_K_XL</b><br/>runme run serve-for-coding"]
+    G -->|no| V["<b>Caveling-2-Mini</b><br/>bb scripts/evals.clj serve caveling-iq3s"]
     B -->|no| C{"Is a closed runtime<br/>in a sandbox OK?"}
     C -->|yes| N["<b>Neutrino-2</b><br/>runme run serve-fastest"]
     C -->|no| D{"19 GiB of<br/>free memory?"}
@@ -141,7 +145,7 @@ flowchart TD
 |---|---|---|---|
 | The fastest answers | `runme run serve-fastest` | Neutrino-2, closed runtime | `runme run setup` |
 | A good general model | `runme run serve-good-generic` | Qwen4 35B, also reads images, needs 20 GiB of memory | `runme run setup-qwen4` |
-| An agent that changes code | `runme run serve-for-coding` | Glimmer, Ora 2.5-bit, slow | `runme run setup-glimmer` |
+| An agent that changes code | `runme run serve-for-coding` | Qwen4 35B, UD-Q4_K_XL, needs 24 GiB of memory, so close other apps | `bb scripts/evals.clj setup qwen4-q4kxl` |
 
 ```sh {"name":"serve-fastest"}
 bb scripts/evals.clj serve fastest
@@ -339,7 +343,8 @@ The quality stays the same, and it needs some more memory.
 ## Coding test
 
 > [!NOTE]
-> **Qwen4 and Caveling-2-Mini are the most useful models here: each solved 6 of 9 tasks in 10 minutes.**
+> **Qwen4 35B, UD-Q4_K_XL, is the most useful model here: it solved 7 of 9 tasks, each in less than 7 minutes.**
+> Its smaller file IQ4_XS and Caveling-2-Mini each solved 6 of 9 in 10 minutes.
 > The slowest model is the most reliable one: Glimmer (Ora 2.5-bit) solved 9 of 9, but none in less than 20 minutes.
 > Inkling-2-Mini also solved 6 of 9, but only 2 in 10 minutes, and Neutrino-2 solved 4 of 9.
 > The smaller file of Inkling-2-Mini (Q2_K_XL) solved only 3 of 9.
@@ -381,6 +386,7 @@ flowchart LR
 | neutrino2-draft | 0/3 | 1/3 | 3/3 | **4/9** | 4/9 | 4/9 | 6.9 |
 | ora-2.5bpw-draft | 3/3 | 3/3 | 3/3 | **0/9** | 0/9 | 9/9 | 34.7 |
 | qwen4-iq4xs-draft | 2/3 | 1/3 | 3/3 | **6/9** | 6/9 | 6/9 | 9.1 |
+| qwen4-q4kxl-draft | 2/3 | 2/3 | 3/3 | **7/9** | 7/9 | 7/9 | 4.3 |
 
 <details>
 <summary><b>Each run</b></summary>
@@ -444,6 +450,15 @@ flowchart LR
 | qwen4-iq4xs-draft | json-output | 1 | pass | 4/4 | 4.8 | 20 | 0 | 6792 |
 | qwen4-iq4xs-draft | json-output | 2 | pass | 4/4 | 3.1 | 14 | 0 | 5004 |
 | qwen4-iq4xs-draft | json-output | 3 | pass | 4/4 | 2.5 | 13 | 1 | 3850 |
+| qwen4-q4kxl-draft | file-names | 1 | FAIL | 3/4 | 5.5 | 18 | 1 | 10259 |
+| qwen4-q4kxl-draft | file-names | 2 | pass | 4/4 | 6.2 | 21 | 0 | 11704 |
+| qwen4-q4kxl-draft | file-names | 3 | pass | 4/4 | 6.1 | 21 | 1 | 11652 |
+| qwen4-q4kxl-draft | large-hunk | 1 | FAIL | 3/4 | 3.3 | 7 | 0 | 5618 |
+| qwen4-q4kxl-draft | large-hunk | 2 | pass | 4/4 | 4.8 | 18 | 0 | 8943 |
+| qwen4-q4kxl-draft | large-hunk | 3 | pass | 4/4 | 5.0 | 6 | 0 | 9053 |
+| qwen4-q4kxl-draft | json-output | 1 | pass | 4/4 | 2.7 | 13 | 0 | 4424 |
+| qwen4-q4kxl-draft | json-output | 2 | pass | 4/4 | 2.5 | 15 | 0 | 4428 |
+| qwen4-q4kxl-draft | json-output | 3 | pass | 4/4 | 2.2 | 17 | 0 | 3618 |
 
 </details>
 <!-- coding:end -->
@@ -457,6 +472,8 @@ flowchart LR
 - **Qwen4** needed 5.5 minutes for a typical task, and Inkling about 12.
   Its average of 9.1 minutes contains one run of 40 minutes.
   In that run its code had an endless loop that filled the memory, and the agent did not find the reason.
+- **`qwen4-q4kxl-draft`** solved all six tasks of its last two runs.
+  In the first run, it missed some special file names, and it lost the headers between small changes.
 - **The thinking levels are different.** Glimmer and Qwen4 ran with `high`, and Inkling, Caveling and Neutrino-2 with `medium`.
   Qwen4 has no `medium`.
 - **Inkling** failed on details.
@@ -507,6 +524,7 @@ bb scripts/evals.clj check-coding
 
 Each result file records the commit of the project, a hash of the tasks and hidden tests, and the version of `pi`.
 Compare only results where these are the same.
+The hash changed once without a change of the tasks: the limit went from 40 to 20 minutes after Caveling-2-Mini.
 The changes that each model made are in `results/coding/*.patch`.
 
 </details>
@@ -533,7 +551,6 @@ The numbers are from their makers.
 
 | Model | Size | Why |
 |---|---:|---|
-| [Qwen4 35B](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF), UD-Q4_K_XL | 34.1 GiB | The choice of Unsloth for Macs with 32 GB. It needs 23.4 GiB of memory, so close other apps. |
 | [Gemma 4 12B](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF), Q4_K_M | 6.6 GiB | A larger Gemma 4 than the E4B that failed the code task. It has a draft model of 0.4 GiB. |
 | [Ornith 1.0 9B](https://huggingface.co/ornith-ai/Ornith-1.0-9B-GGUF), Q4_K_M | 5.2 GiB | The smallest file in this list. |
 | [Ajax 9B](https://huggingface.co/pewdsiepie/Ajax-9B-GGUF), Q4_K_M | 5.4 GiB | Same base model as Ornith, trained for web search and agents. Its makers recommend it only for their app [Odysseus](https://github.com/odysseus-dev/odysseus). |

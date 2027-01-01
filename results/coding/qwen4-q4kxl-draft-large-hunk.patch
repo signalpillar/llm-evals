@@ -1,0 +1,79 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..aaa475e 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -37,14 +37,30 @@ def split_diff(text):
+ 
+ 
+ def chunk(hunks, limit=MAX_CHUNK_CHARS):
+-    """Group hunks into chunks of at most `limit` chars; a single oversized hunk is cut."""
++    """Group hunks into chunks of at most `limit` chars, losing nothing.
++
++    Small hunks are packed into shared chunks. An oversized hunk is split at
++    line ends instead of being cut: every chunk repeats the hunk's
++    `@@ ... @@` header line, and a single line longer than `limit` is split
++    into parts that each start with the same first character (+, - or space).
++    """
+     chunks, current = [], ''
+     for hunk in hunks:
+-        hunk = hunk[:limit]
+-        if current and len(current) + len(hunk) > limit:
+-            chunks.append(current)
+-            current = ''
+-        current += hunk
++        lines = hunk.splitlines(keepends=True)
++        header, body = lines[0], lines[1:]
++        width = limit - len(header) - 1
++        units = []
++        for line in body:
++            if len(header) + len(line) <= limit:
++                units.append(line)
++            else:
++                content = line[1:]
++                units += [line[0] + content[i:i + width] for i in range(0, len(content), width)]
++        for unit in units:
++            if current and len(current) + len(header) + len(unit) > limit:
++                chunks.append(current)
++                current = ''
++            current += (header if not current else '') + unit
+     return chunks + [current] if current else chunks
+ 
+ 
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..9bc6c25 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -112,11 +112,32 @@ class SplitDiff(unittest.TestCase):
+     def test_deleted_files_are_skipped_because_there_is_nothing_to_judge(self):
+         self.assertEqual(list(lint.split_diff(DIFF)), ['workflows/a.yaml', 'src/app.tsx'])
+ 
+-    def test_oversized_hunks_are_chunked_under_the_limit(self):
++    def test_small_hunks_are_grouped_up_to_the_limit(self):
+         chunks = lint.chunk(['@@ a\n' + 'x' * 60, '@@ b\n' + 'y' * 60], limit=100)
+         self.assertEqual(len(chunks), 2)
+         self.assertTrue(all(len(c) <= 100 for c in chunks))
+ 
++    def test_an_oversized_hunk_is_split_at_line_ends_and_nothing_is_lost(self):
++        header = '@@ -1,2 +1,2 @@\n'
++        hunk = header + ''.join(f'+line {i}\n' for i in range(50))
++        chunks = lint.chunk([hunk], limit=200)
++        self.assertGreater(len(chunks), 1)
++        self.assertTrue(all(len(c) <= 200 for c in chunks))
++        for c in chunks:
++            self.assertTrue(c.startswith(header))
++        body = ''.join(c[len(header):] for c in chunks)
++        self.assertEqual(body, hunk[len(header):])
++
++    def test_a_single_line_longer_than_the_limit_is_split_keeping_its_first_character(self):
++        header = '@@ hunk @@\n'
++        hunk = header + '+' + 'z' * 500
++        chunks = lint.chunk([hunk], limit=100)
++        self.assertGreater(len(chunks), 1)
++        self.assertTrue(all(len(c) <= 100 for c in chunks))
++        parts = [c[len(header):] for c in chunks]
++        self.assertTrue(all(p.startswith('+') for p in parts))
++        self.assertEqual(''.join(p[1:] for p in parts), 'z' * 500)
++
+ 
+ class Coverage(unittest.TestCase):
+     def test_an_empty_diff_reports_zero_files_so_a_silent_pass_is_visible(self):
