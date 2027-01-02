@@ -132,9 +132,9 @@ For me, Qwen4 35B stays: about as many correct answers, faster, and useful for c
 - Every number comes from one laptop and a small set of tasks.
   One more or one less solved task can be chance.
 - I tested the 4-bit file. The makers also have larger versions and recommend a different one, for NVIDIA cards.
-- I wrote the 16 questions for this test. Many are about AI models, and five are about Ajax itself.
-- I read the failed answers and the harder passed ones by hand, because my script sometimes judged an answer wrong.
-  One of the 96 answers used an earlier chat with the answer of another model. I counted it as failed.
+- I ran these tests with Claude Code. It wrote the 16 questions for this test. Many are about AI models, and five are about Ajax itself.
+- Claude Code also read the failed answers and the harder passed ones, because the script sometimes judged an answer wrong.
+  One of the 96 answers used an earlier chat with the answer of another model. It counts as failed.
 - The makers measured Ajax with other tests (GAIA, BrowseComp and WideSearch). I did not repeat them.
 
 ## Try it yourself
