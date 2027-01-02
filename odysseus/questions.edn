@@ -1,0 +1,56 @@
+;; Research questions for models in the app Odysseus. Each answer was read on the source page on 2 January 2027.
+;; The facts are newer than the models or hard to know, so a model must search the web.
+;; An answer passes when it matches all :expect patterns. Add your own questions here.
+[{:id "active-parameters"
+  :question "How many active parameters does the open-weight model River-1-Base have?"
+  :expect ["(?i)52\\.8\\s*(B|billion)"] :source "https://river.ai/river-1-base"}
+ {:id "training-gpus"
+  :question "How many GPUs did the makers of River-1-Base use for its pretraining, and which GPU model?"
+  :expect ["2[,. ]?304" "(?i)GB300"] :source "https://river.ai/river-1-base"}
+ {:id "gguf-score"
+  :question "Which GAIA score does the Hugging Face page of pewdsiepie/Ajax-9B-GGUF give for the file ajax-base-Q4_K_M.gguf?"
+  :expect ["49\\.7"] :source "https://huggingface.co/pewdsiepie/Ajax-9B-GGUF"}
+ {:id "score-difference"
+  :question "On the Hugging Face page of pewdsiepie/Ajax-9B, by how many points is Ajax better in BrowseComp than the base model in Odysseus? Compare the full-size Ajax, not the 4-bit one."
+  :expect ["(?<![\\d.])18(\\.0)?(?![\\d]|\\.[1-9])"] :source "https://huggingface.co/pewdsiepie/Ajax-9B"}
+ {:id "blog-setup"
+  :question "Kyle Howells wrote a blog post in June 2026 about a local coding agent on macOS. Which coding agent and which program to run the models did he use?"
+  :expect ["(?i)\\bpi\\b" "(?i)llama\\.cpp"] :source "https://ikyle.me/blog/2026/how-to-setup-a-local-coding-agent-on-macos"}
+ {:id "man-pages"
+  :question "In December 2026, LWN reported that the Linux man-pages project is no longer maintained. Why?"
+  :expect ["(?i)fund|sponsor|money|financ|paid|econom"] :source "https://lwn.net/ml/all/ay2sbs7hA4yy04_x@devuan/"}
+ {:id "bonsai-deepswe"
+  :question "Which DeepSWE score do the makers of Ternary Bonsai 2.5 27B report for it, and what was the score of Bonsai 2?"
+  :expect ["(?<![\\d.])27(\\.0)?(?!\\d|\\.[1-9]|B)" "(?i)(?<![\\d.])0(\\.0)?(?!\\d|\\.\\d)|zero"] :source "https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF"}
+ {:id "marlin-base"
+  :question "Which model is SimeronAI's Marlin-4B trained from?"
+  :expect ["(?i)Qwen\\s*-?3\\.5-?\\s*4B"] :source "https://huggingface.co/SimeronAI/Marlin-4B"}
+ {:id "jaguar"
+  :question "In which US state did people report another wild jaguar at the end of December 2026?"
+  :expect ["(?i)Arizona"] :source "https://apnews.com/article/jaguar-cat-arizona-mexico-habitat-wildlife-e240d2941b9e2d561b449fbe5e732"}
+ {:id "maxell"
+  :question "By how many percent did Maxell's sales of CDs and DVDs grow, in the news of December 2026?"
+  :expect ["(?<!\\d)47(?!\\d)"] :source "https://www.tomshardware.com/pc-components/storage/media-maker-maxell-cheers-47-percent-boom-in-cd-and-dvd-sales"}
+
+ ;; Harder: two pages, a small calculation, or a wrong assumption in the question.
+ {:id "not-scored"
+  :question "Which GAIA score does the Hugging Face page of pewdsiepie/Ajax-9B-GGUF give for the file ajax-base-Q8_0.gguf?"
+  :expect ["(?i)not (been )?(scored|tested|measured|evaluated|given|listed|reported|provided)|no (GAIA )?score|unscored|does(n't| not) (give|list|report|provide|have|include)"]
+  :source "https://huggingface.co/pewdsiepie/Ajax-9B-GGUF"}
+ {:id "compare-files"
+  :question "Which file is larger, and by about how many GB: ajax-base-Q8_0.gguf from pewdsiepie/Ajax-9B-GGUF or Ternary-Bonsai-2.5-27B-Q2_0.gguf from prism-ml/Ternary-Bonsai-2.5-27B-GGUF?"
+  :expect ["(?i)ajax" "(?<![\\d.])2(\\.[0-3]\\d*)?\\s*(GB|GiB|gigabyte)"]
+  :source "9.8 GB and 7.67 GB, from the two pages"}
+ {:id "router"
+  :question "Ajax-9B works together with a small router model. On which base model is the router built, and how many tools does it offer to Ajax at each step?"
+  :expect ["(?i)0\\.8\\s*B" "(?i)(?<![\\d.])8(?![\\d.]*\\d|\\s*B\\b)|eight"] :source "https://huggingface.co/pewdsiepie/Ajax-Router"}
+ {:id "release-order"
+  :question "Which GitHub release came first: Loopy v0.2.0 (itsthecsguy/loopy) or Odysseus v1.0.8 (odysseus-dev/odysseus)? Give both dates."
+  :expect ["(?i)19(th)?\\s+(of )?Dec|Dec[a-z]*\\.?\\s+19|12-19" "(?i)1(st)?\\s+(of )?Jan|Jan[a-z]*\\.?\\s+1(?!\\d)|01-01" "\\A(?![\\s\\S]*2024)"]
+  :source "The release pages of both projects on GitHub"}
+ {:id "loopy-server"
+  :question "According to the documentation of Loopy (github.com/itsthecsguy/loopy), which model family does its server support on Apple Silicon?"
+  :expect ["(?i)gemma"] :source "https://github.com/itsthecsguy/loopy/blob/HEAD/docs/usage.md"}
+ {:id "muse-distill"
+  :question "On which model is thecsguy/Muse-Distill-4B-V4-EXL3 built, and what is its overall composite score on all 540 prompts?"
+  :expect ["(?i)Qwen\\s*-?3-?\\s*4B" "62\\.3"] :source "https://huggingface.co/thecsguy/Muse-Distill-4B-V4-EXL3"}]

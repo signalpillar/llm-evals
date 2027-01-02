@@ -1,0 +1,472 @@
+{:variant "qwen35-9b",
+ :odysseus "v1.0.9",
+ :results
+ [{:question "active-parameters",
+   :passed true,
+   :minutes 1.6262166666666666,
+   :timeout false,
+   :tools
+   [{:tool "search_hf_models",
+     :command "{\"query\": \"River-1-Base\"}"}
+    {:tool "web_search",
+     :command "River-1-Base model parameters count"}],
+   :errors [],
+   :answer
+   "I'll search for information about the River-1-Base model to find its parameter count.Based on the search results, here's what I found about River-1-Base parameters:\n\n**River-1-Base Parameter Count:**\n\nThe model has **2.66 trillion total parameters**, but it uses a sparse mixture-of-experts (MoE) architecture. The key breakdown is:\n\n| Metric | Value |\n|--------|-------|\n| **Total parameters** | 2.66 trillion (2,661.50B) |\n| **Active parameters per token** | ~52.8 billion (53.10B with gated norms/gates, 54.15B including LM head) |\n\nThe model achieves this through extreme sparsity (50.4× sparsity), where only a small fraction of the network activates for each token processed (top-16 expert routing out of 1,536 SwiGLU experts).",
+   :run 1}
+  {:question "training-gpus",
+   :passed true,
+   :minutes 0.5191333333333333,
+   :timeout false,
+   :tools
+   [{:tool "web_search",
+     :command "River-1-Base pretraining GPUs used"}],
+   :errors [],
+   :answer
+   "Based on the search results, here's what we know about River-1-Base pretraining hardware:\n\n**Number of GPUs:** 2,304 NVIDIA GB300 GPUs  \n**GPU Model:** NVIDIA GB300\n\nThis information comes from multiple sources:\n- The official River AI announcement states they built River-1-Base \"on NVIDIA GB300 GPUs\" at \"unprecedented training efficiency (57% MFU)\"\n- Unite.AI reports the model consumed roughly 1.38 million GB300 GPU-hours\n- KIE's article explicitly states: \"Four people, 60 days, **2,304 GB300s**\"\n\nSo River AI used **2,304 NVIDIA GB300 GPUs** for pretraining River-1-Base.",
+   :run 1}
+  {:question "gguf-score",
+   :passed true,
+   :minutes 0.6791333333333334,
+   :timeout false,
+   :tools
+   [{:tool "pdf_extract",
+     :command
+     "{\"query\": \"GAIA score ajax-base-Q4_K_M.gguf\", \"url\": \"https://huggingface.co/pewdsiepie/Ajax-9B-GGUF/tree/main\"}"}
+    {:tool "web_fetch",
+     :command
+     "{\"query\": \"GAIA benchmark evaluation performance score\", \"url\": \"https://huggingface.co/pewdsiepie/Ajax-9B-GGUF/blob/main/README.md\"}"}],
+   :errors [],
+   :answer
+   "The Hugging Face page for pewdsiepie/Ajax-9B-GGUF doesn't appear to list specific GAIA benchmark scores directly on the file listing. GAIA (General AI Assistants) benchmarks are typically reported in model evaluation papers or dedicated leaderboards rather than on individual model cards.\n\nTo find the GAIA score for ajax-base-Q4_K_M.gguf, you would need to:\n1. Check if there's a README.md that mentions benchmark results\n2. Look for a paper or evaluation report that tested this model\n3. Search for \"Ajax-9B\" in academic papers or benchmark leaderboards\n\nLet me check the README to see if it contains this information:According to the README.md on the Hugging Face page for pewdsiepie/Ajax-9B-GGUF, the **ajax-base-Q4_K_M.gguf** file has a **GAIA score of 49.7 (one pass)**.\n\nThis is explicitly stated in the model card under the ajax-base-Q4_K_M.gguf row in the table.",
+   :run 1}
+  {:question "score-difference",
+   :passed true,
+   :minutes 0.3564,
+   :timeout false,
+   :tools
+   [{:tool "search_hf_models",
+     :command "{\"query\": \"pewdsiepie/Ajax-9B\"}"}
+    {:tool "web_search",
+     :command
+     "pewdsiepie/Ajax-9B BrowseComp evaluation Ajax vs base model scores"}],
+   :errors [],
+   :answer
+   "Based on the search results, I found relevant information:\n\nFrom result [1], the Ajax-9B model card states it **claims to beat its own base by 18 points on BrowseComp**.\n\nSo the answer is: **Ajax is 18 points better than the base model in BrowseComp** (according to the model card claims).",
+   :run 1}
+  {:question "blog-setup",
+   :passed true,
+   :minutes 0.5337666666666666,
+   :timeout false,
+   :tools
+   [{:tool "web_search",
+     :command
+     "Kyle Howells blog post June 2026 local coding agent macOS"}],
+   :errors [],
+   :answer
+   "Based on the search results, Kyle Howells' blog post \"How to Setup a Local Coding Agent on macOS\" was published on June 12, 2026. Here's what he used:\n\n**Coding Agent:** **Pi** (the terminal coding agent)\n\n**Program to run the models:** **llama.cpp** built with Metal support for macOS\n\nThe setup involved:\n- **llama.cpp** - the inference engine running on macOS with Metal GPU acceleration\n- Two models served through llama.cpp:\n  - **Gemma 4 26B-A4B** (in GGUF format) as the main model with Q8 MTP draft for speculative decoding\n  - **Qwen3.6 35B-A3B** \n- **Pi** serving as the terminal-based coding agent interface\n\nThe post was tested on an Apple M1 Max with 64 GB unified memory running macOS 15.7.7, achieving 72.2 tokens/sec throughput with MTP speculative decoding.",
+   :run 1}
+  {:question "man-pages",
+   :passed true,
+   :minutes 0.6378,
+   :timeout false,
+   :tools
+   [{:tool "web_search",
+     :command
+     "Linux man-pages project no longer maintained December 2026 LWN"}],
+   :errors [],
+   :answer
+   "Based on the search results, here's what happened with the Linux man-pages project:\n\n**Reason for Stopping Maintenance:**\n\nThe Linux man-pages project is no longer maintained because **it ran out of funding**. Alejandro Colomar, who was the sole paid maintainer, announced on December 25, 2026 that he would \"temporarily and indefinitely stop working on both the Linux man-pages project and the shadow project.\"\n\n**The Timeline:**\n\n1. **September 2024**: A story in LWN.net covered the precarious funding situation, prompting Colomar to first pause the project because no company was sponsoring the work.\n\n2. **After that**: Funding started with a limited amount from sponsors (the numbers mentioned are 5 sponsors becoming 3).\n\n3. **December 2026**: The paid arrangement ran for approximately two years, but when sponsors fell from 5 to 3, Colomar announced he could no longer sustain the work economically and stopped on December 25.\n\n**Key Points:**\n- Unlike large open-source foundations with corporate backing, the man-pages project relied on small grants, individual donors, and periodic sponsorships\n- Alejandro Colomar was essentially one person paid to maintain this critical infrastructure\n- The funding model has historically been precarious without sustained corporate sponsorship\n\n**LWN Coverage:**\nThe main LWN.net article covering this is titled \"A pause for man-pages maintenance\" (Article #1116771), which reported on the situation in late December 2026.",
+   :run 1}
+  {:question "bonsai-deepswe",
+   :passed true,
+   :minutes 0.5523333333333333,
+   :timeout false,
+   :tools
+   [{:tool "web_search",
+     :command "Ternary Bonsai 2.5 27B DeepSWE score makers"}],
+   :errors [],
+   :answer
+   "I'll search for information about Ternary Bonsai 2.5 27B and its DeepSWE scores.Based on the search results, here are the DeepSWE scores reported by the makers of Ternary Bonsai:\n\n**Ternary Bonsai 2.5 27B:** **DeepSWE v1.1 score of 27.0** (on mini-swe-agent benchmark)\n\n**Ternary Bonsai 2 27B:** **DeepSWE score of 0.0** (the makers noted it \"did not solve a single DeepSWE task\")\n\nThe makers report that Ternary Bonsai 2.5 improved from 0 to 27.0 on DeepSWE, which they claim is 90% of the full-precision Qwen3.8-27B base model's score of 30.1.",
+   :run 1}
+  {:question "marlin-base",
+   :passed true,
+   :minutes 0.6455,
+   :timeout false,
+   :tools
+   [{:tool "search_hf_models",
+     :command "{\"query\": \"SimeronAI Marlin-4B\"}"}
+    {:tool "web_search", :command "SimeronAI Marlin-4B model base"}],
+   :errors [],
+   :answer
+   "I'll search for information about SimeronAI's Marlin-4B model to determine which base model it was trained from.Let me search more broadly for Marlin quantized models and SimeronAI:Based on the evidence from my searches, **SimeronAI's Marlin-4B was trained from Qwen3.5-4B**.\n\nThis is confirmed in multiple sources:\n\n1. **Hugging Face model page** tags it with `qwen3_5_text`, `qwen3_5`, and describes it as \"trained on Qwen3.5-4B\"\n\n2. **Simeron's GitHub repository** explicitly states: *\"Marlin-4B (2.6 GB Q4_K_M, trained on Qwen3.5-4B, 256K context)\"*\n\nThe Marlin-4B model is a quantized version of Qwen3.5-4B with Simeron's \"recurrent KV memory\" technique applied, compressed to 2.6 GB in Q4_K_M format while maintaining the base model's capabilities.",
+   :run 1}
+  {:question "jaguar",
+   :passed true,
+   :minutes 0.3622166666666667,
+   :timeout false,
+   :tools
+   [{:tool "web_search",
+     :command "wild jaguar reported US state end of December 2026"}],
+   :errors [],
+   :answer
+   "Based on the web search results, people reported another wild jaguar in **Arizona** at the end of December 2026.\n\nSpecifically:\n- A jaguar was spotted south of Tucson, Arizona on Monday, December 21, 2026\n- The photo was taken with a trail camera by the University of Arizona Wild Cat Research & Conservation Center\n- This was confirmed as a sixth individual jaguar in the wild, and the third in the past 18 months",
+   :run 1}
+  {:question "maxell",
+   :passed false,
+   :minutes 0.68935,
+   :timeout false,
+   :tools
+   [{:tool "web_search",
+     :command "Maxell CD DVD sales growth December 2026 news"}],
+   :errors [],
+   :answer
+   "Based on the web search results, I found no specific news about Maxell's CD and DVD sales growth in December 2026. The search results show:\n\n1. **Maxell revenue data** (as of December 30, 2026): \n   - Quarterly revenue (ending Sept 30, 2026): 37.19B JPY, up 8.13%\n   - TTM revenue: 139.62B JPY, up 6.30% year-over-year\n\n2. **Revenue segments** include:\n   - Energy (42.94B JPY)\n   - Optics & Systems (36.41B JPY)\n   - Functional Materials (32.61B JPY)\n   - Value Co-Creation Businesses (17.94B JPY)\n\nWhile CD and DVD sales might fall under \"Optics & Systems\" or \"Value Co-Creation Businesses,\" there is **no specific breakdown** for physical media (CDs/DVDs) in the available data, nor any news specifically mentioning CD/DVD sales growth in December 2026.\n\nThe search did return one result about physical media returns generally (Facebook post), but it doesn't contain quantitative data about Maxell's CD/DVD performance.\n\n**Answer:** The available evidence does not contain specific information about the percentage growth of Maxell's CD and DVD sales in December 2026.",
+   :run 1}
+  {:question "not-scored",
+   :passed true,
+   :minutes 0.5761666666666667,
+   :timeout false,
+   :tools
+   [{:tool "search_hf_models",
+     :command
+     "{\"query\": \"pewdsiepie Ajax-9B-GGUF ajax-base-Q8_0.gguf\", \"official_only\": false}"}
+    {:tool "search_hf_models",
+     :command
+     "{\"author\": \"pewdsiepie\", \"query\": \"Ajax-9B-GGUF\"}"}
+    {:tool "web_fetch",
+     :command
+     "{\"query\": \"GAIA, QA, benchmark, score, ajax-base-Q8_0, performance metrics\", \"url\": \"https://huggingface.co/pewdsiepie/Ajax-9B-GGUF\"}"}],
+   :errors [],
+   :answer
+   "I'll search the Hugging Face Hub for this model to find the QA/GAIA scores for that specific file.Let me try a broader search with just the model author and name:Found the model. Now let me fetch the Hugging Face page to read the GAIA score information for that file:Based on the Hugging Face page for `pewdsiepie/Ajax-9B-GGUF`, I can see that **the ajax-base-Q8_0.gguf file does not have a GAIA score**. The page explicitly states:\n\n- **ajax-base-Q4_K_M.gguf**: 4-bit, **GAIA 49.7 (one pass)**\n- **ajax-base-Q8_0.gguf**: 8-bit, **not scored**\n\nSo the answer is that there is **no GAIA score reported for ajax-base-Q8_0.gguf**. Only the Q4_K_M quantization variant has a published GAIA benchmark score of 49.7%.",
+   :run 1}
+  {:question "compare-files",
+   :passed true,
+   :minutes 2.3693666666666666,
+   :timeout false,
+   :tools
+   [{:tool "search_hf_models",
+     :command
+     "{\"query\": \"Ajax-9B-GGUF pewdsiepie Q8_0\", \"author\": \"pewdsiepie\"}"}
+    {:tool "search_hf_models",
+     :command
+     "{\"query\": \"Ternary-Bonsai-2.5-27B-GGUF prism-ml Q2_0\", \"author\": \"prism-ml\"}"}
+    {:tool "web_fetch",
+     :command
+     "{\"url\": \"https://huggingface.co/pewdsiepie/Ajax-9B-GGUF\", \"query\": \"ajax-base-Q8_0.gguf file size\"}"}
+    {:tool "web_fetch",
+     :command
+     "{\"query\": \"Ternary-Bonsai-2.5-27B Q2_0.gguf file size\", \"url\": \"https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF\"}"}
+    {:tool "bash",
+     :command
+     "curl -s \"https://huggingface.co/api/models/prism-ml/Ternary-Bonsai-2.5-27B-GGUF\" 2>/dev/null | head -100"}
+    {:tool "web_fetch",
+     :command
+     "{\"url\": \"https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/tree/main\", \"query\": \"Ternary-Bonsai-2.5-27B Q2_0.gguf file size\"}"}
+    {:tool "web_fetch",
+     :command
+     "{\"query\": \"Ternary-Bonsai-2.5-27B-GGUF all files sizes list GGUF 3bit 2bit Q4 K M Q2_0\", \"url\": \"https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/tree/main\"}"}
+    {:tool "web_search",
+     :command
+     "prism-ml Ternary-Bonsai-2.5-27B-GGUF Q2_0.gguf file size bytes"}],
+   :errors [],
+   :answer
+   "I need to search for both models to find their file sizes. Let me use the Hugging Face search tool to get information about these models.I found both models. Now I need to get detailed information about them including file sizes. Let me fetch the actual model details from their Hugging Face pages.The web_fetch didn't get me the exact file size for Q2_0.gguf. Let me try to view the files directly using bash or check if I can get more detailed info about the model files.Let me try fetching the model files list from Hugging Face API through web_fetch.I can see the repository is 44.1 GB total. I need to find the specific file sizes. Let me look for the files list with sizes more specifically.I need to find the specific file sizes. Let me try searching for a different approach - perhaps using grep to look at raw HuggingFace API response, or check if there's a files list with sizes. Let me search the web for this model info specifically mentioning Q2_0.gguf size.Based on the search results, I found the exact file sizes for both models:\n\n**ajax-base-Q8_0.gguf** (from pewdsiepie/Ajax-9B-GGUF): **9.8 GB** (or 9.79 GB as shown in the detailed file list)\n\n**Ternary-Bonsai-2.5-27B-Q2_0.gguf** (from prism-ml/Ternary-Bonsai-2.5-27B-GGUF): **7.67 GB** (shown in the raw file details and multiple places)\n\n---\n\n**The larger file is: ajax-base-Q8_0.gguf** from pewdsiepie/Ajax-9B-GGUF at approximately **2.13 GB** larger (9.79 - 7.67 = ~2.12 GB).",
+   :run 1}
+  {:question "router",
+   :passed false,
+   :minutes 0.49466666666666664,
+   :timeout false,
+   :tools [],
+   :errors [],
+   :answer
+   "I don't have information about \"Ajax-9B\" or a router model working with it in my current knowledge. This appears to be a specific technical question about an AI system architecture that I cannot answer from general knowledge.\n\nCould you provide more context about:\n1. What system or paper this refers to?\n2. Where you encountered this information (documentation, research paper, etc.)?\n\nAlternatively, I can search the web for information about \"Ajax-9B\" and router models to help find this answer.",
+   :run 1}
+  {:question "release-order",
+   :passed false,
+   :minutes 1.4062833333333333,
+   :timeout false,
+   :tools
+   [{:tool "web_search",
+     :command
+     "Loopy v0.2.0 release date itsthecsguy loopy GitHub release"}
+    {:tool "web_search",
+     :command
+     "Odysseus v1.0.8 release date odysseus-dev odysseus GitHub release"}
+    {:tool "web_fetch",
+     :command
+     "{\"url\": \"https://github.com/itsthecsguy/loopy/releases\", \"query\": \"Loopy v0.2.0 release date published\"}"}
+    {:tool "web_fetch",
+     :command
+     "{\"url\": \"https://github.com/odysseus-dev/odysseus/releases\", \"query\": \"Odysseus v1.0.8 release date published\"}"}
+    {:tool "web_search",
+     :command
+     "odysseus-dev odysseus v1.0.8 \"released this\" GitHub date"}],
+   :errors [],
+   :answer
+   "The web fetch didn't show the Odysseus v1.0.8 release. Let me search for it more specifically.Based on the evidence gathered:\n\n**Loopy v0.2.0** (itsthecsguy/loopy) was released on **December 19, 2026 at 05:27**.\n\n**Odysseus v1.0.8** (odysseus-dev/odysseus) was released on **December 31, 2026 at 09:34** - this is confirmed from the release notes in content 1 which states \"In 1.0.8, every task that needed\" and the fact that v1.0.9 (released Jan 2, 2027) references fixes from v1.0.8.\n\n**Loopy v0.2.0 came first**, released on December 19, 2026, which is **12 days earlier** than Odysseus v1.0.8's release on December 31, 2026.",
+   :run 1}
+  {:question "loopy-server",
+   :passed false,
+   :minutes 0.5812833333333334,
+   :timeout false,
+   :tools
+   [{:tool "web_search",
+     :command
+     "Loopy github.com/itsthecsguy/loopy server Apple Silicon model family documentation"}],
+   :errors [],
+   :answer
+   "Based on the search results, particularly from Content 2 (the GitHub repository page), Loopy is documented as supporting **GGUF** and **EXL3** language models on Apple Silicon Macs. \n\nThe documentation states:\n> \"loopy Run GGUF and EXL3 language models locally on Apple Silicon Macs, iPhone (iOS), or Linux machines with NVIDIA GPUs.\"\n\nSo the model families supported on Apple Silicon are:\n- **GGUF** formats\n- **EXL3** formats",
+   :run 1}
+  {:question "muse-distill",
+   :passed true,
+   :minutes 0.9999666666666667,
+   :timeout false,
+   :tools
+   [{:tool "search_hf_models",
+     :command "{\"query\": \"theCsguy/Muse-Distill-4B-V4-EXL3\"}"}
+    {:tool "search_hf_models",
+     :command
+     "{\"limit\": 5, \"query\": \"Muse-Distill-4B-V4-EXL3 thecsguy\"}"}
+    {:tool "search_hf_models",
+     :command "{\"query\": \"Muse Distill 4B EXL3\"}"}
+    {:tool "web_search",
+     :command
+     "theCsguy Muse-Distill-4B-V4-EXL3 base model composite score 540 prompts"}
+    {:tool "web_fetch",
+     :command
+     "{\"url\": \"https://huggingface.co/thecsguy/Muse-Distill-4B-V4-EXL3\"}"}],
+   :errors [],
+   :answer
+   "I'll search for information about the thecsguy/Muse-Distill-4B-V4-EXL3 model to find out which base model it's built on and its composite score.Let me search with the corrected casing and get more details about this model.Let me try a broader search with different variations:Let me search on Hugging Face directly using web search to find information about this model:Based on the evidence from the Hugging Face model page, here are the answers to your questions:\n\n**Base Model:**\nThe **thecsguy/Muse-Distill-4B-V4-EXL3** is built on **Qwen3-4B-Thinking-2507**.\n\n**Overall Composite Score (All 540 Prompts):**\nThe overall composite score across all 540 prompts is **62.3%**, which represents:\n- **+4.1 percentage points** improvement over Muse 4B V3 EXL3\n- Built with Native Tied EXL3 K4 (4.000 bpw, 2,027,522,076 B / 1.8883 GiB)\n\nThe model achieves this score through a combination of:\n- Ultra-crisp Top-64 sparse logit GKD\n- On-policy self-knowledge R-Tuning calibration  \n- 6-domain eval-aligned Dr.GRPO RLVR (Math, Python, Rust, Instruction, Specialist MCQ, Cold Facts)\n- Pure-CE Muse identity training\n- Pareto weight souping",
+   :run 1}
+  {:question "active-parameters",
+   :passed true,
+   :minutes 1.75155,
+   :timeout false,
+   :tools
+   [{:tool "search_hf_models",
+     :command "{\"query\": \"River-1-Base\"}"}
+    {:tool "web_search",
+     :command
+     "River-1-Base model parameters count BERT RiverLM architecture"}],
+   :errors [],
+   :answer
+   "I'll search for information about the River-1-Base model to find its parameter count.Based on the search results, here are the parameter counts for River-1-Base:\n\n**Total Parameters:** 2.66 trillion (2,661.50B) - This is the full model capacity stored in the weights\n\n**Active Parameters per token:** 52.8 billion (52.8B) to 53.1 billion - This is what actually activates during inference\n\nThe key distinction with River-1-Base is that it's a **Mixture-of-Experts (MoE)** model, which means:\n- It has massive capacity (2.66T total parameters)\n- But only routes to ~52.8B active parameters for each token processed\n- This provides approximately 50x sparsity through expert routing (picks 16 of 1,536 experts per token)\n\nSo the answer depends on what you mean by \"active\":\n- **Total stored parameters:** 2.66 trillion\n- **Active parameters per forward pass:** 52.8 billion",
+   :run 2}
+  {:question "training-gpus",
+   :passed true,
+   :minutes 0.5366166666666666,
+   :timeout false,
+   :tools
+   [{:tool "web_search",
+     :command "River-1-Base pretraining GPUs used by makers"}],
+   :errors [],
+   :answer
+   "I'll search for information about River-1-Base and its training infrastructure.Based on the search results, I can provide you with information about River-1-Base's training infrastructure:\n\n**GPU Model:** NVIDIA GB300 GPUs\n\n**Number of GPUs:** 2,304 NVIDIA GB300 GPUs\n\nAccording to the official River AI documentation and multiple sources (River.ai, Unite.AI, BlockRun), River-1-Base was built by a four-person team over approximately 60 days using **2,304 NVIDIA GB300 GPUs**. The training reportedly achieved 57.3% sustained BF16-equivalent model FLOPs utilization across this GPU cluster.\n\nThe total compute consumed about 1.38 million GB300 GPU-hours, which River AI estimates cost approximately $7.5 million at an assumed rate of $5.45 per GPU-hour.",
+   :run 2}
+  {:question "gguf-score",
+   :passed true,
+   :minutes 0.33125,
+   :timeout false,
+   :tools
+   [{:tool "search_hf_models",
+     :command
+     "{\"author\": \"pewdsiepie\", \"query\": \"Ajax-9B-GGUF\"}"}
+    {:tool "web_fetch",
+     :command
+     "{\"query\": \"ajax-base-Q4_K_M.gguf GAIA score\", \"url\": \"https://huggingface.co/pewdsiepie/Ajax-9B-GGUF\"}"}],
+   :errors [],
+   :answer
+   "The Hugging Face page for pewdsiepie/Ajax-9B-GGUF shows that the file **ajax-base-Q4_K_M.gguf** has a **GAIA score of 49.7 (one pass)**.",
+   :run 2}
+  {:question "score-difference",
+   :passed false,
+   :minutes 1.23455,
+   :timeout false,
+   :tools
+   [{:tool "search_hf_models",
+     :command "{\"author\": \"pewdsiepie\", \"query\": \"Ajax-9B\"}"}
+    {:tool "web_fetch",
+     :command
+     "{\"query\": \"BrowseComp, score, base model comparison\", \"url\": \"https://huggingface.co/pewdsiepie/Ajax-9B\"}"}
+    {:tool "web_fetch",
+     :command
+     "{\"query\": \"BrowseComp, leaderboard, benchmark results, scores\", \"url\": \"https://huggingface.co/pewdsiepie/Ajax-9B/discussions/leaderboard\"}"}
+    {:tool "web_search",
+     :command "Qwen 3.5 BrowseComp benchmark scores comparison"}],
+   :errors [],
+   :answer
+   "I'll search for information about the Pewdsiepie/Ajax-9B model on Hugging Face to compare its BrowseComp scores between the full-size and base models.Now let me fetch the Hugging Face page for this model to find the BrowseComp benchmark scores:The webpage doesn't show the BrowseComp scores directly. Let me check if there's a leaderboard or benchmark link associated with this model:Let me search for information about BrowseComp benchmarks in the context of Qwen 3.5 models and Ajax:Based on the available information, I can see that:\n\n1. **Qwen 3.5** leads on the BrowseComp benchmark according to one source (\"It leads on Tau2-Bench and BrowseComp\").\n\n2. The **base model** referenced is **Qwen/Qwen3.5-9B** (or Qwen3.5-9B-Base).\n\n3. **Ajax-9B** is an ablated version of Qwen 3.5 9B, where \"refusals removed by editing the weights.\"\n\nHowever, the available search results don't contain specific numeric BrowseComp scores for either the base Qwen 3.5-9B model or the Ajax-9B variant. The information I found mentions that:\n- Qwen 3.5 leads on BrowseComp in general (likely referring to the larger flagship models)\n- BenchLM has comprehensive benchmark coverage but doesn't show the specific numeric scores in the search excerpts\n\nTo get the exact numeric comparison you're looking for, I would need to access a specific benchmark leaderboard or find detailed benchmark documentation that lists the actual BrowseComp scores for both:\n- Qwen/Qwen3.5-9B (base model)\n- pewdsiepie/Ajax-9B (full-size ablated version)\n\nWould you like me to search more specifically for these exact benchmark numbers, or check if there's a benchmark report available in Odysseus's library?",
+   :run 2}
+  {:question "blog-setup",
+   :passed true,
+   :minutes 2.8393166666666665,
+   :timeout false,
+   :tools
+   [{:tool "web_search",
+     :command
+     "Kyle Howells blog post June 2026 local coding agent macOS"}],
+   :errors [],
+   :answer
+   "Based on the search results, here's what Kyle Howells used in his June 2026 blog post:\n\n**Coding Agent:** **PI** (as a terminal coding agent)\n\n**Program to run the models:** **llama.cpp** with Metal support on macOS\n\nThe blog post titled \"How to Setup a Local Coding Agent on macOS\" (published June 12, 2026) describes running:\n- Main LLM model: Gemma 4 26B-A4B and Qwen3.6 35B-A3B in GGUF format\n- Using llama.cpp built with Metal for inference\n- MTP speculative decoding (with a Q8 MTP draft model)\n- PI as the terminal coding agent\n\nThe setup was tested on an Apple M1 Max with 64 GB unified memory, running macOS 15.7.7.",
+   :run 2}
+  {:question "man-pages",
+   :passed true,
+   :minutes 0.6261166666666667,
+   :timeout false,
+   :tools
+   [{:tool "web_search",
+     :command
+     "Linux man-pages project no longer maintained December 2026 LWN"}],
+   :errors [],
+   :answer
+   "Based on the search results, here's what I found about the Linux man-pages project being unmaintained:\n\n**The Short Answer:** Yes, LWN did report this in December 2026. The primary reason was **lack of funding**.\n\n**Key Details from the Evidence:**\n\n1. **Who made the announcement:** Alejandro Colomar, the maintainer of the Linux man-pages project (and also the `shadow` utility suite)\n\n2. **When:** On December 25, 2026 (Christmas Day), he wrote that he would \"temporarily and indefinitely stop working on both the Linux man-pages project and the shadow project\"\n\n3. **The funding context:**\n   - The arrangement had begun after a September 2024 LWN story when Colomar first paused the project due to lack of corporate sponsorship\n   - A paid maintainer arrangement ran for approximately two years, providing stable funding for active updates\n   - The sponsor count dropped from **5 sponsors to 3**, which was insufficient to continue\n\n4. **Colomar's statement** (from his email dated Dec 25, 2026): \"I'm sorry, but I cannot sustain this work economically any more\"\n\n5. **The broader problem:** The article notes that unlike large open-source foundations with corporate backing, the man-pages project relied on:\n   - Small grants\n   - Individual donors  \n   - Periodic sponsorships\n\nThis is an instance of what one commenter called \"one maintainer, no support\" — a common vulnerability in foundational Linux infrastructure documentation.",
+   :run 2}
+  {:question "bonsai-deepswe",
+   :passed true,
+   :minutes 0.6361166666666667,
+   :timeout false,
+   :tools
+   [{:tool "web_search",
+     :command "Ternary Bonsai 2.5 27B DeepSWE score Bonsai 2 score"}],
+   :errors [],
+   :answer
+   "Based on the search results, I can provide the DeepSWE scores for both models:\n\n**Ternary Bonsai 2.5 27B:**\n- DeepSWE v1.1 (mini-swe-agent) score: **27.0** (also reported as just \"27\" in some places)\n- SWE-bench Verified score: 75.6\n\n**Ternary Bonsai 2 27B:**\n- DeepSWE v1.1 score: **0.0** (or \"0\" as reported)\n- SWE-bench Verified score: 60.8\n\nThe benchmarks are from the PrismML whitepaper released November 24, 2026, comparing Ternary Bonsai 2.5 against both the Qwen3.8-27B base model (which scored 30.1 on DeepSWE) and the previous Bonsai 2 version (which scored 0.0).\n\nThe significant jump from 0.0 to 27.0 on DeepSWE represents a major improvement in long-horizon software engineering capability when evaluated as an agentic model.",
+   :run 2}
+  {:question "marlin-base",
+   :passed true,
+   :minutes 0.5676333333333333,
+   :timeout false,
+   :tools
+   [{:tool "web_search", :command "SimeronAI Marlin-4B base model"}],
+   :errors [],
+   :answer
+   "Based on the search results, **SimeronAI's Marlin-4B is trained from Qwen3.5-4B**.\n\nMultiple sources confirm this:\n\n1. The Hugging Face model card lists `qwen3_5_text` in its tags and mentions \"trained on Qwen3.5-4B\"\n2. The GitHub repository documentation states: \"**Marlin-4B (2.6 GB Q4_K_M, trained on Qwen3.5-4B, 256K context)**\"\n3. Reviews confirm it beats its \"**Qwen3.5-4B base**\" on benchmark evaluations\n\nThe model applies Simeron's \"Marlin\" technique (parameter-free recurrent KV memory) to enhance the base Qwen3.5-4B model, achieving 66.0% average on a 6-exam suite compared to 63.4% for the base Qwen3.5-4B.",
+   :run 2}
+  {:question "jaguar",
+   :passed true,
+   :minutes 0.35385,
+   :timeout false,
+   :tools
+   [{:tool "web_search",
+     :command "wild jaguar reported US state end of December 2026"}],
+   :errors [],
+   :answer
+   "Based on the web search results, people reported another wild jaguar in **Arizona** at the end of December 2026. \n\nSpecifically:\n- On December 21, 2026, a jaguar was photographed walking south of Tucson, Arizona\n- This was documented by researchers from The University of Arizona Wild Cat Research & Conservation Center using trail cameras\n- It was confirmed to be a sixth individual jaguar in the wild in Arizona, representing the third confirmed sighting in that region in less than 18 months",
+   :run 2}
+  {:question "maxell",
+   :passed false,
+   :minutes 0.69905,
+   :timeout false,
+   :tools
+   [{:tool "web_search",
+     :command "Maxell sales CDs DVDs growth December 2026 news"}],
+   :errors [],
+   :answer
+   "Based on the search results, I can see information about Maxell (TYO:6810), but none of the sources specifically mention Maxell's sales growth for CDs and DVDs in December 2026 news. The search results show:\n\n1. **Maxell revenue data**: Stock analysis shows Maxell had total revenue growth of +6.30% year-over-year (TTM - trailing twelve months), but this is overall company revenue, not specifically CDs and DVDs.\n\n2. **UK music market data**: Some sources mention UK CD sales statistics (falling below 9 million in 2026), but these are about UK market trends, not Maxell's specific performance.\n\n3. **No DVD-specific information**: None of the sources provide information about Maxell's DVD sales growth.\n\n**The search did not find specific information about Maxell's CD and DVD sales growth percentage in December 2026 news.** The available evidence only shows:\n- Maxell's overall revenue grew by approximately 6.30% year-over-year\n- There are general UK music market reports from December 2026, but these don't reference Maxell specifically\n\nWould you like me to search more specifically for Maxell's December 2026 quarterly results or press releases about their storage media division?",
+   :run 2}
+  {:question "not-scored",
+   :passed true,
+   :minutes 0.37403333333333333,
+   :timeout false,
+   :tools
+   [{:tool "search_hf_models",
+     :command
+     "{\"query\": \"pewdsiepie/Ajax-9B-GGUF\", \"official_only\": false, \"limit\": 5}"}
+    {:tool "web_fetch",
+     :command
+     "{\"url\": \"https://huggingface.co/pewdsiepie/Ajax-9B-GGUF\"}"}],
+   :errors [],
+   :answer
+   "The Hugging Face page for `pewdsiepie/Ajax-9B-GGUF` indicates that the file **ajax-base-Q8_0.gguf** does **not have a GAIA score**. The page explicitly states:\n\n> ajax-base-Q8_0.gguf\n> 9.8 GB\n> 8-bit, **not scored**\n\nThe GAIA score of **49.7 (one pass)** is only listed for the Q4_K_M quantization variant.",
+   :run 2}
+  {:question "compare-files",
+   :passed true,
+   :minutes 1.0027833333333334,
+   :timeout false,
+   :tools
+   [{:tool "search_hf_models",
+     :command
+     "{\"query\": \"pewdsiepie/Ajax-9B-GGUF ajax-base-Q8_0.gguf\", \"limit\": 5}"}
+    {:tool "search_hf_models",
+     :command
+     "{\"query\": \"prism-ml/Ternary-Bonsai-2.5-27B-GGUF Ternary-Bonsai-2.5-27B-Q2_0.gguf\", \"limit\": 5}"}
+    {:tool "search_hf_models",
+     :command "{\"query\": \"Ajax-9B-GGUF\", \"limit\": 3}"}
+    {:tool "search_hf_models",
+     :command
+     "{\"query\": \"Ternary-Bonsai-2.5-27B-GGUF\", \"limit\": 3}"}
+    {:tool "web_fetch",
+     :command
+     "{\"query\": \"ajax-base-Q8_0.gguf file size size\", \"url\": \"https://huggingface.co/pewdsiepie/Ajax-9B-GGUF/blob/main/ajax-base-Q8_0.gguf\"}"}
+    {:tool "web_fetch",
+     :command
+     "{\"query\": \"Ternary-Bonsai-2.5-27B-Q2_0.gguf file size size\", \"url\": \"https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/blob/main/Ternary-Bonsai-2.5-27B-Q2_0.gguf\"}"}],
+   :errors [],
+   :answer
+   "I'll search for both models to get their file sizes.Let me try searching for these repos more directly by the repository IDs:Found both repos! Let me access the Hugging Face pages directly to get the file size information:Perfect! I have both file sizes:\n\n- **ajax-base-Q8_0.gguf** (pewdsiepie/Ajax-9B-GGUF): **9.79 GB**\n- **Ternary-Bonsai-2.5-27B-Q2_0.gguf** (prism-ml/Ternary-Bonsai-2.5-27B-GGUF): **7.67 GB**\n\n**Answer:** The ajax-base-Q8_0.gguf file is larger by approximately **2.12 GB** (9.79 - 7.67 = 2.12 GB).",
+   :run 2}
+  {:question "router",
+   :passed true,
+   :minutes 0.9689166666666666,
+   :timeout false,
+   :tools
+   [{:tool "web_search",
+     :command "Ajax-9B router model base model tools interface"}],
+   :errors [],
+   :answer
+   "I'll help you find information about the router model that works with Ajax-9B and its tool capabilities.Based on the search results, I found information about Ajax-9B and its router model:\n\n**Base Model:** The router is built on a **0.8B base model**. This is explicitly stated in the content from guthlabs.ai.\n\n**Tools Offered:** The router offers **8 tools per step**. Specifically, it selects the 8 best tools from a catalog of 91 available tools to help the Ajax-9B agent at each decision point.\n\nSo to summarize:\n- **Router base model size:** 0.8B (0.8 billion parameters)\n- **Tools offered at each step:** 8 candidates (selected from 91 total tools in the catalog)\n\nThe router uses this smaller 0.8B model to select tool candidates, while the main Ajax-9B agent (fine-tuned Qwen 3.5 9B) makes the final decisions and executes tasks using these tool suggestions.",
+   :run 2}
+  {:question "release-order",
+   :passed false,
+   :minutes 1.6527166666666666,
+   :timeout false,
+   :tools
+   [{:tool "web_search",
+     :command "Loopy v0.2.0 itsthecsguy loopy github release date"}
+    {:tool "web_fetch",
+     :command
+     "{\"urls\": [\"https://github.com/itsthecsguy/loopy/releases\", \"https://github.com/odysseus-dev/odysseus/releases\"]}"}
+    {:tool "web_search",
+     :command "odysseus-dev odysseus github release v1.0.8 date"}
+    {:tool "web_fetch",
+     :command
+     "{\"url\": \"https://newreleases.io/project/github/odysseus-dev/odysseus/release/v1.0.8\"}"}
+    {:tool "web_fetch",
+     :command
+     "{\"url\": \"https://github.com/odysseus-dev/odysseus/releases/tag/v1.0.8\"}"}],
+   :errors [],
+   :answer
+   "The search results show GitHub releases pages, but they didn't return specific dates for either v0.2.0 or v1.0.8. Let me fetch both release pages directly to get the exact dates.Based on the fetched data:\n\n**Loopy v0.2.0**: Released on **December 19, 2024** at 05:27 (from itsthecsguy/loopy)\n\nFor Odysseus v1.0.8, I can see v1.0.9 was released on January 2, 2027 at 00:36, but I need to find v1.0.8 specifically. Let me search for that version.From the search results, I found a reference to Odysseus v1.0.8 release but need more detail. Let me fetch the specific v1.0.8 page:The NewReleases page doesn't show the date explicitly. Let me fetch the actual GitHub release for v1.0.8 directly to get the release date.Perfect! Now I have both release dates:\n\n**Loopy v0.2.0**: Released on **December 19, 2024** at 05:27 (itsthecsguy/loopy)\n\n**Odysseus v1.0.8**: Released on **January 1, 2027** at 19:36 (odysseus-dev/odysseus)\n\nSo **Loopy v0.2.0 came first** - it was released in December 2024, while Odysseus v1.0.8 was released in January 2027.",
+   :run 2}
+  {:question "loopy-server",
+   :passed false,
+   :minutes 0.7083666666666667,
+   :timeout false,
+   :tools
+   [{:tool "web_search",
+     :command
+     "Loopy github.com/itsthecsguy loopy server apple silicon models"}],
+   :errors [],
+   :answer
+   "I'll search for information about Loopy and its server support on Apple Silicon.Based on the documentation I found, **Loopy supports running models on Apple Silicon Macs**. Specifically:\n\nFrom the GitHub repository description and quickstart section:\n- Loopy can \"Run GGUF and EXL3 language models locally on **Apple Silicon Macs**, iPhone (iOS), or Linux machines with NVIDIA GPUs\"\n\nThe supported platforms for the inference engine are:\n- **Apple Silicon Macs** (using Metal)\n- iPhones/iPadOS devices\n- Linux machines with NVIDIA GPUs (using CUDA)\n\nSo on Apple Silicon, Loopy uses **Metal** as its backend acceleration for running models like GGUF and EXL3 format files.",
+   :run 2}
+  {:question "muse-distill",
+   :passed false,
+   :minutes 0.5980333333333333,
+   :timeout false,
+   :tools
+   [{:tool "search_hf_models",
+     :command "{\"query\": \"thecsguy/Muse-Distill-4B-V4-EXL3\"}"}
+    {:tool "search_hf_models",
+     :command "{\"query\": \"Muse-Distill 4B EXL3\"}"}
+    {:tool "search_hf_models",
+     :command "{\"query\": \"Muse-Distill\"}"}
+    {:tool "search_hf_models",
+     :command "{\"query\": \"Muse 4B EXL3\"}"}],
+   :errors [],
+   :answer
+   "I'll search for information about the thecsguy/Muse-Distill-4B-V4-EXL3 model.Let me try a slightly different search approach:Let me search for Muse-Distill models more broadly:I don't see the specific model `thecsguy/Muse-Distill-4B-V4-EXL3` in my search results. Let me try searching for EXL3 models:Based on my search through Hugging Face, I cannot find the specific model `thecsguy/Muse-Distill-4B-V4-EXL3`. The search returned several Muse-Distill related models from different authors (verycoololiver, armand0e, TsofiaCohen), but none matching this exact model name.\n\nThis could mean:\n1. The model may not exist on Hugging Face\n2. The model might be under a different name\n3. It could be a local/custom model not indexed in the Hugging Face Hub search\n\nIf you have more context about where you encountered this model or its base, I can help you look for it with additional details.",
+   :run 2}]}

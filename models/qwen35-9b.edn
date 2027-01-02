@@ -1,0 +1,13 @@
+;; The model that Ajax 9B was made from. It shows what the training of Ajax changed.
+{:name "Qwen3.5 9B, Q4_K_M"
+ :inputs #{:text :image}
+ :downloads [{:repo "unsloth/Qwen3.5-9B-GGUF"
+              :revision "3885219b6810b007914f3a7950a8d1b469d598a5"
+              :files ["Qwen3.5-9B-Q4_K_M.gguf"]}]
+ ;; The model card: thinking mode for general tasks.
+ :request {:temperature 1.0 :top_p 0.95 :top_k 20 :min_p 0.0 :presence_penalty 1.5}
+ :variants
+ [{:id "qwen35-9b"
+   :engine :llama
+   :runs 3
+   :model "model/Qwen3.5-9B-Q4_K_M.gguf"}]}

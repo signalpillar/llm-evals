@@ -3,9 +3,19 @@
 **The goal of this project is to find the local models that are useful in daily work on one Mac.**
 It is not a general ranking of models.
 
+> [!IMPORTANT]
+> This is a record of what we tried on one laptop, with a few tasks. It is not a benchmark.
+> We did not try all settings and use cases, so your result can be different.
+
 > [!TIP]
 > A model is useful for coding only if it solves a small task in about 10 minutes.
 > Of the models that we tested until 2 January 2027, **Qwen4 35B, GSQ-RCO Q3_K** is the best one by this rule: 8 of 9 tasks, each in less than 8 minutes.
+
+## Stories about one model
+
+| Model | The question |
+|---|---|
+| [Ajax 9B](learnings/ajax-9b.md) | Is the small model of PewDiePie as good as the hype, on a laptop? |
 
 ## Useful is not the same as able
 

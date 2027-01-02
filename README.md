@@ -296,6 +296,15 @@ bb scripts/evals.clj test qwen4
   Parts with complete results do not run again.
 - To repeat a complete part, delete its file in `results/` first.
 
+These commands ask a model web research questions in the app [Odysseus](https://github.com/odysseus-dev/odysseus).
+Docker must run, and each call adds one run of all questions in `odysseus/questions.edn`:
+
+```sh {"name":"odysseus","excludeFromRunAll":"true"}
+bb scripts/evals.clj install-odysseus
+bb scripts/evals.clj odysseus ajax
+bb scripts/evals.clj stop-odysseus
+```
+
 This command compares the pure speed of llama.cpp models, in turns and without draft models:
 
 ```sh {"name":"speed","excludeFromRunAll":"true"}
@@ -632,14 +641,9 @@ The changes that each model made are in `results/coding/*.patch`.
 
 See [all learnings](docs/learnings.md), with the numbers.
 
-## Next candidates
+## Tested and not recommended here
 
-These models are not tested here yet.
-The numbers are from their makers.
-
-| Model | Size | Why |
-|---|---:|---|
-| [Ajax 9B](https://huggingface.co/pewdsiepie/Ajax-9B-GGUF), Q4_K_M | 5.4 GiB | Same base model as Ornith, trained for web search and agents. Its makers recommend it only for their app [Odysseus](https://github.com/odysseus-dev/odysseus). |
+**[Ajax 9B](docs/learnings/ajax-9b.md)** is good at web research in its own app Odysseus (29 of 32 questions), but weak in our other tests.
 
 ### Stopped after the sample
 

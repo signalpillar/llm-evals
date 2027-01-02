@@ -207,7 +207,7 @@
     (mapv str
           (case engine
             ;; Do not set --flash-attn on: with Inkling it moves work to the CPU and halves the speed.
-            :llama (concat [(path (or bin (get-in config [:llama :server]))) "--model" model "--alias" "local"
+            :llama (concat [(path (or bin (get-in config [:llama :server]))) "--model" model "--alias" (or (:alias variant) "local")
                             "--ctx-size" ctx-size "--parallel" 1 "--threads" threads
                             "--gpu-layers" 999 "--jinja"
                             "--host" host "--port" port]
@@ -422,6 +422,7 @@
 ;; ---- Coding test
 
 (load-file (path "scripts/coding.clj"))
+(load-file (path "scripts/odysseus.clj"))
 
 (defn coding-file [id run] (path "results/coding" (str id (when (> run 1) (str "-run" run)) ".edn")))
 
@@ -692,9 +693,27 @@
 
 ;; ---- Entry point
 
+(defn odysseus-test
+  "Ask one model the research questions in Odysseus: odysseus <model> [question ids]."
+  [[id & question-ids]]
+  (let [{:keys [model-id request] :as v} (or (first (sort-by #(if (:coding %) 0 1) (filter #(= id (:model-id %)) variants)))
+                                             (fail "give a model, for example: odysseus ajax"))
+        ;; Odysseus reads the model name: a name with "ajax" gets the prompts and tools that Ajax knows.
+        model-name (if (= model-id "ajax") "ajax-9b" model-id)
+        flag (fn [k f] (when-let [x (k request)] [f x]))]
+    (odysseus/up)
+    (odysseus/start-router)
+    (with-server (-> v
+                     (assoc :alias model-name :ctx-size (get-in config [:odysseus :ctx-size]))
+                     (update :args concat (flag :temperature "--temp") (flag :top_p "--top-p")
+                             (flag :top_k "--top-k") (flag :min_p "--min-p")
+                             (flag :presence_penalty "--presence-penalty")))
+      #(odysseus/ask-all (:id v) model-name (:port server) question-ids))))
+
 (def commands
   {"clone-llama" clone-llama
    "build-llama" build-llama "install-litert" install-litert "install-oxil" install-oxil
+   "install-odysseus" odysseus/install "stop-odysseus" odysseus/down "regrade-odysseus" odysseus/regrade
    "install-neutrino" install-neutrino "check-sandbox" check-sandbox "report" report "check-coding" coding/check-reference})
 
 (let [[cmd & args] *command-line-args*]
@@ -706,7 +725,8 @@
     (= cmd "code") (code args)
     (= cmd "test") (test-models args)
     (= cmd "speed") (speed args)
+    (= cmd "odysseus") (odysseus-test args)
     (= cmd "fetch-models") (fetch-models args)
     (commands cmd) ((commands cmd))
-    :else (do (println "commands:" (str/join " " (sort (conj (keys commands) "code" "compare" "fetch-models" "images" "serve" "setup" "speed" "test"))))
+    :else (do (println "commands:" (str/join " " (sort (conj (keys commands) "code" "compare" "fetch-models" "images" "odysseus" "serve" "setup" "speed" "test"))))
               (System/exit (if cmd 1 0)))))

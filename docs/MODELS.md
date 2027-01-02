@@ -20,6 +20,7 @@ You can run the cells of this page from the project folder, for example `runme r
 | [Inkling-2-Mini Thinkingless](#inkling-2-mini-thinkingless-iq3_m) | 12.1 GiB | llama.cpp | Apache 2.0 |
 | [Ternary Bonsai 2.5 27B](#ternary-bonsai-25-27b-q2_0) | 7.4 GiB | llama.cpp | Apache 2.0 |
 | [Two models in OXIL](#models-in-oxil) | 45.3 and 16.1 GiB | OXIL, in a sandbox | Apache 2.0 |
+| [Ajax 9B](#ajax-9b-q4_k_m) | 5.4 GiB | llama.cpp | Apache 2.0 |
 | [Loyal 6GB](#loyal-6gb) | 5.7 GiB | patched llama.cpp | Apache 2.0 |
 | [Minico M2.1 1.7B](#minico-m21-17b) | 1.0 or 1.3 GiB | llama.cpp | limits for companies |
 
@@ -357,6 +358,13 @@ OXIL is a prebuilt program from a young project, so it runs in a sandbox (`engin
 ```sh {"name":"compare-oxil"}
 bb scripts/evals.clj compare oxil-qwen4 oxil-inkling
 ```
+
+## Ajax 9B, Q4_K_M
+
+[Model card](https://huggingface.co/pewdsiepie/Ajax-9B-GGUF).
+Settings: `models/ajax.edn`, and `models/qwen35-9b.edn` for the model that it was made from.
+It passed 6 of 12 short tasks, solved 2 of 9 coding tasks, and answered 29 of 32 research questions in Odysseus.
+See [the full story](learnings/ajax-9b.md).
 
 ## Loyal 6GB
 

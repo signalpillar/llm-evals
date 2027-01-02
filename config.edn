@@ -20,6 +20,14 @@
 
  ;; The test command repeats the coding tasks this often, and makes a pause after each part.
  :coding-runs 3
+ ;; Odysseus is the app that Ajax was trained for. It runs in containers, see scripts/odysseus.clj.
+ :odysseus {:tag "v1.0.9"
+            :image "ghcr.io/odysseus-dev/odysseus:1.0.9@sha256:531ac87f5e76ccae361ab67b514be24f2e42b510b1519e576973ce26a51f059c"
+            :port 7011 :search-port 18080 :router-port 8765
+            ;; The small model that picks the tools. Ajax expects it, and the makers start it together with Ajax.
+            :router {:repo "pewdsiepie/Ajax-Router" :files ["ajax-router/*" "ajax-think-router/*"]}
+            :ctx-size 65536 :timeout-min 10}
+
  ;; With more than one model: this many failed tasks of the sample mean no full test.
  :skip-failed 2
  :pause-s 120
