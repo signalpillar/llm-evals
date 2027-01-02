@@ -280,6 +280,8 @@ bb scripts/evals.clj test qwen4
 - With more than one model, it first takes a sample: each model does the four short tasks one time.
   Then the most promising model gets its full test first.
   Fewer failed tasks are better, then less time.
+- A model that fails 2 or more of the 4 tasks in the sample gets no full test.
+  To test it anyway, give its name alone.
 - It waits while the charger is not connected, Low Power Mode is on, the Mac sleeps, or another model runs.
 - It makes a pause of 2 minutes after each part, so that the Mac cools down.
 - When one part fails, it continues with the next part, and then with the next model.
@@ -620,11 +622,16 @@ The numbers are from their makers.
 
 | Model | Size | Why |
 |---|---:|---|
-| [Gemma 4 12B](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF), Q4_K_M | 6.6 GiB | A larger Gemma 4 than the E4B that failed the code task. It has a draft model of 0.4 GiB. |
-| [Ornith 1.0 9B](https://huggingface.co/ornith-ai/Ornith-1.0-9B-GGUF), Q4_K_M | 5.2 GiB | The smallest file in this list. |
 | [Ajax 9B](https://huggingface.co/pewdsiepie/Ajax-9B-GGUF), Q4_K_M | 5.4 GiB | Same base model as Ornith, trained for web search and agents. Its makers recommend it only for their app [Odysseus](https://github.com/odysseus-dev/odysseus). |
 
-Ornith has the MIT license, and the others have the Apache 2.0 license.
+### Stopped after the sample
+
+These models failed 2 or more of the 4 short tasks, so they got no full test.
+
+| Model | Failed short tasks | Minutes for the four |
+|---|---:|---:|
+| [Gemma 4 12B](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF), Q4_K_M | 2 of 4 | 7.8 |
+| [Ornith 1.0 9B](https://huggingface.co/ornith-ai/Ornith-1.0-9B-GGUF), Q4_K_M | 3 of 4 | 14.0 |
 
 Related article: [How to set up a local coding agent on macOS](https://ikyle.me/blog/2026/how-to-setup-a-local-coding-agent-on-macos).
 It uses Gemma 4 with llama.cpp and the agent `pi`.

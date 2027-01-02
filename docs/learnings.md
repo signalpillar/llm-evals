@@ -84,8 +84,10 @@ The order is almost the same in both time columns.
 Only Neutrino-2 is out of place.
 So the `test` command takes a short sample of each model, and tests the most promising one first.
 
-- **The sample decides the order. It does not reject a model.**
-  It predicts the time, but not if the code is correct.
+- **The sample decides the order, and it rejects only clear failures.**
+  A model that fails 2 or more of the 4 short tasks gets no full test, because several hours for a weak model do not help.
+  One failed task can be chance.
+  A good sample predicts the time, but not if the code is correct.
 - **The short tasks do not show how well a server remembers.**
   Each short task is only one step.
   Inkling in OXIL reads the whole conversation again at each step of an agent, so its coding tasks were much slower than the sample promised.

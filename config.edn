@@ -20,6 +20,8 @@
 
  ;; The test command repeats the coding tasks this often, and makes a pause after each part.
  :coding-runs 3
+ ;; With more than one model: this many failed tasks of the sample mean no full test.
+ :skip-failed 2
  :pause-s 120
 
  ;; The speed command measures the models in turns, because the Mac gets slower during long work.

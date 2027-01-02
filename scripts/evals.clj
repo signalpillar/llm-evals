@@ -565,6 +565,7 @@
   "Run all parts of the test for the given models or variants.
   With more than one model, each model first gets a sample: each short task one time.
   Then the most promising model gets its full test first.
+  A model that fails too many tasks in the sample (:skip-failed) gets no full test. Alone, it always gets one.
   A model means its variant with :coding, or else all its variants. Parts with complete results do not run again."
   [ids]
   (let [select (fn [id]
@@ -601,7 +602,12 @@
       (when (next vs)
         (doseq [v vs :when (and (seq (missing-parts v)) (not (short-results v)))]
           (run-parts queue v [["sample" #(compare-variant (assoc v :runs 1) (:tasks config) "sample")]])))
-      (let [ranked (if (next vs) (vec (sort-by sample-rank (remove #(@failed (:id %)) vs))) vs)]
+      (let [sampled (if (next vs) (sort-by sample-rank (remove #(@failed (:id %)) vs)) vs)
+            skip? (fn [v] (and (next vs) (seq (missing-parts v)) (>= (first (sample-rank v)) (:skip-failed config))))
+            ranked (vec (remove skip? sampled))]
+        (doseq [{:keys [id model-id] :as v} (filter skip? sampled)]
+          (println (format "\nskipped: %s failed %d of %d short tasks. To test it anyway: bb scripts/evals.clj test %s"
+                           id (first (sample-rank v)) (count (:tasks config)) model-id)))
         (when (next ranked)
           (println "\nThe most promising model first:")
           (doseq [v ranked :let [[failed-tasks seconds] (sample-rank v)]]
