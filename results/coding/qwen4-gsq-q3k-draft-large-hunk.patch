@@ -1,0 +1,97 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..3c6b4c3 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -36,15 +36,47 @@ def split_diff(text):
+     return files
+ 
+ 
++def split_line(line, width):
++    """Cut one diff line into pieces of at most `width` chars; every piece starts with the line's +, - or space."""
++    if len(line) <= width or width < 2:
++        return [line]
++    parts, rest = [], line[1:]
++    while rest:
++        parts.append(line[0] + rest[:width - 1])
++        rest = rest[width - 1:]
++    return parts
++
++
++def split_hunk(hunk, limit):
++    """Split one hunk into pieces of at most `limit` chars, each starting with its @@ header line."""
++    lines = hunk.splitlines(keepends=True)
++    header, capacity = lines[0], limit - len(lines[0])
++    if capacity <= 0:
++        return [hunk]
++    pieces, piece = [], header
++    for line in lines[1:]:
++        for part in split_line(line, capacity):
++            if len(piece) + len(part) > limit:
++                pieces.append(piece)
++                piece = header
++            piece += part
++    return pieces + [piece]
++
++
+ def chunk(hunks, limit=MAX_CHUNK_CHARS):
+-    """Group hunks into chunks of at most `limit` chars; a single oversized hunk is cut."""
++    """Group hunks into chunks of at most `limit` chars without losing any diff text.
++
++    Small hunks are grouped together as before. A hunk too big for one chunk is split at
++    line ends into pieces, each starting with the hunk's @@ header line; a single line
++    too long for one piece is cut so that every part keeps the line's +, - or space prefix.
++    """
+     chunks, current = [], ''
+     for hunk in hunks:
+-        hunk = hunk[:limit]
+-        if current and len(current) + len(hunk) > limit:
+-            chunks.append(current)
+-            current = ''
+-        current += hunk
++        for piece in split_hunk(hunk, limit):
++            if current and len(current) + len(piece) > limit:
++                chunks.append(current)
++                current = ''
++            current += piece
+     return chunks + [current] if current else chunks
+ 
+ 
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..2dbef37 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -117,6 +117,34 @@ class SplitDiff(unittest.TestCase):
+         self.assertEqual(len(chunks), 2)
+         self.assertTrue(all(len(c) <= 100 for c in chunks))
+ 
++    def test_small_hunks_are_still_grouped_into_one_chunk(self):
++        self.assertEqual(lint.chunk(['@@ a\n+x\n', '@@ b\n+y\n'], limit=100), ['@@ a\n+x\n@@ b\n+y\n'])
++
++    def test_an_oversized_hunk_is_split_so_no_diff_text_is_lost(self):
++        header = '@@ -1,40 +1,40 @@\n'
++        hunk = header + ''.join('+step %d\n' % i for i in range(40))
++        chunks = lint.chunk([hunk], limit=80)
++        # every piece repeats the header, but no body line is lost
++        self.assertEqual(''.join(c[len(header):] for c in chunks), hunk[len(header):])
++        self.assertTrue(all(len(c) <= 80 for c in chunks))
++
++    def test_every_piece_of_a_split_hunk_starts_with_its_header(self):
++        hunk = '@@ -1,3 +1,3 @@\n' + '+x' * 60 + '\n'
++        chunks = lint.chunk([hunk], limit=40)
++        self.assertTrue(all(c.startswith('@@ -1,3 +1,3 @@') for c in chunks))
++
++    def test_a_single_line_too_long_for_one_piece_is_split_with_its_prefix_kept(self):
++        header = '@@ -1 +1 @@\n'
++        hunk = header + '+' + 'x' * 50 + '\n'
++        chunks = lint.chunk([hunk], limit=20)
++        self.assertTrue(all(len(c) <= 20 for c in chunks))
++        # every piece of the cut line keeps the + prefix of the original line, and the
++        # line's content survives the cuts
++        bodies = [c[len(header):] for c in chunks]  # the limit leaves room for one part each
++        self.assertTrue(all(b.startswith('+') for b in bodies))
++        # the line's own content survives: drop the repeated prefixes and rejoin
++        self.assertEqual(''.join(b[1:] for b in bodies), 'x' * 50 + '\n')
++
+ 
+ class Coverage(unittest.TestCase):
+     def test_an_empty_diff_reports_zero_files_so_a_silent_pass_is_visible(self):

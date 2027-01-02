@@ -1,0 +1,49 @@
+{:variant "qwen4-gsq-q3k-draft",
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "33%",
+   :swap-used "11520.75M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "33%",
+   :swap-used "11520.75M"}},
+ :results
+ [{:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 3.9506462500430644,
+   :tools [],
+   :reasoning
+   "The user wants four numbers: table number, Camden Pale Ale price, Smash Avo Beef price, total. Looking at the receipt: TBL# 30, so table number is 30. Camden Pale Ale is 4.50. Smash Avo Beef is 12.95. Total is £50.30, so 50.30. Format as one line with spaces. Need to decide formatting of prices—keep as shown: 4.50 and 12.95 and 50.30. Table number 30. So \"30 4.50 12.95 50.30\".",
+   :finish "stop",
+   :prompt-tokens 1094,
+   :tokens 168,
+   :decode-tps 49.57017291784518,
+   :total-s 7.319753749994561}
+  {:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 0.07888383301906288,
+   :tools [],
+   :reasoning
+   "The user wants four numbers: table number, Camden Pale Ale price, Smash Avo Beef price, total. Looking at the receipt: TBL# 30. Camden Pale Ale is 4.50. Smash Avo Beef is 12.95. Total is £50.30. I need to provide one line with four numbers separated by spaces. The prices include decimals; the instruction says \"four numbers\" so I'll use 30, 4.50, 12.95, 50.30. Format as a single line.",
+   :finish "stop",
+   :prompt-tokens 1094,
+   :tokens 145,
+   :decode-tps 49.95707104001428,
+   :total-s 2.9615108331199735}
+  {:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 0.06459725019522011,
+   :tools [],
+   :reasoning
+   "The user wants four numbers: table number, Camden Pale Ale price, Smash Avo Beef price, total.\n\nLooking at the receipt: TBL# 30, so table number is 30. Camden Pale Ale is 4.50. Smash Avo Beef is 12.95. Total is £50.30, so 50.30.\n\nI need to format as one line with four numbers separated by spaces. The prices include decimals; the table number is integer 30. So: 30 4.50 12.95 50.30.\n\nLet me double check the receipt values. TBL# 30 yes. CAMDEN PALE ALE 4.50 yes. Smash Avo Beef 12.95 yes. TOTAL £50.30 yes.\n\nThus final answer: 30 4.50 12.95 50.30.",
+   :finish "stop",
+   :prompt-tokens 1094,
+   :tokens 232,
+   :decode-tps 50.72606299064768,
+   :total-s 4.618605166207999}]}

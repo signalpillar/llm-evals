@@ -1,0 +1,101 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..79ee4cc 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -6,6 +6,7 @@ and a rule fires when Jev's confidence reaches the rule's threshold.
+ Rule files are validated by the pydantic model in guidelines.py.
+ Rule file format and usage: README.md.
+ """
++import codecs
+ import fnmatch
+ import json
+ import os
+@@ -23,16 +24,28 @@ READING_GUIDE = ('Unified diff of one file. Lines starting with + were added, -
+ 
+ Finding = namedtuple('Finding', 'rule path score')
+ 
++# The +++ header of a diff: git writes it as `+++ b/<path>` or, for paths needing quoting
++# (non-ASCII, control characters), as `+++ "b/<C-quoted path>"`, optionally followed by a tab
++# and a timestamp.
++FILE_HEADER = re.compile(r'(?m)^\+\+\+ (?:"b/(.*?)"(?:\t.*)?|b/(.+?)(?:\t.*)?)$')
++
++
++def unquote_path(name):
++    """Undo git's C-style quoting of a diff path: `caf\303\251.yaml` becomes `café.yaml`."""
++    return codecs.decode(name, 'unicode_escape').encode('latin-1').decode('utf-8')
++
+ 
+ def split_diff(text):
+     """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
++        match = FILE_HEADER.search(section)
+         if not match:
+             continue
++        quoted, plain = match.groups()
++        path = unquote_path(quoted) if quoted is not None else plain
+         hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        files[path] = hunks
+     return files
+ 
+ 
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..ac0d8a1 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -31,6 +31,26 @@ diff --git a/old.yaml b/old.yaml
+ -gone
+ '''
+ 
++# Real `git diff` output for a file named `café.yaml` (git quotes non-ASCII paths) and
++# for `my notes.yaml` (git may append TAB + timestamp after the name).
++ODD_NAMES_DIFF = 'diff --git "a/caf\\303\\251.yaml" "b/caf\\303\\251.yaml"\n'
++ODD_NAMES_DIFF += '''new file mode 100644
++index 0000000..b77b4eb
++--- /dev/null
+++++ "b/caf\\303\\251.yaml"
++@@ -0,0 +1,2 @@
+++x
+++y
++diff --git a/my notes.yaml b/my notes.yaml
++new file mode 100644
++index 0000000..b77b4eb
++--- /dev/null
+++++ b/my notes.yaml\t2024-01-01 00:00:00 +0000
++@@ -0,0 +1,2 @@
+++y
++++z
++'''
++
+ 
+ def write_rules(*entries, name='rules.json'):
+     path = Path(tempfile.mkdtemp()) / name
+@@ -112,6 +132,11 @@ class SplitDiff(unittest.TestCase):
+     def test_deleted_files_are_skipped_because_there_is_nothing_to_judge(self):
+         self.assertEqual(list(lint.split_diff(DIFF)), ['workflows/a.yaml', 'src/app.tsx'])
+ 
++    def test_quoted_non_ascii_names_are_unquoted_and_space_names_lose_the_tab_suffix(self):
++        # git writes café.yaml as `+++ "b/caf\303\251.yaml"` and may append `\t<timestamp>`;
++        # neither may leak into the path, or no path glob will ever match.
++        self.assertEqual(sorted(lint.split_diff(ODD_NAMES_DIFF)), ['café.yaml', 'my notes.yaml'])
++
+     def test_oversized_hunks_are_chunked_under_the_limit(self):
+         chunks = lint.chunk(['@@ a\n' + 'x' * 60, '@@ b\n' + 'y' * 60], limit=100)
+         self.assertEqual(len(chunks), 2)
+@@ -150,6 +175,14 @@ class LintDiff(unittest.TestCase):
+         with self.assertRaises(RuntimeError):
+             lint.lint_diff(DIFF, rules(RULE), lambda state, qs: {'answers': {}})
+ 
++    def test_odd_named_files_are_linted_and_findings_show_their_real_names(self):
++        any_path = {**RULE, 'key': 'r1', 'paths': ['*.yaml']}
++        ask, calls = self.ask_with(0.9)
++        findings = lint.lint_diff(ODD_NAMES_DIFF, rules(any_path), ask)
++        self.assertEqual(sorted(path for path, _ in calls), ['café.yaml', 'my notes.yaml'])
++        self.assertEqual(sorted(f.path for f in findings), ['café.yaml', 'my notes.yaml'])
++        self.assertIn('café.yaml', lint.format_finding(findings[0]) + lint.format_finding(findings[1]))
++
+ 
+ if __name__ == '__main__':
+     unittest.main()

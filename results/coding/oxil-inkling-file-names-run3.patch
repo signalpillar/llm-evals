@@ -1,0 +1,83 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..bada65d 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -24,15 +24,75 @@ READING_GUIDE = ('Unified diff of one file. Lines starting with + were added, -
+ Finding = namedtuple('Finding', 'rule path score')
+ 
+ 
++def unquote_path(text):
++    """Decode a git-quoted path: C-style quoting with octal escapes, decoded as UTF-8."""
++    if len(text) < 2 or not (text.startswith('"') and text.endswith('"')):
++        return text
++    raw = bytearray()
++    body = text[1:-1]
++    i = 0
++    while i < len(body):
++        char = body[i]
++        if char != '\\':
++            raw.extend(char.encode('utf-8'))
++            i += 1
++            continue
++        escaped = body[i + 1] if i + 1 < len(body) else ''
++        if escaped.isdigit():
++            # Git emits three octal digits for bytes outside the safe set.
++            digits = ''
++            j = i + 1
++            while j < len(body) and body[j].isdigit() and len(digits) < 3:
++                digits += body[j]
++                j += 1
++            raw.append(int(digits, 8))
++            i = j
++        elif escaped == 'n':
++            raw.append(0x0a)
++            i += 2
++        elif escaped == 't':
++            raw.append(0x09)
++            i += 2
++        elif escaped == 'r':
++            raw.append(0x0d)
++            i += 2
++        elif escaped == 'a':
++            raw.append(0x07)
++            i += 2
++        elif escaped == 'b':
++            raw.append(0x08)
++            i += 2
++        elif escaped == 'f':
++            raw.append(0x0c)
++            i += 2
++        elif escaped == 'v':
++            raw.append(0x0b)
++            i += 2
++        elif escaped in ('"', '\\'):
++            raw.append(ord(escaped))
++            i += 2
++        else:
++            raw.append(ord(escaped))
++            i += 2
++    return raw.decode('utf-8')
++
++
+ def split_diff(text):
+-    """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
++    """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped.
++
++    Git quotes paths with non-ASCII bytes in the diff header (C-style quoting) and adds a
++    trailing tab after paths containing a space, so both forms must be decoded.
++    """
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
++        match = re.search(r'(?m)^\+\+\+ (.+)$', section)
+         if not match:
+             continue
++        path = unquote_path(match.group(1).rstrip('\t'))
++        if not path.startswith('b/'):
++            continue
+         hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        files[path[2:]] = hunks
+     return files
+ 
+ 

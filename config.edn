@@ -15,8 +15,8 @@
  ;; When a new model is better for a purpose, change it here.
  :serve {:port 8090 :variant "neutrino2-draft" :ctx-size 32768
          :recommended {"fastest" "neutrino2-draft"
-                       "good-generic" "qwen4-iq4xs-draft"
-                       "coding" "qwen4-q4kxl-draft"}}
+                       "good-generic" "qwen4-gsq-q3k-draft"
+                       "coding" "qwen4-gsq-q3k-draft"}}
 
  ;; The test command repeats the coding tasks this often, and makes a pause after each part.
  :coding-runs 3

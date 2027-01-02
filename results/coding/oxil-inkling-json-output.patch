@@ -1,0 +1,144 @@
+diff --git a/README.md b/README.md
+index 77a450d..d871bdc 100644
+--- a/README.md
++++ b/README.md
+@@ -56,6 +56,15 @@ src/components/About.tsx: paragraph_text_balance (0.96)
+   source: better-typography https://raw.githubusercontent.com/jakubkrehel/skills/592aedc44d7d5b3e29740984252902f3e5402a1c/skills/better-typography/SKILL.md
+ ```
+ 
++`lint` accepts `--format {text,json}` (default `text`, unchanged).
++With `json`, stdout carries one JSON array and nothing else, so an agent can parse it; each finding is an object with `path`, `rule` (the rule key), `score` (a number), `why`, `fix`, and `source` (an object with `name` and `url`).
++Without findings, stdout is `[]`.
++The stderr line, the exit codes and the `--require-diff` behavior are unchanged.
++
++```bash
++git diff main | ouou-lint lint --rules rules/*.json --format json
++```
++
+ ### Exit codes
+ 
+ | Code | `validate`             | `lint`                                     |
+diff --git a/src/ouou_lint/cli.py b/src/ouou_lint/cli.py
+index 5432b15..c26905e 100644
+--- a/src/ouou_lint/cli.py
++++ b/src/ouou_lint/cli.py
+@@ -31,8 +31,11 @@ def cmd_lint(args):
+         print('ouou-lint: the diff on stdin has no changed files, so nothing was checked (--require-diff)', file=sys.stderr)
+         return 2
+     findings = lint.lint_diff(diff, rules, lint.jev_asker())
+-    for finding in findings:
+-        print(lint.format_finding(finding))
++    if args.format == 'json':
++        print(lint.format_findings_json(findings))
++    else:
++        for finding in findings:
++            print(lint.format_finding(finding))
+     return 1 if findings else 0
+ 
+ 
+@@ -58,6 +61,7 @@ def build_parser():
+     li = sub.add_parser('lint', help='lint a unified diff (stdin) against rules with Jev')
+     li.add_argument('--rules', nargs='+', required=True, metavar='FILE', help='rule files (JSON), merged')
+     li.add_argument('--require-diff', action='store_true', help='exit 2 when stdin has no changed files (an empty diff is a mistake, not a pass)')
++    li.add_argument('--format', choices=['text', 'json'], default='text', help='stdout format: text (default, unchanged) or json (one array of findings)')
+     li.set_defaults(func=cmd_lint)
+     s = sub.add_parser('score', help='score rules on hand-labelled examples and suggest thresholds')
+     s.add_argument('--rules', nargs='+', required=True, metavar='FILE', help='rule files (JSON), merged')
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..8da3cb6 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -86,6 +86,13 @@ def format_finding(f):
+             f'  source: {f.rule.source.name} {f.rule.source.url}')
+ 
+ 
++def format_findings_json(findings):
++    """One JSON array on stdout: path, rule key, score, why, fix, and the source's name and url."""
++    return json.dumps([{'path': f.path, 'rule': f.rule.key, 'score': f.score, 'why': f.rule.why,
++                        'fix': f.rule.fix, 'source': {'name': f.rule.source.name, 'url': f.rule.source.url}}
++                       for f in findings])
++
++
+ def jev_asker(environ=os.environ):
+     """An `ask` that sends questions to Jev; JEV_API_KEY is required, JEV_ENDPOINT and JEV_MODEL are optional."""
+     key = environ.get('JEV_API_KEY')
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..7b46e4f 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -3,12 +3,16 @@
+ A diff must never be judged by rules that do not apply to its files,
+ and a half-answered request must fail rather than pass as clean.
+ """
++import io
+ import json
++import sys
+ import tempfile
+ import unittest
++from contextlib import redirect_stderr, redirect_stdout
+ from pathlib import Path
++from unittest import mock
+ 
+-from ouou_lint import guidelines, lint
++from ouou_lint import cli, guidelines, lint
+ 
+ RULE = {'key': 'r1', 'question': 'Q1?', 'criteria': {'true': 'y', 'false': 'n'}, 'why': 'w', 'fix': 'f',
+         'paths': ['workflows/*.yaml'], 'source': {'name': 'src', 'url': 'https://example.com/SKILL.md'}}
+@@ -151,5 +155,57 @@ class LintDiff(unittest.TestCase):
+             lint.lint_diff(DIFF, rules(RULE), lambda state, qs: {'answers': {}})
+ 
+ 
++class JsonFormat(unittest.TestCase):
++    def run_cli(self, diff, score, *argv):
++        rules_path = write_rules(RULE)
++        ask = lambda state, questions: {'answers': {k: {'noul': score} for k in questions}}
++        out, err = io.StringIO(), io.StringIO()
++        with mock.patch.object(sys, 'stdin', io.StringIO(diff)), \
++                mock.patch.object(lint, 'jev_asker', lambda: ask), \
++                redirect_stdout(out), redirect_stderr(err):
++            code = cli.main(['lint', '--rules', rules_path, *argv])
++        return code, out.getvalue(), err.getvalue()
++
++    def test_json_output_is_one_array_with_all_finding_fields(self):
++        code, out, _ = self.run_cli(DIFF, 0.9, '--format', 'json')
++        self.assertEqual(code, 1)
++        self.assertEqual(json.loads(out), [{'path': 'workflows/a.yaml', 'rule': 'r1', 'score': 0.9,
++                                            'why': 'w', 'fix': 'f',
++                                            'source': {'name': 'src', 'url': 'https://example.com/SKILL.md'}}])
++
++    def test_json_output_with_no_findings_is_an_empty_array(self):
++        code, out, _ = self.run_cli(DIFF, 0.1, '--format', 'json')
++        self.assertEqual(code, 0)
++        self.assertEqual(json.loads(out), [])
++
++    def test_json_output_is_the_only_thing_on_stdout(self):
++        # stdout must parse as one JSON array, so nothing else may be printed there.
++        _, out, _ = self.run_cli(DIFF, 0.9, '--format', 'json')
++        self.assertEqual(json.loads(out)[0]['rule'], 'r1')
++
++    def test_json_output_keeps_the_coverage_line_on_stderr_and_the_exit_code(self):
++        code, _, err = self.run_cli(DIFF, 0.9, '--format', 'json')
++        self.assertEqual(code, 1)
++        self.assertIn('1 of 2 changed files matched a rule', err)
++
++    def test_text_is_the_default_and_unchanged(self):
++        code, out, _ = self.run_cli(DIFF, 0.9)
++        self.assertEqual(code, 1)
++        self.assertIn('workflows/a.yaml: r1 (0.90)', out)
++        self.assertIn('fix: f', out)
++        with self.assertRaises(json.JSONDecodeError):
++            json.loads(out)
++
++    def test_format_json_with_require_diff_still_exits_2_without_asking_jev(self):
++        rules_path = write_rules(RULE)
++        out = io.StringIO()
++        with mock.patch.object(sys, 'stdin', io.StringIO('')), \
++                mock.patch.object(lint, 'jev_asker', side_effect=AssertionError('asked Jev')), \
++                redirect_stdout(out), redirect_stderr(io.StringIO()):
++            code = cli.main(['lint', '--rules', rules_path, '--require-diff', '--format', 'json'])
++        self.assertEqual(code, 2)
++        self.assertEqual(out.getvalue(), '')
++
++
+ if __name__ == '__main__':
+     unittest.main()

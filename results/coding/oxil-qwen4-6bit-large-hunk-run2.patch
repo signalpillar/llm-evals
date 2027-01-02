@@ -1,0 +1,102 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..f96b1c8 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -36,15 +36,55 @@ def split_diff(text):
+     return files
+ 
+ 
++def _fit(line, room):
++    """[line] if it fits in `room` chars, else parts each starting with the line's marker char."""
++    marker, parts = line[0], []
++    while len(line) > room:
++        parts.append(line[:room])
++        line = marker + line[room:]
++    if line:
++        parts.append(line)
++    return parts
++
++
++def _split_hunk(hunk, limit):
++    """[hunk] if it fits, else pieces of at most `limit` chars that each start with the @@ header line."""
++    if len(hunk) <= limit:
++        return [hunk]
++    lines = hunk.splitlines(keepends=True)
++    header, room = lines[0], limit - len(lines[0])
++    if room < 2:
++        raise ValueError(f'hunk header of {len(lines[0])} chars leaves no room under limit {limit}')
++    pieces, body = [], ''
++
++    def flush():
++        nonlocal body
++        if body:
++            pieces.append(header + body)
++            body = ''
++
++    for line in lines[1:]:
++        for part in _fit(line, room):
++            if body and len(body) + len(part) > room:
++                flush()
++            body += part
++    flush()
++    return pieces
++
++
+ def chunk(hunks, limit=MAX_CHUNK_CHARS):
+-    """Group hunks into chunks of at most `limit` chars; a single oversized hunk is cut."""
++    """Group hunks into chunks of at most `limit` chars, nothing lost.
++
++    An oversized hunk is split at line ends into several pieces, each piece starting with
++    the hunk's @@ ... @@ header line; a line too long for one piece is split into parts
++    that each start with the line's first character (+, - or space)."""
+     chunks, current = [], ''
+     for hunk in hunks:
+-        hunk = hunk[:limit]
+-        if current and len(current) + len(hunk) > limit:
+-            chunks.append(current)
+-            current = ''
+-        current += hunk
++        for piece in _split_hunk(hunk, limit):
++            if current and len(current) + len(piece) > limit:
++                chunks.append(current)
++                current = ''
++            current += piece
+     return chunks + [current] if current else chunks
+ 
+ 
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..6cd7ba2 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -117,6 +117,31 @@ class SplitDiff(unittest.TestCase):
+         self.assertEqual(len(chunks), 2)
+         self.assertTrue(all(len(c) <= 100 for c in chunks))
+ 
++    def test_small_hunks_are_still_grouped(self):
++        chunks = lint.chunk(['@@ a\n+one\n', '@@ b\n+two\n'], limit=100)
++        self.assertEqual(chunks, ['@@ a\n+one\n@@ b\n+two\n'])
++
++    def test_an_oversized_hunk_is_split_into_pieces_that_all_carry_the_header(self):
++        hunk = '@@ -1 +1 @@\n' + ''.join('+step\n' for _ in range(20))
++        chunks = lint.chunk([hunk], limit=60)
++        self.assertGreater(len(chunks), 1)
++        self.assertTrue(all(len(c) <= 60 for c in chunks))
++        self.assertTrue(all(c.startswith('@@ -1 +1 @@\n') for c in chunks))
++        header = '@@ -1 +1 @@\n'
++        self.assertEqual(''.join(c[len(header):] for c in chunks), hunk[len(header):])
++
++    def test_a_single_line_longer_than_the_limit_is_split_with_its_marker(self):
++        hunk = '@@ a\n+' + 'y' * 200 + '\n'
++        chunks = lint.chunk([hunk], limit=30)
++        self.assertGreater(len(chunks), 1)
++        self.assertTrue(all(len(c) <= 30 for c in chunks))
++        header = '@@ a\n'
++        for c in chunks:
++            self.assertTrue(c[len(header):].startswith('+'))
++        # Each part repeats the marker, so dropping it from every part must rebuild the line.
++        parts = [c[len(header):] for c in chunks]
++        self.assertEqual('' + ''.join(p[1:] for p in parts), 'y' * 200 + '\n')
++
+ 
+ class Coverage(unittest.TestCase):
+     def test_an_empty_diff_reports_zero_files_so_a_silent_pass_is_visible(self):
