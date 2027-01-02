@@ -1,0 +1,35 @@
+diff --git a/simple-test b/simple-test
+new file mode 160000
+index 0000000..27f26c0
+--- /dev/null
++++ b/simple-test
+@@ -0,0 +1 @@
++Subproject commit 27f26c0cb9ff7d546baea91a0c0aa3cb78f516c9
+diff --git a/space-test b/space-test
+new file mode 160000
+index 0000000..d94ae37
+--- /dev/null
++++ b/space-test
+@@ -0,0 +1 @@
++Subproject commit d94ae3735700711edb534037646ed902bf0255e7
+diff --git a/space-test2 b/space-test2
+new file mode 160000
+index 0000000..a4d2d63
+--- /dev/null
++++ b/space-test2
+@@ -0,0 +1 @@
++Subproject commit a4d2d6383bea59f679b4b4f5da9d012939bf0092
+diff --git a/space-test3 b/space-test3
+new file mode 160000
+index 0000000..8494a1b
+--- /dev/null
++++ b/space-test3
+@@ -0,0 +1 @@
++Subproject commit 8494a1b6a1190f14709be1e551467d307f2596ab
+diff --git a/space-test4 b/space-test4
+new file mode 160000
+index 0000000..58eae33
+--- /dev/null
++++ b/space-test4
+@@ -0,0 +1 @@
++Subproject commit 58eae33125c5f8c3b304b052ca9e5a735a791e23

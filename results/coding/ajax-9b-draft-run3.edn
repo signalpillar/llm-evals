@@ -1,0 +1,96 @@
+{:variant "ajax-9b-draft",
+ :run 3,
+ :project
+ {:repo "https://github.com/signalpillar/ouou-lint.git",
+  :commit "02ffd407c1fa7e8548a75db018d8a3fb3b954fa2",
+  :tasks-sha256 "2356af53c3d7245a",
+  :pi "1.7.0"},
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "65%",
+   :swap-used "11448.50M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "49%",
+   :swap-used "11136.38M"}},
+ :results
+ [{:tool-calls 68,
+   :turns 67,
+   :max-context 28711,
+   :exit nil,
+   :task "file-names",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.066s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.058s\n\nOK\n"},
+   :output-tokens 21866,
+   :last-stop "length",
+   :hidden
+   {:passed false,
+    :summary "FAILED (failures=3)",
+    :output
+    "test_deleted_file_is_still_skipped (test_hidden_file_names.HiddenFileNames.test_deleted_file_is_still_skipped) ... ok\ntest_findings_show_real_names (test_hidden_file_names.HiddenFileNames.test_findings_show_real_names) ... FAIL\ntest_space_and_accent_from_the_report (test_hidden_file_names.HiddenFileNames.test_space_and_accent_from_the_report) ... FAIL\ntest_split_diff_gives_real_names (test_hidden_file_names.HiddenFileNames.test_split_diff_gives_real_names) ... FAIL\n\n======================================================================\nFAIL: test_findings_show_real_names (test_hidden_file_names.HiddenFileNames.test_findings_show_real_names)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/ajax-9b-draft-file-names-run3/check/tests/test_hidden_file_names.py\", line 27, in test_findings_show_real_names\n    self.assertEqual(sorted(f.path for f in found), sorted(NAMES[:2]))\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: [] != ['café.yaml', 'my notes.yaml']\n\nSecond list contains 2 additional elements.\nFirst extra element 0:\n'café.yaml'\n\n- []\n+ ['café.yaml', 'my notes.yaml']\n\n======================================================================\nFAIL: test_space_and_accent_from_the_report (test_hidden_file_names.HiddenFileNames.test_space_and_accent_from_the_report)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/ajax-9b-draft-file-names-run3/check/tests/test_hidden_file_names.py\", line 23, in test_space_and_accent_from_the_report\n    self.assertEqual(sorted(lint.split_diff(git_diff(NAMES[:2]))), sorted(NAMES[:2]))\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['my notes.yaml\\t'] != ['café.yaml', 'my notes.yaml']\n\nFirst differing element 0:\n'my notes.yaml\\t'\n'café.yaml'\n\nSecond list contains 1 additional elements.\nFirst extra element 1:\n'my notes.yaml'\n\n- ['my notes.yaml\\t']\n+ ['café.yaml', 'my notes.yaml']\n\n======================================================================\nFAIL: test_split_diff_gives_real_names (test_hidden_file_names.HiddenFileNames.test_split_diff_gives_real_names)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/ajax-9b-draft-file-names-run3/check/tests/test_hidden_file_names.py\", line 21, in test_split_diff_gives_real_names\n    self.assertEqual(sorted(lint.split_diff(git_diff(NAMES))), sorted(NAMES))\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['my notes.yaml\\t', 'plain.yaml'] != ['a \"quoted\" name.yaml', 'café.yaml', 'dir [58 chars]aml']\n\nFirst differing element 0:\n'my notes.yaml\\t'\n'a \"quoted\" name.yaml'\n\nSecond list contains 4 additional elements.\nFirst extra element 2:\n'dir with space/ü.yaml'\n\n- ['my notes.yaml\\t', 'plain.yaml']\n+ ['a \"quoted\" name.yaml',\n+  'café.yaml',\n+  'dir with space/ü.yaml',\n+  'my notes.yaml',\n+  'plain.yaml',\n+  '日本 語.yaml']\n\n----------------------------------------------------------------------\nRan 4 tests in 0.116s\n\nFAILED (failures=3)\n"},
+   :tool-errors 15,
+   :error nil,
+   :minutes 20.000270742366666,
+   :timeout true}
+  {:tool-calls 27,
+   :turns 26,
+   :max-context 28479,
+   :exit nil,
+   :task "large-hunk",
+   :own
+   {:passed false,
+    :summary "FAILED (failures=7)",
+    :output
+    ".......................FFFFFFF.........\n======================================================================\nFAIL: test_preserve_full_hunk_if_small (test_lint.SplitDiff.test_preserve_full_hunk_if_small)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/ajax-9b-draft-large-hunk-run3/repo/tests/test_lint.py\", line 164, in test_preserve_full_hunk_if_small\n    self.assertEqual(len(chunks[0]), 55)  # 5 + 50 = 55\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^\nAssertionError: 60 != 55\n\n======================================================================\nFAIL: test_split_at_line_boundaries (test_lint.SplitDiff.test_split_at_line_boundaries)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/ajax-9b-draft-large-hunk-run3/repo/tests/test_lint.py\", line 123, in test_split_at_line_boundaries\n    self.assertEqual(len(chunks), 2)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^\nAssertionError: 1 != 2\n\n======================================================================\nFAIL: test_split_exactly_at_limit (test_lint.SplitDiff.test_split_exactly_at_limit)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/ajax-9b-draft-large-hunk-run3/repo/tests/test_lint.py\", line 150, in test_split_exactly_at_limit\n    self.assertEqual(len(chunks), 2)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^\nAssertionError: 1 != 2\n\n======================================================================\nFAIL: test_split_last_line (test_lint.SplitDiff.test_split_last_line)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/ajax-9b-draft-large-hunk-run3/repo/tests/test_lint.py\", line 138, in test_split_last_line\n    self.assertEqual(len(chunks), 2)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^\nAssertionError: 1 != 2\n\n======================================================================\nFAIL: test_split_long_line (test_lint.SplitDiff.test_split_long_line)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/ajax-9b-draft-large-hunk-run3/repo/tests/test_lint.py\", line 132, in test_split_long_line\n    self.assertEqual(len(chunks), 2)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^\nAssertionError: 1 != 2\n\n======================================================================\nFAIL: test_split_mixed_lines (test_lint.SplitDiff.test_split_mixed_lines)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/ajax-9b-draft-large-hunk-run3/repo/tests/test_lint.py\", line 157, in test_split_mixed_lines\n    self.assertEqual(len(chunks), 2)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^\nAssertionError: 1 != 2\n\n======================================================================\nFAIL: test_split_with_context_lines (test_lint.SplitDiff.test_split_with_context_lines)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/ajax-9b-draft-large-hunk-run3/repo/tests/test_lint.py\", line 145, in test_split_with_context_lines\n    self.assertEqual(len(chunks[0]), 86)  # 5 + 5 + 30 + 30 = 70, plus two @@ lines = 74... let me check\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^\nAssertionError: 80 != 86\n\n----------------------------------------------------------------------\nRan 39 tests in 0.069s\n\nFAILED (failures=7)\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.062s\n\nOK\n"},
+   :output-tokens 21732,
+   :last-stop "toolUse",
+   :hidden
+   {:passed false,
+    :summary "FAILED (failures=3)",
+    :output
+    "test_long_line_is_split_with_its_marker (test_hidden_large_hunk.HiddenLargeHunk.test_long_line_is_split_with_its_marker) ... FAIL\ntest_mixed_sizes_keep_all_lines (test_hidden_large_hunk.HiddenLargeHunk.test_mixed_sizes_keep_all_lines) ... FAIL\ntest_no_line_is_lost (test_hidden_large_hunk.HiddenLargeHunk.test_no_line_is_lost) ... FAIL\ntest_small_hunks_are_still_grouped (test_hidden_large_hunk.HiddenLargeHunk.test_small_hunks_are_still_grouped) ... ok\n\n======================================================================\nFAIL: test_long_line_is_split_with_its_marker (test_hidden_large_hunk.HiddenLargeHunk.test_long_line_is_split_with_its_marker)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/ajax-9b-draft-large-hunk-run3/check/tests/test_hidden_large_hunk.py\", line 23, in test_long_line_is_split_with_its_marker\n    self.assertEqual(''.join(p[1:] for p in parts), body)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: '' != 'abcdefghijklmnopqrstuvwxyzabcdefghijklmno[455 chars]cdef'\n+ abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdef\n\n\n======================================================================\nFAIL: test_mixed_sizes_keep_all_lines (test_hidden_large_hunk.HiddenLargeHunk.test_mixed_sizes_keep_all_lines)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/ajax-9b-draft-large-hunk-run3/check/tests/test_hidden_large_hunk.py\", line 33, in test_mixed_sizes_keep_all_lines\n    self.assertEqual(got, ['+1'] + [f'+b{i:02}' for i in range(60)] + ['+2'])\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['+1', 'b00', '+2'] != ['+1', '+b00', '+b01', '+b02', '+b03', '+b04', '+[438 chars]'+2']\n\nFirst differing element 1:\n'b00'\n'+b00'\n\nSecond list contains 59 additional elements.\nFirst extra element 3:\n'+b02'\n\nDiff is 700 characters long. Set self.maxDiff to None to see it.\n\n======================================================================\nFAIL: test_no_line_is_lost (test_hidden_large_hunk.HiddenLargeHunk.test_no_line_is_lost)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/ajax-9b-draft-large-hunk-run3/check/tests/test_hidden_large_hunk.py\", line 15, in test_no_line_is_lost\n    self.assertEqual(got, lines)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^\nAssertionError: Lists differ: [] != ['+line 000\\n', '+line 001\\n', '+line 002\\[1453 chars]9\\n']\n\nSecond list contains 100 additional elements.\nFirst extra element 0:\n'+line 000\\n'\n\nDiff is 1805 characters long. Set self.maxDiff to None to see it.\n\n----------------------------------------------------------------------\nRan 4 tests in 0.001s\n\nFAILED (failures=3)\n"},
+   :tool-errors 1,
+   :error nil,
+   :minutes 20.00029875348333,
+   :timeout true}
+  {:tool-calls 62,
+   :turns 56,
+   :max-context 27330,
+   :exit nil,
+   :task "json-output",
+   :own
+   {:passed false,
+    :summary "stopped before the end",
+    :output "........."},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.050s\n\nOK\n"},
+   :output-tokens 14836,
+   :last-stop "toolUse",
+   :hidden
+   {:passed true,
+    :summary "OK",
+    :output
+    "test_findings (test_hidden_json_output.HiddenJsonOutput.test_findings) ... ok\ntest_no_findings (test_hidden_json_output.HiddenJsonOutput.test_no_findings) ... ok\ntest_readme_names_the_option (test_hidden_json_output.HiddenJsonOutput.test_readme_names_the_option) ... coding/work/ajax-9b-draft-json-output-run3/check/tests/test_hidden_json_output.py:29: ResourceWarning: unclosed file <_io.TextIOWrapper name='README.md' mode='r' encoding='UTF-8'>\n  self.assertIn('--format', open('README.md').read())\nResourceWarning: Enable tracemalloc to get the object allocation traceback\nok\ntest_text_is_unchanged (test_hidden_json_output.HiddenJsonOutput.test_text_is_unchanged) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.006s\n\nOK\n"},
+   :tool-errors 10,
+   :error nil,
+   :minutes 20.000276966666668,
+   :timeout true}]}

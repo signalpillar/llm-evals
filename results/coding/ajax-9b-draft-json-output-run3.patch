@@ -1,0 +1,112 @@
+diff --git a/README.md b/README.md
+index 77a450d..d556bf4 100644
+--- a/README.md
++++ b/README.md
+@@ -56,6 +56,10 @@ src/components/About.tsx: paragraph_text_balance (0.96)
+   source: better-typography https://raw.githubusercontent.com/jakubkrehel/skills/592aedc44d7d5b3e29740984252902f3e5402a1c/skills/better-typography/SKILL.md
+ ```
+ 
++`--format text` (default): print findings as text to stdout, one per line.
++
++`--format json`: print findings as a JSON array to stdout. Each object has `path`, `rule`, `score`, `why`, `fix`, and `source` (`name` and `url`). Without findings, print `[]`.
++
+ ### Exit codes
+ 
+ | Code | `validate`             | `lint`                                     |
+diff --git a/src/ouou_lint/cli.py b/src/ouou_lint/cli.py
+index 5432b15..7d644f9 100644
+--- a/src/ouou_lint/cli.py
++++ b/src/ouou_lint/cli.py
+@@ -31,8 +31,11 @@ def cmd_lint(args):
+         print('ouou-lint: the diff on stdin has no changed files, so nothing was checked (--require-diff)', file=sys.stderr)
+         return 2
+     findings = lint.lint_diff(diff, rules, lint.jev_asker())
+-    for finding in findings:
+-        print(lint.format_finding(finding))
++    if args.format == 'json':
++        print(json.dumps([lint.format_finding_json(f) for f in findings], indent=2))
++    else:
++        for finding in findings:
++            print(lint.format_finding(finding))
+     return 1 if findings else 0
+ 
+ 
+@@ -57,6 +60,7 @@ def build_parser():
+     v.set_defaults(func=cmd_validate)
+     li = sub.add_parser('lint', help='lint a unified diff (stdin) against rules with Jev')
+     li.add_argument('--rules', nargs='+', required=True, metavar='FILE', help='rule files (JSON), merged')
++    li.add_argument('--format', choices=['text', 'json'], default='text', help='output format: text (default) or JSON array')
+     li.add_argument('--require-diff', action='store_true', help='exit 2 when stdin has no changed files (an empty diff is a mistake, not a pass)')
+     li.set_defaults(func=cmd_lint)
+     s = sub.add_parser('score', help='score rules on hand-labelled examples and suggest thresholds')
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..ebfd582 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -86,6 +86,11 @@ def format_finding(f):
+             f'  source: {f.rule.source.name} {f.rule.source.url}')
+ 
+ 
++def format_finding_json(f):
++    return {'path': f.path, 'rule': f.rule.key, 'score': f.score, 'why': f.rule.why,
++            'fix': f.rule.fix, 'source': {'name': f.rule.source.name, 'url': f.rule.source.url}}
++
++
+ def jev_asker(environ=os.environ):
+     """An `ask` that sends questions to Jev; JEV_API_KEY is required, JEV_ENDPOINT and JEV_MODEL are optional."""
+     key = environ.get('JEV_API_KEY')
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..6e8c5d9 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -8,7 +8,7 @@ import tempfile
+ import unittest
+ from pathlib import Path
+ 
+-from ouou_lint import guidelines, lint
++from ouou_lint import guidelines, lint, cli
+ 
+ RULE = {'key': 'r1', 'question': 'Q1?', 'criteria': {'true': 'y', 'false': 'n'}, 'why': 'w', 'fix': 'f',
+         'paths': ['workflows/*.yaml'], 'source': {'name': 'src', 'url': 'https://example.com/SKILL.md'}}
+@@ -151,5 +151,41 @@ class LintDiff(unittest.TestCase):
+             lint.lint_diff(DIFF, rules(RULE), lambda state, qs: {'answers': {}})
+ 
+ 
++class FormatJson(unittest.TestCase):
++    def test_format_option_exists(self):
++        help_text = cli.main(['--help'])
++        self.assertIn('--format', help_text)
++        self.assertIn('text', help_text)
++        self.assertIn('json', help_text)
++
++    def test_format_json_empty_diff(self):
++        def mock_ask(state, questions):
++            return {'answers': {k: {'noul': 0.9} for k in questions}}
++        lint.jev_asker = lambda environ=None: mock_ask
++        rules = {'rules': [{
++            'key': 'r1', 'question': 'Q?', 'criteria': {'true': 'y', 'false': 'n'},
++            'why': 'why', 'fix': 'fix', 'source': {'name': 'src', 'url': 'https://example.com/s'}}]}
++        with tempfile.TemporaryDirectory() as tmpdir:
++            path = str(tmpdir + '/rules.json')
++            with open(path, 'w') as f:
++                json.dump(rules, f)
++            result = cli.main(['lint', '--rules', path, '--format', 'json'])
++        self.assertEqual(result, 0)
++
++    def test_format_text_empty_diff(self):
++        def mock_ask(state, questions):
++            return {'answers': {k: {'noul': 0.9} for k in questions}}
++        lint.jev_asker = lambda environ=None: mock_ask
++        rules = {'rules': [{
++            'key': 'r1', 'question': 'Q?', 'criteria': {'true': 'y', 'false': 'n'},
++            'why': 'why', 'fix': 'fix', 'source': {'name': 'src', 'url': 'https://example.com/s'}}]}
++        path = Path(tempfile.mkdtemp()) / 'rules.json'
++        path.write_text(json.dumps(rules))
++        try:
++            result = cli.main(['lint', '--rules', path, '--format', 'text'])
++        finally:
++            Path(path).unlink()
++        self.assertEqual(result, 0)
++
+ if __name__ == '__main__':
+     unittest.main()

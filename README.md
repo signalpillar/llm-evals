@@ -95,6 +95,7 @@ xychart-beta horizontal
 <!-- results:start -->
 | Variant | logic | code | long-log | tool | image | Decode (tokens/s) | Prompt (tokens/s) | Output tokens per run | Minutes per run |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| ajax-9b-draft | 0/3 | 0/3 | 3/3 | 3/3 | 3/3 | 29.3 | 393 | 10650 | 6.2 |
 | bonsai-q2-draft | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 15.2 | 131 | 3975 | 4.6 |
 | caveling-iq3s | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 20.9 | 196 | 2129 | 1.9 |
 | gemma4-e4b-ane-think | 1/1 | 0/1 | 1/1 | 1/1 | - | 22.3 (total time) | - | 6307 | 4.7 |
@@ -402,6 +403,7 @@ flowchart LR
 <!-- coding:start -->
 | Variant | file-names | large-hunk | json-output | In 10 minutes | In 20 minutes | Solved at all | Average minutes |
 |---|---:|---:|---:|---:|---:|---:|---:|
+| ajax-9b-draft | 0/3 | 0/3 | 2/3 | **0/9** | 2/9 | 2/9 | 18.2 |
 | bonsai-q2-draft | 0/3 | 1/3 | 3/3 | **1/9** | 4/9 | 4/9 | 15.9 |
 | caveling-iq3s | 1/3 | 2/3 | 3/3 | **6/9** | 6/9 | 6/9 | 9.2 |
 | inkling-iq3s | 1/3 | 2/3 | 3/3 | **2/9** | 6/9 | 6/9 | 11.8 |
@@ -421,6 +423,15 @@ flowchart LR
 
 | Variant | Task | Run | Result | Hidden tests | Minutes | Turns | Tool errors | Output tokens |
 |---|---|---:|---|---|---:|---:|---:|---:|
+| ajax-9b-draft | file-names | 1 | FAIL | 1/4 | 8.7 | 42 | 16 | 14273 |
+| ajax-9b-draft | file-names | 2 | FAIL | 1/4 | 15.4 | 55 | 11 | 17739 |
+| ajax-9b-draft | file-names | 3 | FAIL (time limit) | 1/4 | 20.0 | 67 | 15 | 21866 |
+| ajax-9b-draft | large-hunk | 1 | FAIL (time limit) | 0/4 | 20.0 | 39 | 10 | 21603 |
+| ajax-9b-draft | large-hunk | 2 | FAIL | 0/4 | 19.5 | 29 | 3 | 22787 |
+| ajax-9b-draft | large-hunk | 3 | FAIL (time limit) | 1/4 | 20.0 | 26 | 1 | 21732 |
+| ajax-9b-draft | json-output | 1 | pass (time limit) | 4/4 | 20.0 | 43 | 8 | 14172 |
+| ajax-9b-draft | json-output | 2 | FAIL (time limit) | 3/4 | 20.0 | 49 | 4 | 11687 |
+| ajax-9b-draft | json-output | 3 | pass (time limit) | 4/4 | 20.0 | 56 | 10 | 14836 |
 | bonsai-q2-draft | file-names | 1 | FAIL (time limit) | 1/4 | 20.0 | 11 | 0 | 7046 |
 | bonsai-q2-draft | file-names | 2 | FAIL (time limit) | 3/4 | 20.0 | 14 | 0 | 11452 |
 | bonsai-q2-draft | file-names | 3 | FAIL (time limit) | 1/4 | 20.0 | 12 | 1 | 9451 |

@@ -1,0 +1,10 @@
+diff --git "a/caf\303\251.yaml" "b/caf\303\251.yaml"
+new file mode 100644
+index 0000000..e69de29
+diff --git a/myproject b/myproject
+new file mode 160000
+index 0000000..9e533bd
+--- /dev/null
++++ b/myproject
+@@ -0,0 +1 @@
++Subproject commit 9e533bd7cb01774541eb0a4227c13052e40306f1

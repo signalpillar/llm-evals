@@ -1,0 +1,55 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..c0da58a 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -37,15 +37,27 @@ def split_diff(text):
+ 
+ 
+ def chunk(hunks, limit=MAX_CHUNK_CHARS):
+-    """Group hunks into chunks of at most `limit` chars; a single oversized hunk is cut."""
++    """Split hunks into chunks of at most `limit` chars, keeping small hunks grouped.
++
++    Each chunk is at most `limit` chars long and starts with the `@@ ... @@` header line of its hunk.
++    If a single line exceeds `limit`, split that line into parts, each prefixed with the line's first character.
++    """
+     chunks, current = [], ''
+     for hunk in hunks:
+-        hunk = hunk[:limit]
+-        if current and len(current) + len(hunk) > limit:
+-            chunks.append(current)
+-            current = ''
+-        current += hunk
+-    return chunks + [current] if current else chunks
++        lines = hunk.splitlines(keepends=True)
++        if not current:
++            current = lines[0]
++        else:
++            for line in lines:
++                if len(current) + len(line) <= limit:
++                    current += line
++                else:
++                    take = limit - len(current) - 1
++                    current += line[:take]
++                    chunks.append(current)
++                    current = line[take:]
++    chunks.append(current)
++    return chunks
+ 
+ 
+ def rules_for(path, rules):
+diff --git a/test_chunk_debug.py b/test_chunk_debug.py
+new file mode 100644
+index 0000000..a073e58
+--- /dev/null
++++ b/test_chunk_debug.py
+@@ -0,0 +1,10 @@
++import sys
++sys.path.insert(0, '.')
++from ouou_lint import lint
++
++h1 = '@@ a\n' + 'x' * 60
++h2 = '@@ b\n' + 'y' * 60
++chunks = lint.chunk([h1, h2], limit=100)
++print('Chunks:', len(chunks))
++for i, c in enumerate(chunks):
++    print(f'{i}: len={len(c)}, repr={repr(c)[:100]}')

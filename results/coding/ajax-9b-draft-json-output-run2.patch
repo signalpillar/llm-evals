@@ -1,0 +1,150 @@
+diff --git a/README.md b/README.md
+index 77a450d..7646cec 100644
+--- a/README.md
++++ b/README.md
+@@ -47,7 +47,10 @@ It sends each changed file only the rules whose `paths` globs match that file.
+ Deleted files are skipped.
+ It always prints `N of M changed files matched a rule` to stderr, because a pass on 0 files proves nothing.
+ 
+-Each finding shows the file, the rule key, the score, and the rule's `why`, `fix` and `source`:
++### `--format` output format
++
++`--format text` (default) prints one human-readable line per finding, or nothing if no rule fired.
++`--format json` prints a JSON array of finding objects with `path`, `rule`, `score`, `why`, `fix` and `source`.
+ 
+ ```text
+ src/components/About.tsx: paragraph_text_balance (0.96)
+diff --git a/src/ouou_lint/cli.py b/src/ouou_lint/cli.py
+index 5432b15..c3b26dd 100644
+--- a/src/ouou_lint/cli.py
++++ b/src/ouou_lint/cli.py
+@@ -31,8 +31,7 @@ def cmd_lint(args):
+         print('ouou-lint: the diff on stdin has no changed files, so nothing was checked (--require-diff)', file=sys.stderr)
+         return 2
+     findings = lint.lint_diff(diff, rules, lint.jev_asker())
+-    for finding in findings:
+-        print(lint.format_finding(finding))
++    print(lint.format_findings(findings, args.format))
+     return 1 if findings else 0
+ 
+ 
+@@ -58,6 +57,7 @@ def build_parser():
+     li = sub.add_parser('lint', help='lint a unified diff (stdin) against rules with Jev')
+     li.add_argument('--rules', nargs='+', required=True, metavar='FILE', help='rule files (JSON), merged')
+     li.add_argument('--require-diff', action='store_true', help='exit 2 when stdin has no changed files (an empty diff is a mistake, not a pass)')
++    li.add_argument('--format', choices=['text', 'json'], default='text', help='output format: text (default) or JSON array')
+     li.set_defaults(func=cmd_lint)
+     s = sub.add_parser('score', help='score rules on hand-labelled examples and suggest thresholds')
+     s.add_argument('--rules', nargs='+', required=True, metavar='FILE', help='rule files (JSON), merged')
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..3d11898 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -86,6 +86,15 @@ def format_finding(f):
+             f'  source: {f.rule.source.name} {f.rule.source.url}')
+ 
+ 
++def format_findings(findings, fmt='text'):
++    """Format findings as text or JSON."""
++    if fmt == 'json':
++        return json.dumps([{'path': f.path, 'rule': f.rule.key, 'score': f.score, 'why': f.rule.why,
++                           'fix': f.rule.fix, 'source': {'name': f.rule.source.name, 'url': f.rule.source.url}}
++                           for f in findings])
++    return '\n'.join(format_finding(f) for f in findings)
++
++
+ def jev_asker(environ=os.environ):
+     """An `ask` that sends questions to Jev; JEV_API_KEY is required, JEV_ENDPOINT and JEV_MODEL are optional."""
+     key = environ.get('JEV_API_KEY')
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..9afff95 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -153,3 +153,87 @@ class LintDiff(unittest.TestCase):
+ 
+ if __name__ == '__main__':
+     unittest.main()
++
++
++class FormatJson(unittest.TestCase):
++    """Tests for --format json output."""
++    
++    def test_json_format_empty_findings(self):
++        """Empty findings with JSON format should print []."""
++        ask, calls = self.ask_with(0.7)
++        findings = lint.lint_diff(DIFF, rules(RULE), ask)
++        text = lint.format_findings(findings, 'json')
++        self.assertEqual(text, '[]')
++    
++    def test_json_format_single_finding(self):
++        """JSON format with a single finding."""
++        ask, calls = self.ask_with(0.9)
++        findings = lint.lint_diff(DIFF, rules(RULE), ask)
++        text = lint.format_findings(findings, 'json')
++        obj = json.loads(text)
++        self.assertEqual(len(obj), 1)
++        f = obj[0]
++        self.assertEqual(f['path'], 'workflows/a.yaml')
++        self.assertEqual(f['rule'], 'r1')
++        self.assertEqual(f['score'], 0.9)
++        self.assertEqual(f['why'], 'w')
++        self.assertEqual(f['fix'], 'f')
++        self.assertEqual(f['source']['name'], 'src')
++        self.assertEqual(f['source']['url'], 'https://example.com/SKILL.md')
++    
++    def test_json_format_multiple_findings(self):
++        """JSON format with multiple findings."""
++        r2 = {**RULE, 'key': 'r2', 'paths': ['src/app.tsx'], 'question': 'R2?', 'why': 'Why2', 'fix': 'Fix2',
++              'source': {'name': 'src2', 'url': 'https://example.com/SKILL2.md'}}
++        rules2 = rules(RULE, r2)
++        ask, calls = self.ask_with(0.9)
++        findings = lint.lint_diff(DIFF, rules2, ask)
++        text = lint.format_findings(findings, 'json')
++        obj = json.loads(text)
++        self.assertEqual(len(obj), 2)
++        self.assertEqual([f['path'] for f in obj], ['workflows/a.yaml', 'src/app.tsx'])
++        self.assertEqual([f['rule'] for f in obj], ['r1', 'r2'])
++    
++    def ask_with(self, score):
++        calls = []
++
++        def ask(state, questions):
++            calls.append((json.loads(state)['file'], list(questions)))
++            return {'answers': {k: {'noul': score} for k in questions}}
++        return ask, calls
++    
++    def test_json_format_with_path_spaces_and_special_chars(self):
++        """JSON format handles paths and text with spaces and special characters correctly."""
++        rule = {**RULE, 'paths': ['*spaces*'], 'question': 'Q with "quotes" and \\backslash?'}
++        path = Path(tempfile.mkdtemp()) / 'file with spaces.yaml'
++        path.write_text('x')
++        DIFF = f'diff --git a/{path.name} b/{path.name}\n--- a/{path.name}\n+++ b/{path.name}\n@@ -1 +1 @@\n+const y = 1;\n'
++        path2 = Path(tempfile.mkdtemp()) / 'rules2.json'
++        path2.write_text(json.dumps({'rules': [rule]}))
++        ask, calls = self.ask_with(0.9)
++        findings = lint.lint_diff(DIFF, guidelines.load_rules([str(path2)]), ask)
++        text = lint.format_findings(findings, 'json')
++        obj = json.loads(text)
++        self.assertEqual(len(obj), 1)
++        f = obj[0]
++        self.assertEqual(f['path'], 'file with spaces.yaml')
++        self.assertEqual(f['rule'], 'r1')
++    
++    def test_json_format_numeric_precision(self):
++        """JSON format preserves float precision in score."""
++        ask, calls = self.ask_with(0.9999)
++        findings = lint.lint_diff(DIFF, rules(RULE), ask)
++        text = lint.format_findings(findings, 'json')
++        obj = json.loads(text)
++        self.assertEqual(obj[0]['score'], 0.9999)
++    
++    def test_text_format_unchanged(self):
++        """Text format should remain unchanged from original behavior."""
++        ask, calls = self.ask_with(0.9)
++        findings = lint.lint_diff(DIFF, rules(RULE), ask)
++        text = lint.format_findings(findings, 'text')
++        expected = f'workflows/a.yaml: r1 (0.90)\n  why: w\n  fix: f\n  source: src https://example.com/SKILL.md'
++        self.assertEqual(text, expected)
++        # Text format with empty findings should print nothing
++        empty_findings = lint.lint_diff('diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n+const z = 1;\n', rules(RULE), ask)
++        self.assertEqual(lint.format_findings(empty_findings, 'text'), '')

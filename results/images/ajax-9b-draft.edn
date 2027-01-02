@@ -1,0 +1,49 @@
+{:variant "ajax-9b-draft",
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "64%",
+   :swap-used "11789.50M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "64%",
+   :swap-used "11789.50M"}},
+ :results
+ [{:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 4.789032500004396,
+   :tools [],
+   :reasoning
+   "The user wants me to extract four specific numbers from the receipt and format them in a single line.\n\n1.  **Table number**: I need to find \"TBL #\". Looking at the receipt, under \"CHK# 96\", there is \"TBL# 30\". So the table number is 30.\n2.  **Price of Camden Pale Ale**: I need to find the line item \"CAMDEN PALE ALE\". Scanning down the list... \"1 CAMDEN PALE ALE\". The price next to it is \"4.50\".\n3.  **Price of Smash Avo Beef**: I need to find the line item \"Smash Avo Beef\". Scanning down... \"1 Smash Avo Beef\". The price next to it is \"12.95\".\n4.  **Total**: I need to find the \"TOTAL :\" line. It says \"£50.30\". The number is 50.30.\n\nSo the numbers are: 30, 4.50, 12.95, 50.30.\n\nLet me double-check.\n- TBL# is clearly 30.\n- Camden Pale Ale price is 4.50.\n- Smash Avo Beef price is 12.95.\n- Total is 50.30.\n\nThe format requested is \"one line that has four numbers, separated by spaces\".\nSo: 30 4.50 12.95 50.30",
+   :finish "stop",
+   :prompt-tokens 1082,
+   :tokens 358,
+   :decode-tps 38.93853569924116,
+   :total-s 13.957511625019833}
+  {:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 0.07884287484921515,
+   :tools [],
+   :reasoning
+   "The user wants me to extract four specific numbers from the receipt image and format them in a single line.\n\n**1. Identify the numbers:**\n*   **Table number:** Look for \"TBL #\" on the receipt.\n    *   Found \"TBL# 30\". So the number is 30.\n*   **Price of Camden Pale Ale:** Look for \"CAMDEN PALE ALE\" in the item list.\n    *   Found \"1 CAMDEN PALE ALE\". The price next to it is \"4.50\".\n*   **Price of Smash Avo Beef:** Look for \"Smash Avo Beef\" in the item list.\n    *   Found \"1 Smash Avo Beef\". The price next to it is \"12.95\".\n*   **Total:** Look for \"TOTAL\" at the bottom.\n    *   Found \"TOTAL : £50.30\". The number is 50.30.\n\n**2. Format the output:**\n*   The user requested \"one line that has four numbers, separated by spaces\".\n*   Order: Table number, Camden Pale Ale price, Smash Avo Beef price, Total.\n*   Draft: 30 4.50 12.95 50.30\n\n**3. Final check:**\n*   Table number: 30. Correct.\n*   Camden Pale Ale price: 4.50. Correct.\n*   Smash Avo Beef price: 12.95. Correct.\n*   Total: 50.30. Correct.\n\nLet's construct the final string.",
+   :finish "stop",
+   :prompt-tokens 1082,
+   :tokens 378,
+   :decode-tps 40.33330609700474,
+   :total-s 9.426102832891047}
+  {:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 0.0787797081284225,
+   :tools [],
+   :reasoning
+   "The user wants me to extract four specific numbers from the provided receipt image.\n1.  **Table number:** I need to look for \"TBL #\" on the receipt.\n    *   Scanning the receipt... under \"CHK# 96\", I see \"TBL# 30\". So, the table number is 30.\n2.  **Price of Camden Pale Ale:** I need to find the line item \"CAMDEN PALE ALE\" and its corresponding price.\n    *   Scanning the item list... \"1 CAMDEN PALE ALE\". To the right of it is \"4.50\". So, the price is 4.50.\n3.  **Price of Smash Avo Beef:** I need to find the line item \"Smash Avo Beef\" and its corresponding price.\n    *   Scanning the item list... \"1 Smash Avo Beef\". To the right of it is \"12.95\". So, the price is 12.95.\n4.  **Total:** I need to find the \"TOTAL\" line at the bottom.\n    *   Scanning the bottom... \"TOTAL : £50.30\". So, the total is 50.30.\n\nThe requested format is one line with four numbers separated by spaces.\nTable number: 30\nCamden Pale Ale price: 4.50\nSmash Avo Beef price: 12.95\nTotal: 50.30\n\nLet me double check the values.\n- TBL# 30. Correct.\n- 1 CAMDEN PALE ALE ... 4.50. Correct.\n- 1 Smash Avo Beef ... 12.95. Correct.\n- TOTAL : £50.30. Correct.\n\nThe numbers are: 30, 4.50, 12.95, 50.30.",
+   :finish "stop",
+   :prompt-tokens 1082,
+   :tokens 447,
+   :decode-tps 38.85886132772525,
+   :total-s 11.646515041124076}]}

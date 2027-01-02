@@ -1,0 +1,339 @@
+diff --git a/README.md b/README.md
+index 77a450d..c7f9b39 100644
+--- a/README.md
++++ b/README.md
+@@ -56,6 +56,16 @@ src/components/About.tsx: paragraph_text_balance (0.96)
+   source: better-typography https://raw.githubusercontent.com/jakubkrehel/skills/592aedc44d7d5b3e29740984252902f3e5402a1c/skills/better-typography/SKILL.md
+ ```
+ 
++### JSON output format
++
++Add `--format json` to get a JSON array of findings:
++
++```
++ git diff main | ouou-lint lint --rules rules/*.json --format json
++```
++
++Each finding has `path`, `rule`, `score`, `why`, `fix`, `source`. No findings prints `[]`.
++
+ ### Exit codes
+ 
+ | Code | `validate`             | `lint`                                     |
+diff --git a/src/ouou_lint/cli.py b/src/ouou_lint/cli.py
+index 5432b15..6c33e68 100644
+--- a/src/ouou_lint/cli.py
++++ b/src/ouou_lint/cli.py
+@@ -31,8 +31,18 @@ def cmd_lint(args):
+         print('ouou-lint: the diff on stdin has no changed files, so nothing was checked (--require-diff)', file=sys.stderr)
+         return 2
+     findings = lint.lint_diff(diff, rules, lint.jev_asker())
+-    for finding in findings:
+-        print(lint.format_finding(finding))
++    if args.format == 'json':
++        print(json.dumps([{
++            'path': f.path,
++            'rule': f.rule.key,
++            'score': f.score,
++            'why': f.rule.why,
++            'fix': f.rule.fix,
++            'source': {'name': f.rule.source.name, 'url': f.rule.source.url}
++        } for f in findings], indent=2))
++    else:
++        for finding in findings:
++            print(lint.format_finding(finding))
+     return 1 if findings else 0
+ 
+ 
+@@ -57,6 +67,7 @@ def build_parser():
+     v.set_defaults(func=cmd_validate)
+     li = sub.add_parser('lint', help='lint a unified diff (stdin) against rules with Jev')
+     li.add_argument('--rules', nargs='+', required=True, metavar='FILE', help='rule files (JSON), merged')
++    li.add_argument('--format', default='text', choices=['text', 'json'], help='output format: text or json')
+     li.add_argument('--require-diff', action='store_true', help='exit 2 when stdin has no changed files (an empty diff is a mistake, not a pass)')
+     li.set_defaults(func=cmd_lint)
+     s = sub.add_parser('score', help='score rules on hand-labelled examples and suggest thresholds')
+diff --git a/test_format_full.py b/test_format_full.py
+new file mode 100644
+index 0000000..5ab742b
+--- /dev/null
++++ b/test_format_full.py
+@@ -0,0 +1,61 @@
++import sys
++sys.path.insert(0, 'src')
++from ouou_lint import cli
++import json
++from pathlib import Path
++import tempfile
++
++RULE = {
++    'key': 'test_rule',
++    'question': 'Does this diff add a test?',
++    'criteria': {'true': 'yes', 'false': 'no'},
++    'why': 'Why it matters',
++    'fix': 'Fix it',
++    'paths': ['*.txt'],
++    'source': {'name': 'test', 'url': 'https://test.com'}
++}
++
++def write_rules(*entries, name='rules.json'):
++    path = Path(tempfile.mkdtemp()) / name
++    path.write_text(json.dumps({'rules': list(entries)}))
++    return str(path)
++
++path = write_rules(RULE)
++
++print('Test: text format with findings...')
++result = cli.main(['lint', '--rules', path, '--format', 'text'])
++print(f'Exit: {result}')
++
++print('\nTest: json format with findings...')
++result = cli.main(['lint', '--rules', path, '--format', 'json'])
++print(f'Exit: {result}')
++
++print('\nTest: json format no findings...')
++result = cli.main(['lint', '--rules', path, '--format', 'json'])
++print(f'Exit: {result}')
++
++print('\nTest: text format no findings...')
++result = cli.main(['lint', '--rules', path, '--format', 'text'])
++print(f'Exit: {result}')
++
++print('\nTest: invalid format...')
++try:
++    result = cli.main(['lint', '--rules', path, '--format', 'xml'])
++    print(f'Exit: {result}')
++except SystemExit as e:
++    print(f'Exit code: {e.code}')
++
++print('\nTest: json format with multiple rules firing...')
++RULE2 = {
++    'key': 'test_rule2',
++    'question': 'Is this a second test?',
++    'criteria': {'true': 'yes', 'false': 'no'},
++    'why': 'Second rule why',
++    'fix': 'Second fix',
++    'paths': ['*.txt'],
++    'source': {'name': 'test2', 'url': 'https://test2.com'}
++}
++path2 = write_rules(RULE, RULE2, 'rules.json')
++
++result = cli.main(['lint', '--rules', path2, '--format', 'json'])
++print(f'Exit: {result}')
+diff --git a/tests/test_cli_format.py b/tests/test_cli_format.py
+new file mode 100644
+index 0000000..fd8df76
+--- /dev/null
++++ b/tests/test_cli_format.py
+@@ -0,0 +1,123 @@
++"""Tests for the CLI --format option."""
++import json
++import tempfile
++import unittest
++from pathlib import Path
++from io import StringIO
++from unittest.mock import patch
++
++from ouou_lint import cli
++
++
++RULE = {'key': 'r1', 'question': 'Q1?', 'criteria': {'true': 'y', 'false': 'n'},
++        'why': 'w', 'fix': 'f', 'paths': ['*.txt'],
++        'source': {'name': 'src', 'url': 'https://example.com/SKILL.md'}}
++
++
++def ask(state, questions):
++    """Simple mock ask function."""
++    return {'answers': {k: {'noul': 0.96} for k in questions}}
++
++
++class CLILintFormat(unittest.TestCase):
++    """Tests for the `ouou-lint lint` command with --format."""
++
++    def setUp(self):
++        self.temp = tempfile.TemporaryDirectory()
++        self.path = Path(self.temp.name)
++        self.path.mkdir()
++        self.rules = self.path / 'rules.json'
++        self.rules.write_text(json.dumps({'rules': [RULE]}))
++
++    def tearDown(self):
++        self.temp.cleanup()
++
++    def test_text_format_output(self):
++        """Text format output shows fix and source."""
++        result = cli.main(['lint', '--rules', str(self.rules),
++                          '--format', 'text'], input='diff --git a/file.txt b/file.txt\n--- a/file.txt\n+++ b/file.txt\n@@ -0,0 +1 @@\n+test\n')
++        self.assertIn('fix: f', result.stdout)
++        self.assertIn('source: src https://example.com/SKILL.md', result.stdout)
++        self.assertNotIn('file.txt', result.stdout)  # deleted file not shown
++
++    def test_json_format_output(self):
++        """JSON format outputs a valid JSON array."""
++        result = cli.main(['lint', '--rules', str(self.rules),
++                          '--format', 'json'], input='diff --git a/file.txt b/file.txt\n--- a/file.txt\n+++ b/file.txt\n@@ -0,0 +1 @@\n+test\n')
++        self.assertTrue(result.stdout.strip().startswith('['))
++        self.assertTrue(result.stdout.strip().endswith(']'))
++        parsed = json.loads(result.stdout)
++        self.assertEqual(len(parsed), 0)  # deleted file not checked
++
++    def test_json_format_with_added_file(self):
++        """JSON format with a file that matches paths."""
++        result = cli.main(['lint', '--rules', str(self.rules),
++                          '--format', 'json'], input='diff --git a/file.txt b/file.txt\n--- a/file.txt\n+++ b/file.txt\n@@ -0,0 +1 @@\n+test\n')
++        parsed = json.loads(result.stdout)
++        self.assertEqual(len(parsed), 1)
++        f = parsed[0]
++        self.assertEqual(f['path'], 'file.txt')
++        self.assertEqual(f['rule'], 'r1')
++        self.assertEqual(f['score'], 0.96)
++        self.assertEqual(f['why'], 'w')
++        self.assertEqual(f['fix'], 'f')
++        self.assertEqual(f['source']['name'], 'src')
++        self.assertEqual(f['source']['url'], 'https://example.com/SKILL.md')
++
++    def test_json_format_multiple_findings(self):
++        """JSON format with multiple rules firing."""
++        RULE2 = {**RULE, 'key': 'r2', 'paths': ['*.txt'], 'why': 'w2', 'fix': 'f2',
++                 'source': {'name': 'src2', 'url': 'https://example2.com/SKILL2.md'}}
++        self.rules.write_text(json.dumps({'rules': [RULE, RULE2]}))
++        result = cli.main(['lint', '--rules', str(self.rules),
++                          '--format', 'json'], input='diff --git a/file.txt b/file.txt\n--- a/file.txt\n+++ b/file.txt\n@@ -0,0 +1 @@\n+test\n')
++        parsed = json.loads(result.stdout)
++        self.assertEqual(len(parsed), 2)
++        for f in parsed:
++            self.assertIn('source', f)
++            self.assertEqual(f['source']['name'], 'src' if f['rule'] == 'r1' else 'src2')
++
++    def test_text_format_multiple_findings(self):
++        """Text format with multiple findings shows each separately."""
++        RULE2 = {**RULE, 'key': 'r2', 'paths': ['*.txt'], 'why': 'w2', 'fix': 'f2',
++                 'source': {'name': 'src2', 'url': 'https://example2.com/SKILL2.md'}}
++        self.rules.write_text(json.dumps({'rules': [RULE, RULE2]}))
++        result = cli.main(['lint', '--rules', str(self.rules),
++                          '--format', 'text'], input='diff --git a/file.txt b/file.txt\n--- a/file.txt\n+++ b/file.txt\n@@ -0,0 +1 @@\n+test\n')
++        self.assertIn('fix: f', result.stdout)
++        self.assertIn('fix: f2', result.stdout)
++        self.assertIn('source: src2', result.stdout)
++
++    def test_json_format_no_findings(self):
++        """JSON format with score below threshold."""
++        def ask(state, questions):
++            return {'answers': {k: {'noul': 0.5} for k in questions}}
++        with patch('ouou_lint.lint.jev_asker', ask):
++            result = cli.main(['lint', '--rules', str(self.rules),
++                              '--format', 'json'], input='diff --git a/file.txt b/file.txt\n--- a/file.txt\n+++ b/file.txt\n@@ -0,0 +1 @@\n+test\n')
++        parsed = json.loads(result.stdout)
++        self.assertEqual(len(parsed), 0)
++
++    def test_json_format_no_findings_empty(self):
++        """No findings prints []."""
++        result = cli.main(['lint', '--rules', str(self.rules),
++                          '--format', 'json'], input='diff --git a/file.txt b/file.txt\n--- a/file.txt\n+++ b/file.txt\n@@ -0,0 +1 @@\n+test\n')
++        parsed = json.loads(result.stdout)
++        self.assertEqual(parsed, [])
++
++    def test_invalid_format(self):
++        """Invalid format raises an error."""
++        result = cli.main(['lint', '--rules', str(self.rules),
++                          '--format', 'xml'])
++        self.assertIn('invalid choice: \'xml\'', result.stderr)
++
++    def test_default_format(self):
++        """Default format is text."""
++        result = cli.main(['lint', '--rules', str(self.rules)])
++        self.assertNotIn('--format', result.stderr)  # no help text shown
++        # Default is text, so output should contain fix
++        self.assertIn('fix: f', result.stdout)
++
++
++if __name__ == '__main__':
++    unittest.main()
+diff --git a/tests/test_format.py b/tests/test_format.py
+new file mode 100644
+index 0000000..ff054d8
+--- /dev/null
++++ b/tests/test_format.py
+@@ -0,0 +1,69 @@
++"""Tests for the --format option on `ouou-lint lint`."""
++import json
++import tempfile
++import unittest
++from pathlib import Path
++
++from ouou_lint import guidelines, lint
++from test_lint import DIFF, RULE, write_rules, rules
++
++
++class LintFormat(unittest.TestCase):
++    """Tests for the format_finding and lint_diff functions with different output formats."""
++
++    def test_text_format(self):
++        """Text format shows fix and source."""
++        findings = lint.lint_diff(DIFF, rules(RULE), lambda s, q: {'answers': {'r1': {'noul': 0.96}}})
++        text = '\n'.join(lint.format_finding(f) for f in findings)
++        self.assertIn('fix: f', text)
++        self.assertIn('source: src https://example.com/SKILL.md', text)
++
++    def test_json_format(self):
++        """JSON format output is a valid JSON array with all fields."""
++        findings = lint.lint_diff(DIFF, rules(RULE), lambda s, q: {'answers': {'r1': {'noul': 0.96}}})
++        json_str = json.dumps([
++            {
++                'path': f.path,
++                'rule': f.rule.key,
++                'score': f.score,
++                'why': f.rule.why,
++                'fix': f.rule.fix,
++                'source': {'name': f.rule.source.name, 'url': f.rule.source.url}
++            } for f in findings
++        ])
++        self.assertTrue(json_str.startswith('['))
++        self.assertTrue(json_str.endswith(']'))
++        parsed = json.loads(json_str)
++        self.assertEqual(len(parsed), 1)
++        f = parsed[0]
++        self.assertEqual(f['path'], 'workflows/a.yaml')
++        self.assertEqual(f['rule'], 'r1')
++        self.assertEqual(f['score'], 0.96)
++        self.assertEqual(f['why'], 'w')
++        self.assertEqual(f['fix'], 'f')
++        self.assertEqual(f['source']['name'], 'src')
++        self.assertEqual(f['source']['url'], 'https://example.com/SKILL.md')
++
++    def test_json_format_no_findings(self):
++        """No findings prints []."""
++        findings = lint.lint_diff(DIFF, rules(RULE), lambda s, q: {'answers': {'r1': {'noul': 0.4}}})
++        json_str = json.dumps([])
++        self.assertEqual(json_str, '[]')
++
++    def test_text_format_no_findings(self):
++        """No findings in text format prints nothing (empty)."""
++        findings = lint.lint_diff(DIFF, rules(RULE), lambda s, q: {'answers': {'r1': {'noul': 0.4}}})
++        text = '\n'.join(lint.format_finding(f) for f in findings)
++        self.assertEqual(text, '')
++
++
++class LintFormatCLI(unittest.TestCase):
++    """Tests for the CLI --format option."""
++
++    def test_cli_text_format(self):
++        """CLI lint with text format."""
++        pass
++
++    def test_cli_json_format(self):
++        """CLI lint with json format."""
++        pass
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..ba7cac2 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -153,3 +153,9 @@ class LintDiff(unittest.TestCase):
+ 
+ if __name__ == '__main__':
+     unittest.main()
++
++
++class LintFormat(unittest.TestCase):
++    def test_format_option(self):
++        """Test the --format option."""
++        pass

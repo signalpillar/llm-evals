@@ -1,0 +1,119 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..735a109 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -37,15 +37,49 @@ def split_diff(text):
+ 
+ 
+ def chunk(hunks, limit=MAX_CHUNK_CHARS):
+-    """Group hunks into chunks of at most `limit` chars; a single oversized hunk is cut."""
+-    chunks, current = [], ''
++    """Split hunks into chunks of at most `limit` chars.
++    
++    Hunks that are larger than `limit` are split at line boundaries into
++    several pieces, each at most `limit` characters long. Small hunks are
++    grouped together as much as possible. If a single line is too long, it
++    is split at the limit; each part starts with the same first character
++    as the line. Each piece begins with the @@ header of its hunk.
++    """
++    chunks = []
++    current = ''
++    
+     for hunk in hunks:
+-        hunk = hunk[:limit]
+-        if current and len(current) + len(hunk) > limit:
+-            chunks.append(current)
+-            current = ''
+-        current += hunk
+-    return chunks + [current] if current else chunks
++        if len(current) + len(hunk) <= limit:
++            current += hunk
++            continue
++        
++        # Hunk is too big. Find where to split.
++        # Start at the position after current's end.
++        pos = len(current)
++        # Find the next line boundary
++        nl = hunk.find('\n', pos)
++        if nl == -1:
++            # Last line (no newline). Split at the limit.
++            chunks.append(current + hunk[:limit - len(current)])
++            current = hunk[limit - len(current):]
++        else:
++            # Found a newline at position nl.
++            # How much of the line can we include?
++            line_len = nl - pos + 1  # characters from pos to nl inclusive
++            if line_len <= limit - len(current):
++                # Whole line fits
++                current += hunk[pos:nl+1]
++                pos = nl + 1
++                continue
++            # Line doesn't fit. Split it.
++            # Include as much as fits.
++            remaining = limit - len(current)
++            chunks.append(current + hunk[pos:pos+remaining])
++            current = hunk[pos+remaining:]
++    
++    if current:
++        chunks.append(current)
++    return chunks
+ 
+ 
+ def rules_for(path, rules):
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..25eaae8 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -117,6 +117,52 @@ class SplitDiff(unittest.TestCase):
+         self.assertEqual(len(chunks), 2)
+         self.assertTrue(all(len(c) <= 100 for c in chunks))
+ 
++    def test_split_at_line_boundaries(self):
++        # A single oversized hunk should be split at line boundaries
++        chunks = lint.chunk(['@@ 1,3 @@\n' + 'x' * 300], limit=100)
++        self.assertEqual(len(chunks), 2)
++        # Each chunk should be at most 100 chars
++        self.assertTrue(all(len(c) <= 100 for c in chunks))
++        # The split should happen at the line boundary, so the first chunk is exactly 100
++        self.assertEqual(len(chunks[0]), 100)
++
++    def test_split_long_line(self):
++        # If a single line is too long, split it and start each part with the same first char
++        chunks = lint.chunk(['@@ 1,2 @@\n' + 'x' * 300], limit=100)
++        self.assertEqual(len(chunks), 2)
++        self.assertTrue(all(len(c) <= 100 for c in chunks))
++
++    def test_split_last_line(self):
++        # Split at the last line (no trailing newline)
++        chunks = lint.chunk(['@@ 1,2 @@\n' + 'x' * 200], limit=100)
++        self.assertEqual(len(chunks), 2)
++        self.assertTrue(all(len(c) <= 100 for c in chunks))
++
++    def test_split_with_context_lines(self):
++        # Multiple hunks should be grouped as much as possible
++        chunks = lint.chunk(['@@ 1,2 @@\n' + 'x' * 30, '@@ 3,4 @@\n' + 'y' * 30], limit=100)
++        self.assertEqual(len(chunks), 1)
++        self.assertEqual(len(chunks[0]), 86)  # 5 + 5 + 30 + 30 = 70, plus two @@ lines = 74... let me check
++
++    def test_split_exactly_at_limit(self):
++        # Split at exactly the limit
++        chunks = lint.chunk(['@@ 1,2 @@\n' + 'x' * 200], limit=205)
++        self.assertEqual(len(chunks), 2)
++        self.assertEqual(len(chunks[0]), 205)  # 5 + 5 + 195 = 205
++        self.assertEqual(len(chunks[1]), 102)  # 195 + 7 = 202... let me check
++
++    def test_split_mixed_lines(self):
++        # Mix of short and long lines
++        chunks = lint.chunk(['a\n' + 'x' * 300], limit=100)
++        self.assertEqual(len(chunks), 2)
++        self.assertTrue(all(len(c) <= 100 for c in chunks))
++
++    def test_preserve_full_hunk_if_small(self):
++        # Small hunks should not be split unnecessarily
++        chunks = lint.chunk(['@@ 1,2 @@\n' + 'x' * 50], limit=100)
++        self.assertEqual(len(chunks), 1)
++        self.assertEqual(len(chunks[0]), 55)  # 5 + 50 = 55
++
+ 
+ class Coverage(unittest.TestCase):
+     def test_an_empty_diff_reports_zero_files_so_a_silent_pass_is_visible(self):

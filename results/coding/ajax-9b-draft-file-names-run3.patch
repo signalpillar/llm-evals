@@ -1,0 +1,7 @@
+diff --git a/tests/tmp b/tests/tmp
+new file mode 160000
+index 0000000..7cf69e2
+--- /dev/null
++++ b/tests/tmp
+@@ -0,0 +1 @@
++Subproject commit 7cf69e278f8317f158cf2503d9e5a18a7a0f8d4b
