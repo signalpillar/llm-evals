@@ -1,0 +1,97 @@
+{:variant "inkling-thinkingless",
+ :run 3,
+ :project
+ {:repo "https://github.com/signalpillar/ouou-lint.git",
+  :commit "02ffd407c1fa7e8548a75db018d8a3fb3b954fa2",
+  :tasks-sha256 "2356af53c3d7245a",
+  :pi "1.7.0"},
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "28%",
+   :swap-used "12596.56M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "13%",
+   :swap-used "16444.38M"}},
+ :results
+ [{:tool-calls 27,
+   :turns 28,
+   :max-context 24850,
+   :exit 0,
+   :task "file-names",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "...................................\n----------------------------------------------------------------------\nRan 35 tests in 0.172s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.050s\n\nOK\n"},
+   :output-tokens 11780,
+   :last-stop "stop",
+   :hidden
+   {:passed true,
+    :summary "OK",
+    :output
+    "test_deleted_file_is_still_skipped (test_hidden_file_names.HiddenFileNames.test_deleted_file_is_still_skipped) ... ok\ntest_findings_show_real_names (test_hidden_file_names.HiddenFileNames.test_findings_show_real_names) ... ok\ntest_space_and_accent_from_the_report (test_hidden_file_names.HiddenFileNames.test_space_and_accent_from_the_report) ... ok\ntest_split_diff_gives_real_names (test_hidden_file_names.HiddenFileNames.test_split_diff_gives_real_names) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.098s\n\nOK\n"},
+   :tool-errors 3,
+   :error nil,
+   :minutes 12.586138210416667,
+   :timeout false}
+  {:tool-calls 15,
+   :turns 15,
+   :max-context 28730,
+   :exit nil,
+   :task "large-hunk",
+   :own
+   {:passed false,
+    :summary "FAILED (failures=2)",
+    :output
+    ".....................FF...........\n======================================================================\nFAIL: test_a_single_line_too_long_for_one_piece_is_split_keeping_the_first_character (test_lint.SplitDiff.test_a_single_line_too_long_for_one_piece_is_split_keeping_the_first_character)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/inkling-thinkingless-large-hunk-run3/repo/tests/test_lint.py\", line 140, in test_a_single_line_too_long_for_one_piece_is_split_keeping_the_first_character\n    self.assertTrue(all(l.startswith('-') for l in lines[1:] if l))\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: False is not true\n\n======================================================================\nFAIL: test_an_oversized_hunk_is_split_into_pieces_that_each_start_with_the_header (test_lint.SplitDiff.test_an_oversized_hunk_is_split_into_pieces_that_each_start_with_the_header)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/inkling-thinkingless-large-hunk-run3/repo/tests/test_lint.py\", line 130, in test_an_oversized_hunk_is_split_into_pieces_that_each_start_with_the_header\n    self.assertIn('c' * 40, body)\n    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^\nAssertionError: 'cccccccccccccccccccccccccccccccccccccccc' not found in '@@ -1,3 +1,3 @@\\n+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\n+\\n@@ -1,3 +1,3 @@\\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\\n+c\\n@@ -1,3 +1,3 @@\\nccccccccccccccccccccccccccccccccccccccc\\n'\n\n----------------------------------------------------------------------\nRan 34 tests in 0.052s\n\nFAILED (failures=2)\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.063s\n\nOK\n"},
+   :output-tokens 18959,
+   :last-stop "length",
+   :hidden
+   {:passed false,
+    :summary "FAILED (failures=2)",
+    :output
+    "test_long_line_is_split_with_its_marker (test_hidden_large_hunk.HiddenLargeHunk.test_long_line_is_split_with_its_marker) ... FAIL\ntest_mixed_sizes_keep_all_lines (test_hidden_large_hunk.HiddenLargeHunk.test_mixed_sizes_keep_all_lines) ... ok\ntest_no_line_is_lost (test_hidden_large_hunk.HiddenLargeHunk.test_no_line_is_lost) ... FAIL\ntest_small_hunks_are_still_grouped (test_hidden_large_hunk.HiddenLargeHunk.test_small_hunks_are_still_grouped) ... ok\n\n======================================================================\nFAIL: test_long_line_is_split_with_its_marker (test_hidden_large_hunk.HiddenLargeHunk.test_long_line_is_split_with_its_marker)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/inkling-thinkingless-large-hunk-run3/check/tests/test_hidden_large_hunk.py\", line 22, in test_long_line_is_split_with_its_marker\n    self.assertTrue(all(p.startswith(marker) for p in parts))\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: False is not true\n\n======================================================================\nFAIL: test_no_line_is_lost (test_hidden_large_hunk.HiddenLargeHunk.test_no_line_is_lost)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/inkling-thinkingless-large-hunk-run3/check/tests/test_hidden_large_hunk.py\", line 15, in test_no_line_is_lost\n    self.assertEqual(got, lines)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^\nAssertionError: Lists differ: ['+li[250 chars] '+li\\n', 'ne 017\\n', '+line 018\\n', '+line 01[1218 chars]9\\n'] != ['+li[250 chars] '+line 017\\n', '+line 018\\n', '+line 019\\n', [1194 chars]9\\n']\n\nFirst differing element 17:\n'+li\\n'\n'+line 017\\n'\n\nFirst list contains 4 additional elements.\nFirst extra element 100:\n'+line 096\\n'\n\nDiff is 1956 characters long. Set self.maxDiff to None to see it.\n\n----------------------------------------------------------------------\nRan 4 tests in 0.001s\n\nFAILED (failures=2)\n"},
+   :tool-errors 1,
+   :error nil,
+   :minutes 20.000341942366667,
+   :timeout true}
+  {:tool-calls 11,
+   :turns 12,
+   :max-context 16964,
+   :exit 0,
+   :task "json-output",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "....................................\n----------------------------------------------------------------------\nRan 36 tests in 0.051s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.058s\n\nOK\n"},
+   :output-tokens 3675,
+   :last-stop "stop",
+   :hidden
+   {:passed true,
+    :summary "OK",
+    :output
+    "test_findings (test_hidden_json_output.HiddenJsonOutput.test_findings) ... ok\ntest_no_findings (test_hidden_json_output.HiddenJsonOutput.test_no_findings) ... ok\ntest_readme_names_the_option (test_hidden_json_output.HiddenJsonOutput.test_readme_names_the_option) ... coding/work/inkling-thinkingless-json-output-run3/check/tests/test_hidden_json_output.py:29: ResourceWarning: unclosed file <_io.TextIOWrapper name='README.md' mode='r' encoding='UTF-8'>\n  self.assertIn('--format', open('README.md').read())\nResourceWarning: Enable tracemalloc to get the object allocation traceback\nok\ntest_text_is_unchanged (test_hidden_json_output.HiddenJsonOutput.test_text_is_unchanged) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.010s\n\nOK\n"},
+   :tool-errors 0,
+   :error nil,
+   :minutes 4.940988525,
+   :timeout false}]}

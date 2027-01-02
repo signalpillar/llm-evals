@@ -1,0 +1,96 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..26a379b 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -36,15 +36,50 @@ def split_diff(text):
+     return files
+ 
+ 
++def _hunk_pieces(hunk, limit):
++    """Split one hunk into pieces of at most `limit` chars; every piece starts with the hunk's header line."""
++    header, _, body = hunk.partition('\n')
++    header_line = header + '\n'
++    if not body:
++        return [hunk[:limit]]
++    if len(header_line) >= limit:
++        return [hunk[:limit]]  # header alone is too long; truncate rather than break the limit
++    pieces, current = [], header_line
++    for line in body.splitlines(keepends=True):
++        if len(current) + len(line) <= limit:
++            current += line
++            continue
++        if current != header_line:
++            pieces.append(current)
++            current = header_line
++        if len(current) + len(line) <= limit:
++            current += line
++            continue
++        # a single line is too long for one piece; split it at the limit, keeping the first char
++        first = line[0]
++        rest = line[1:]
++        while rest:
++            room = limit - len(current) - 1
++            take = min(room, len(rest))
++            current += first + rest[:take]
++            rest = rest[take:]
++            if rest:
++                pieces.append(current)
++                current = header_line
++    pieces.append(current)
++    return pieces
++
++
+ def chunk(hunks, limit=MAX_CHUNK_CHARS):
+-    """Group hunks into chunks of at most `limit` chars; a single oversized hunk is cut."""
++    """Group hunks into chunks of at most `limit` chars; oversized hunks are split at line ends,
++    and over-long single lines are split into parts that each start with the line's first character."""
+     chunks, current = [], ''
+     for hunk in hunks:
+-        hunk = hunk[:limit]
+-        if current and len(current) + len(hunk) > limit:
+-            chunks.append(current)
+-            current = ''
+-        current += hunk
++        for piece in _hunk_pieces(hunk, limit):
++            if current and len(current) + len(piece) > limit:
++                chunks.append(current)
++                current = ''
++            current += piece
+     return chunks + [current] if current else chunks
+ 
+ 
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..bc0becd 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -112,10 +112,26 @@ class SplitDiff(unittest.TestCase):
+     def test_deleted_files_are_skipped_because_there_is_nothing_to_judge(self):
+         self.assertEqual(list(lint.split_diff(DIFF)), ['workflows/a.yaml', 'src/app.tsx'])
+ 
+-    def test_oversized_hunks_are_chunked_under_the_limit(self):
+-        chunks = lint.chunk(['@@ a\n' + 'x' * 60, '@@ b\n' + 'y' * 60], limit=100)
+-        self.assertEqual(len(chunks), 2)
+-        self.assertTrue(all(len(c) <= 100 for c in chunks))
++    def test_oversized_hunks_are_split_at_line_ends_and_grouped_under_the_limit(self):
++        hunk = '@@ -1,3 +1,3 @@\n+a\n+b\n+c\n'
++        chunks = lint.chunk([hunk], limit=20)
++        self.assertGreater(len(chunks), 1)
++        self.assertTrue(all(len(c) <= 20 for c in chunks))
++        self.assertTrue(all(c.startswith('@@ -1,3 +1,3 @@\n') for c in chunks))
++        # every line of the hunk survives across the chunks
++        self.assertEqual(''.join(chunks).replace('@@ -1,3 +1,3 @@\n', ''), '+a\n+b\n+c\n')
++
++    def test_a_single_over_long_line_is_split_keeping_its_first_character(self):
++        hunk = '@@ -1 +1 @@\n+' + 'x' * 60
++        chunks = lint.chunk([hunk], limit=25)
++        self.assertGreater(len(chunks), 1)
++        self.assertTrue(all(len(c) <= 25 for c in chunks))
++        self.assertTrue(all(c.startswith('@@ -1 +1 @@\n+') for c in chunks))
++        self.assertEqual(''.join(c.split('\n', 1)[1] for c in chunks).count('x'), 60)
++
++    def test_small_hunks_are_grouped_together(self):
++        chunks = lint.chunk(['@@ a\n+x\n', '@@ b\n+y\n'], limit=100)
++        self.assertEqual(chunks, ['@@ a\n+x\n@@ b\n+y\n'])
+ 
+ 
+ class Coverage(unittest.TestCase):

@@ -1,0 +1,49 @@
+{:variant "bonsai-q2-draft",
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "57%",
+   :swap-used "16084.38M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "57%",
+   :swap-used "16068.38M"}},
+ :results
+ [{:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 9.106904915999621,
+   :tools [],
+   :reasoning
+   "The user wants four numbers from the receipt: table number, price of Camden Pale Ale, price of Smash Avo Beef, and total.\n\nLooking at the receipt: TBL# 30, so table number is 30. Camden Pale Ale is listed at 4.50. Smash Avo Beef is 12.95. Total is £50.30.\n\nSo the four numbers are 30, 4.50, 12.95, 50.30. The instruction says \"four numbers, separated by spaces\" in one line. I'll provide them as 30 4.50 12.95 50.30.\n\nLet me double check the prices. Yes, Camden Pale Ale 4.50, Smash Avo Beef 12.95, Total £50.30. Table # 30.\n\nFinal answer: 30 4.50 12.95 50.30",
+   :finish "stop",
+   :prompt-tokens 1082,
+   :tokens 244,
+   :decode-tps 16.44711219544873,
+   :total-s 24.04759445786476}
+  {:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 0.17519916710443795,
+   :tools [],
+   :reasoning
+   "The user wants four numbers from the receipt: table number, Camden Pale Ale price, Smash Avo Beef price, and total.\n\nLooking at the receipt: TBL# 30, so table number is 30. Camden Pale Ale is 4.50. Smash Avo Beef is 12.95. Total is 50.30 (or £50.30). The instruction says four numbers separated by spaces. I'll provide: 30 4.50 12.95 50.30.\n\nLet me double check the values. Yes: TBL# 30. CAMDEN PALE ALE 4.50. Smash Avo Beef 12.95. TOTAL £50.30.\n\nOne line, four numbers, spaces. Done.",
+   :finish "stop",
+   :prompt-tokens 1082,
+   :tokens 202,
+   :decode-tps 16.57131046581308,
+   :total-s 12.304685417097062}
+  {:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 0.1721721668727696,
+   :tools [],
+   :reasoning
+   "The user wants four numbers from the receipt, in order: table number, Camden Pale Ale price, Smash Avo Beef price, total.\n\nReading the receipt: TBL# 30. Camden Pale Ale = 4.50. Smash Avo Beef = 12.95. Total = 50.30.\n\nSo the line is: 30 4.50 12.95 50.30.\n\nI need to ensure one line, four numbers separated by spaces. Done.",
+   :finish "stop",
+   :prompt-tokens 1082,
+   :tokens 137,
+   :decode-tps 16.370603253556737,
+   :total-s 8.479827167000622}]}

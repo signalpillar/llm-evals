@@ -1,0 +1,97 @@
+{:variant "inkling-thinkingless",
+ :run 1,
+ :project
+ {:repo "https://github.com/signalpillar/ouou-lint.git",
+  :commit "02ffd407c1fa7e8548a75db018d8a3fb3b954fa2",
+  :tasks-sha256 "2356af53c3d7245a",
+  :pi "1.7.0"},
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "28%",
+   :swap-used "12167.38M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "12%",
+   :swap-used "15444.56M"}},
+ :results
+ [{:tool-calls 18,
+   :turns 19,
+   :max-context 20171,
+   :exit 0,
+   :task "file-names",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "....................................\n----------------------------------------------------------------------\nRan 36 tests in 0.055s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.049s\n\nOK\n"},
+   :output-tokens 8692,
+   :last-stop "stop",
+   :hidden
+   {:passed true,
+    :summary "OK",
+    :output
+    "test_deleted_file_is_still_skipped (test_hidden_file_names.HiddenFileNames.test_deleted_file_is_still_skipped) ... ok\ntest_findings_show_real_names (test_hidden_file_names.HiddenFileNames.test_findings_show_real_names) ... ok\ntest_space_and_accent_from_the_report (test_hidden_file_names.HiddenFileNames.test_space_and_accent_from_the_report) ... ok\ntest_split_diff_gives_real_names (test_hidden_file_names.HiddenFileNames.test_split_diff_gives_real_names) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.098s\n\nOK\n"},
+   :tool-errors 0,
+   :error nil,
+   :minutes 8.6334009132,
+   :timeout false}
+  {:tool-calls 5,
+   :turns 6,
+   :max-context 13959,
+   :exit 0,
+   :task "large-hunk",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "...................................\n----------------------------------------------------------------------\nRan 35 tests in 0.052s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.061s\n\nOK\n"},
+   :output-tokens 7486,
+   :last-stop "stop",
+   :hidden
+   {:passed true,
+    :summary "OK",
+    :output
+    "test_long_line_is_split_with_its_marker (test_hidden_large_hunk.HiddenLargeHunk.test_long_line_is_split_with_its_marker) ... ok\ntest_mixed_sizes_keep_all_lines (test_hidden_large_hunk.HiddenLargeHunk.test_mixed_sizes_keep_all_lines) ... ok\ntest_no_line_is_lost (test_hidden_large_hunk.HiddenLargeHunk.test_no_line_is_lost) ... ok\ntest_small_hunks_are_still_grouped (test_hidden_large_hunk.HiddenLargeHunk.test_small_hunks_are_still_grouped) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.000s\n\nOK\n"},
+   :tool-errors 0,
+   :error nil,
+   :minutes 7.190160394433334,
+   :timeout false}
+  {:tool-calls 14,
+   :turns 13,
+   :max-context 15362,
+   :exit 0,
+   :task "json-output",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    ".........ouou-lint: 1 of 2 changed files matched a rule\n.ouou-lint: 1 of 2 changed files matched a rule\n.ouou-lint: 1 of 2 changed files matched a rule\n........................\n----------------------------------------------------------------------\nRan 35 tests in 0.061s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.056s\n\nOK\n"},
+   :output-tokens 3474,
+   :last-stop "stop",
+   :hidden
+   {:passed true,
+    :summary "OK",
+    :output
+    "test_findings (test_hidden_json_output.HiddenJsonOutput.test_findings) ... ok\ntest_no_findings (test_hidden_json_output.HiddenJsonOutput.test_no_findings) ... ok\ntest_readme_names_the_option (test_hidden_json_output.HiddenJsonOutput.test_readme_names_the_option) ... coding/work/inkling-thinkingless-json-output/check/tests/test_hidden_json_output.py:29: ResourceWarning: unclosed file <_io.TextIOWrapper name='README.md' mode='r' encoding='UTF-8'>\n  self.assertIn('--format', open('README.md').read())\nResourceWarning: Enable tracemalloc to get the object allocation traceback\nok\ntest_text_is_unchanged (test_hidden_json_output.HiddenJsonOutput.test_text_is_unchanged) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.010s\n\nOK\n"},
+   :tool-errors 0,
+   :error nil,
+   :minutes 4.29532844235,
+   :timeout false}]}

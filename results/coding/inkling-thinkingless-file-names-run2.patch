@@ -1,0 +1,87 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..7b66bce 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -6,6 +6,7 @@ and a rule fires when Jev's confidence reaches the rule's threshold.
+ Rule files are validated by the pydantic model in guidelines.py.
+ Rule file format and usage: README.md.
+ """
++import codecs
+ import fnmatch
+ import json
+ import os
+@@ -24,15 +25,32 @@ READING_GUIDE = ('Unified diff of one file. Lines starting with + were added, -
+ Finding = namedtuple('Finding', 'rule path score')
+ 
+ 
++def _unquote_path(raw):
++    """Decode a path from a `+++ b/...` line: git may C-quote it (\\303\\251 style escapes)."""
++    raw = raw.rstrip('\t')
++    if raw.startswith('"') and raw.endswith('"') and len(raw) >= 2:
++        try:
++            return codecs.decode(raw[1:-1].encode('ascii'), 'unicode_escape').encode('latin-1').decode('utf-8')
++        except (UnicodeDecodeError, UnicodeEncodeError, ValueError):
++            return raw[1:-1]
++    return raw
++
++
+ def split_diff(text):
+     """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
++        match = re.search(r'(?m)^\+\+\+ (.+)$', section)
+         if not match:
+             continue
+         hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        raw = match.group(1).rstrip('\t')
++        if not raw.startswith('"') and not raw.startswith('b/'):
++            continue  # /dev/null and other non-b/ forms
++        raw = _unquote_path(raw)
++        if not raw.startswith('b/'):
++            continue
++        files[raw[2:]] = hunks
+     return files
+ 
+ 
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..50ee483 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -151,5 +151,35 @@ class LintDiff(unittest.TestCase):
+             lint.lint_diff(DIFF, rules(RULE), lambda state, qs: {'answers': {}})
+ 
+ 
++class SplitDiffQuotedPaths(unittest.TestCase):
++    def test_space_in_filename_is_parsed_despite_trailing_tab(self):
++        diff = "diff --git a/my notes.yaml b/my notes.yaml\n--- a/my notes.yaml\n+++ b/my notes.yaml\t\n@@ -1 +1,2 @@\n a\n+b\n"
++        self.assertEqual(list(lint.split_diff(diff)), ['my notes.yaml'])
++
++    def test_non_ascii_filename_is_decoded_from_git_c_quoting(self):
++        diff = 'diff --git "a/caf\\303\\251.yaml" "b/caf\\303\\251.yaml"\n--- "a/caf\\303\\251.yaml"\n+++ "b/caf\\303\\251.yaml"\n@@ -1 +1,2 @@\n c\n+d\n'
++        self.assertEqual(list(lint.split_diff(diff)), ['café.yaml'])
++
++    def test_quoted_non_ascii_file_matches_glob_rule_and_finding_shows_real_name(self):
++        diff = 'diff --git "a/caf\\303\\251.yaml" "b/caf\\303\\251.yaml"\n--- "a/caf\\303\\251.yaml"\n+++ "b/caf\\303\\251.yaml"\n@@ -1 +1,2 @@\n c\n+d\n'
++        rule = {**RULE, 'paths': ['*.yaml']}
++        paths = list(lint.split_diff(diff))
++        self.assertEqual(paths, ['café.yaml'])
++        self.assertEqual(len(lint.rules_for(paths[0], rules(rule))), 1)
++        findings = lint.lint_diff(diff, rules(rule), lambda state, qs: {'answers': {k: {'noul': 0.9} for k in qs}})
++        self.assertEqual([f.path for f in findings], ['café.yaml'])
++        self.assertIn('café.yaml', lint.format_finding(findings[0]))
++
++    def test_space_in_filename_matches_glob_rule_and_finding_shows_real_name(self):
++        diff = "diff --git a/my notes.yaml b/my notes.yaml\n--- a/my notes.yaml\n+++ b/my notes.yaml\t\n@@ -1 +1,2 @@\n a\n+b\n"
++        rule = {**RULE, 'paths': ['*.yaml']}
++        paths = list(lint.split_diff(diff))
++        self.assertEqual(paths, ['my notes.yaml'])
++        self.assertEqual(len(lint.rules_for(paths[0], rules(rule))), 1)
++        findings = lint.lint_diff(diff, rules(rule), lambda state, qs: {'answers': {k: {'noul': 0.9} for k in qs}})
++        self.assertEqual([f.path for f in findings], ['my notes.yaml'])
++        self.assertIn('my notes.yaml', lint.format_finding(findings[0]))
++
++
+ if __name__ == '__main__':
+     unittest.main()

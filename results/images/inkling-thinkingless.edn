@@ -1,0 +1,49 @@
+{:variant "inkling-thinkingless",
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "35%",
+   :swap-used "12167.38M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "34%",
+   :swap-used "12167.38M"}},
+ :results
+ [{:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 3.7797301670070738,
+   :tools [],
+   :reasoning
+   "The user wants one line with four numbers separated by spaces: table number, price of Camden Pale Ale, price of Smash Avo Beef, total.\n\nFrom the receipt:\n- TBL# 30\n- CAMDEN PALE ALE: 4.50\n- Smash Avo Beef: 12.95\n- TOTAL: £50.30\n\nSo: 30 4.50 12.95 50.30\n\nNeed to reply with one line only. Use numbers separated by spaces. Should I include £? They said four numbers. So \"30 4.50 12.95 50.30\".",
+   :finish "stop",
+   :prompt-tokens 726,
+   :tokens 159,
+   :decode-tps 26.6752515236081,
+   :total-s 9.779720166930929}
+  {:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 3.3869638750329614,
+   :tools [],
+   :reasoning
+   "The user wants one line with four numbers separated by spaces: table number, price of Camden Pale Ale, price of Smash Avo Beef, and total.\n\nFrom the image:\n- TBL# 30\n- CAMDEN PALE ALE: 4.50\n- Smash Avo Beef: 12.95\n- TOTAL: £50.30\n\nSo: 30 4.50 12.95 50.30\n\nNeed to be careful: table number is 30 (TBL# 30). The \"# 10\" might be something else, guests 2. The four numbers: table number=30, Camden Pale Ale=4.50, Smash Avo Beef=12.95, total=50.30.\n\nReply with one line only.",
+   :finish "stop",
+   :prompt-tokens 726,
+   :tokens 194,
+   :decode-tps 26.517264244976296,
+   :total-s 10.742363334167749}
+  {:passed true,
+   :task "receipt",
+   :content "30 4.50 12.95 50.30",
+   :ttft-s 3.395631458843127,
+   :tools [],
+   :reasoning
+   "The user wants one line with four numbers: table number, price of Camden Pale Ale, price of Smash Avo Beef, and total.\n\nLooking at the receipt:\n- TBL# 30\n- CAMDEN PALE ALE: 4.50\n- Smash Avo Beef: 12.95\n- TOTAL: £50.30\n\nSo the answer: 30 4.50 12.95 50.30\n\nNeed to reply with one line that has four numbers separated by spaces. Should I include £ or decimal? Just numbers separated by spaces. Use 50.30 maybe. The total shows £50.30. The four numbers: table number 30, Camden Pale Ale 4.50, Smash Avo Beef 12.95, total 50.30.\n\nOne line only.",
+   :finish "stop",
+   :prompt-tokens 726,
+   :tokens 201,
+   :decode-tps 26.37081860552193,
+   :total-s 11.058467916911468}]}

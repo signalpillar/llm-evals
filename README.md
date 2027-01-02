@@ -9,9 +9,9 @@ This project runs local models on one Mac, with the same tasks and the same meas
 
 > [!TIP]
 > The short answer for a base M5 with 34 GB RAM:
-> - **For an agent that changes code: Qwen4 35B, UD-Q4_K_XL.** It solved 7 of 9 coding tasks, each in less than 7 minutes, and needs 24 GiB of memory.
-> - **With other apps open: Caveling-2-Mini** (11 GiB). It solved 6 of 9 in about 9 minutes each.
-> - **For quick answers: Neutrino-2**, with a closed runtime in a sandbox. It writes 58 tokens/s and uses about 5 GiB.
+> - **For almost everything: Qwen4 35B, GSQ-RCO Q3_K.** It solved 8 of 9 coding tasks, each in less than 8 minutes, reads images, and needs 16 GiB of memory.
+> - **With less free memory: Inkling-2-Mini Thinkingless** (12 GiB). It solved 8 of 9 too, in about 9 minutes each.
+> - **With very little free memory: Neutrino-2** (5 GiB), with a closed runtime in a sandbox. It is fast for short answers, but weak as an agent.
 
 [Quick start](#quick-start) · [Results](#results) · [Choose a model](#choose-a-model) · [How it works](#how-it-works) · [Coding test](#coding-test) · [What we learned](#what-we-learned) · [Notes for each model](docs/MODELS.md) · [Why we like this setup](WHY.md)
 
@@ -45,15 +45,20 @@ The rest of this document leaves it out.
 
 ## Results
 
-The best variant of each model, from 28 December 2026 to 1 January 2027:
+The best variant of each model, from 28 December 2026 to 2 January 2027:
 
 | Model | Logic | Code | Long log | Tool call | Images | Tokens/s | Minutes for all four |
 |---|:---:|:---:|:---:|:---:|:---:|---:|---:|
-| **Neutrino-2** | ✅ | ✅ | ✅ | ✅ | text only | 58 | **0.9** |
+| **Qwen4 35B, GSQ-RCO Q3_K** | ✅ | ✅ | ✅ | ✅ | ✅ | 51 | **0.7** |
+| **Neutrino-2** | ✅ | ✅ | ✅ | ✅ | text only | 58 | 0.9 |
 | **Qwen4 35B, UD-Q4_K_XL** | ✅ | ✅ | ✅ | ✅ | ❌ no memory | 37 | 1.0 |
+| Qwen4 35B, 6-bit, OXIL | ✅ | ⚠️ 1 of 3 | ✅ | ✅ | ❌ not with HYPREX | 39 | 1.0 |
 | **Qwen4 35B, IQ4_XS** | ✅ | ⚠️ 2 of 3 | ✅ | ✅ | ✅ | 30 | 1.2 |
+| **Inkling-2-Mini Thinkingless, IQ3_M** | ✅ | ✅ | ✅ | ✅ | ✅ | 24 | 1.6 |
 | **Caveling-2-Mini, IQ3_S** | ✅ | ✅ | ✅ | ✅ | ✅ | 21 | 1.9 |
 | **Inkling-2-Mini, IQ3_S** | ✅ | ✅ | ✅ | ✅ | ✅ | 20 | 2.5 |
+| Inkling-2-Mini, MLX 4-bit, OXIL | ✅ | ✅ | ✅ | ✅ | text only | 27 | 2.5 |
+| Ternary Bonsai 2.5 27B, Q2_0 | ✅ | ✅ | ✅ | ✅ | ✅ | 15 | 4.6 |
 | **Glimmer, Ora 2.5-bit** | ✅ | ✅ | ✅ | ✅ | ✅ | 10 | 7.5 |
 | Glimmer, Q4_K | ✅ | ✅ | ✅ | ✅ | not tested | 10 | 8.3 |
 | Glimmer, Ora 3.1-bit | ✅ | ✅ | ⚠️ 2 of 3 | ✅ | not tested | 12 | 8.9 |
@@ -66,11 +71,11 @@ Its time is not in the last column.
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#5B2EFF"}}}}%%
-xychart-beta
+xychart-beta horizontal
     title "Minutes for all four tasks - shorter is better"
-    x-axis ["Neutrino-2", "Gemma 4", "Qwen4 Q4", "Qwen4 IQ4", "Caveling", "Inkling", "Ora 2.5", "Glimmer", "Minico", "Ora 3.1", "Loyal"]
+    x-axis ["Qwen4 GSQ", "Neutrino-2", "Gemma 4", "Qwen4 Q4", "Thinkingless", "Caveling", "Inkling", "Bonsai", "Ora 2.5", "Glimmer", "Minico", "Ora 3.1", "Loyal"]
     y-axis "Minutes" 0 --> 15
-    bar [0.9, 0.9, 1.0, 1.2, 1.9, 2.5, 7.5, 8.3, 8.7, 8.9, 14.6]
+    bar [0.7, 0.9, 0.9, 1.0, 1.6, 1.9, 2.5, 4.6, 7.5, 8.3, 8.7, 8.9, 14.6]
 ```
 
 > [!NOTE]
@@ -84,6 +89,7 @@ xychart-beta
 <!-- results:start -->
 | Variant | logic | code | long-log | tool | image | Decode (tokens/s) | Prompt (tokens/s) | Output tokens per run | Minutes per run |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| bonsai-q2-draft | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 15.2 | 131 | 3975 | 4.6 |
 | caveling-iq3s | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 20.9 | 196 | 2129 | 1.9 |
 | gemma4-e4b-ane-think | 1/1 | 0/1 | 1/1 | 1/1 | - | 22.3 (total time) | - | 6307 | 4.7 |
 | gemma4-e4b-ane | 1/1 | 0/1 | 1/1 | 1/1 | 3/3 | 45.9 | 1373 | 2143 | 0.9 |
@@ -98,14 +104,18 @@ xychart-beta
 | inkling-iq3s | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 19.9 | 171 | 2770 | 2.5 |
 | inkling-iq3s-draft | 1/1 | 1/1 | 1/1 | 1/1 | - | 20.6 | 189 | 2819 | 2.7 |
 | inkling-q2kxl | 3/3 | 3/3 | 3/3 | 3/3 | - | 20.9 | 180 | 3744 | 3.1 |
+| inkling-thinkingless | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 24.2 | 213 | 2086 | 1.6 |
 | loyal-llamacpp | 1/1 | 0/1 | 1/1 | 1/1 | text only | 9.2 | 100 | 7451 | 14.6 |
 | minico-llamacpp-medium | 3/3 | 0/3 | 1/3 | 3/3 | text only | 48.8 | 1234 | 14108 | 4.8 |
 | minico-llamacpp-low | 3/3 | 0/3 | 0/3 | 3/3 | text only | 49.8 | 1603 | 10183 | 3.4 |
 | minico-llamacpp-medium-16k | 3/3 | 0/3 | 2/3 | 3/3 | text only | 49.5 | 1759 | 25850 | 8.7 |
 | neutrino2-draft | 3/3 | 3/3 | 3/3 | 3/3 | text only | 57.9 | 355 | 2149 | 0.9 |
 | neutrino2 | 1/1 | 1/1 | 1/1 | 1/1 | text only | 34.7 | 329 | 2053 | 1.2 |
+| oxil-inkling | 3/3 | 3/3 | 3/3 | 3/3 | text only | 27.4 | 354 | 3723 | 2.5 |
+| oxil-qwen4-6bit | 3/3 | 1/3 | 3/3 | 3/3 | - | 38.8 | 193 | 1921 | 1.0 |
 | qwen4-iq4xs-draft | 3/3 | 2/3 | 3/3 | 3/3 | 3/3 | 29.8 | 274 | 1919 | 1.2 |
 | qwen4-iq4xs | 1/1 | 1/1 | 1/1 | 1/1 | - | 23.2 | 321 | 1850 | 1.7 |
+| qwen4-gsq-q3k-draft | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 50.6 | 468 | 1908 | 0.7 |
 | qwen4-q4kxl-draft | 3/3 | 3/3 | 3/3 | 3/3 | - | 37.0 | 340 | 1981 | 1.0 |
 <!-- results:end -->
 
@@ -128,15 +138,13 @@ bb scripts/evals.clj report
 
 ```mermaid
 flowchart TD
-    A([What do you need?]) --> B{"An agent that<br/>changes code?"}
-    B -->|yes| G{"25 GiB of<br/>free memory?"}
-    G -->|yes| O["<b>Qwen4 35B, UD-Q4_K_XL</b><br/>runme run serve-for-coding"]
-    G -->|no| V["<b>Caveling-2-Mini</b><br/>bb scripts/evals.clj serve caveling-iq3s"]
-    B -->|no| C{"Is a closed runtime<br/>in a sandbox OK?"}
-    C -->|yes| N["<b>Neutrino-2</b><br/>runme run serve-fastest"]
-    C -->|no| D{"19 GiB of<br/>free memory?"}
-    D -->|yes| Q["<b>Qwen4 35B</b><br/>runme run serve-good-generic"]
-    D -->|no| I["<b>Inkling-2-Mini</b><br/>runme run serve-inkling"]
+    A([How much memory is free?]) --> B{"18 GiB<br/>or more?"}
+    B -->|yes| Q["<b>Qwen4 35B, GSQ-RCO Q3_K</b><br/>code, images, general questions<br/>runme run serve-for-coding"]
+    B -->|no| C{"14 GiB<br/>or more?"}
+    C -->|yes| T["<b>Inkling-2-Mini Thinkingless</b><br/>bb scripts/evals.clj serve inkling-thinkingless"]
+    C -->|no| D{"Is a closed runtime<br/>in a sandbox OK?"}
+    D -->|yes| N["<b>Neutrino-2</b><br/>short answers, text only<br/>runme run serve-fastest"]
+    D -->|no| G["<b>Gemma 4 E4B</b><br/>simple questions, no code<br/>runme run serve-gemma"]
 ```
 
 ### Start the recommended model for a task
@@ -144,8 +152,12 @@ flowchart TD
 | You want | Command | Model now | Install it once |
 |---|---|---|---|
 | The fastest answers | `runme run serve-fastest` | Neutrino-2, closed runtime | `runme run setup` |
-| A good general model | `runme run serve-good-generic` | Qwen4 35B, also reads images, needs 20 GiB of memory | `runme run setup-qwen4` |
-| An agent that changes code | `runme run serve-for-coding` | Qwen4 35B, UD-Q4_K_XL, needs 24 GiB of memory, so close other apps | `bb scripts/evals.clj setup qwen4-q4kxl` |
+| A good general model | `runme run serve-good-generic` | Qwen4 35B, GSQ-RCO Q3_K, also reads images, needs 16 GiB of memory | `runme run setup-recommended` |
+| An agent that changes code | `runme run serve-for-coding` | The same model | `runme run setup-recommended` |
+
+```sh {"name":"setup-recommended"}
+bb scripts/evals.clj setup qwen4-gsq
+```
 
 ```sh {"name":"serve-fastest"}
 bb scripts/evals.clj serve fastest
@@ -303,14 +315,17 @@ bb scripts/evals.clj images
 ```
 
 The rows of the receipt are slanted, so the model must connect each name with the correct price.
-All five models gave the correct answer in all three runs:
+All eight models gave the correct answer in all three runs:
 
 | Model | Correct | Seconds for each answer |
 |---|---:|---:|
 | Gemma 4 E4B, Neural Engine | 3 of 3 | 5 |
+| Qwen4 35B, GSQ-RCO Q3_K | 3 of 3 | 5 |
 | Qwen4 35B, IQ4_XS | 3 of 3 | 6 |
 | Inkling-2-Mini, IQ3_S | 3 of 3 | 11 |
 | Caveling-2-Mini, IQ3_S | 3 of 3 | 15, while a video played on the same Mac |
+| Inkling-2-Mini Thinkingless, IQ3_M | 3 of 3 | 11 |
+| Ternary Bonsai 2.5 27B, Q2_0 | 3 of 3 | 15 |
 | Glimmer, Ora 2.5-bit | 3 of 3 | 84 |
 
 The `serve` command loads the image file of a model, and the other tests do not.
@@ -343,8 +358,8 @@ The quality stays the same, and it needs some more memory.
 ## Coding test
 
 > [!NOTE]
-> **Qwen4 35B, UD-Q4_K_XL, is the most useful model here: it solved 7 of 9 tasks, each in less than 7 minutes.**
-> Its smaller file IQ4_XS and Caveling-2-Mini each solved 6 of 9 in 10 minutes.
+> **Qwen4 35B, GSQ-RCO Q3_K, is the most useful model here: it solved 8 of 9 tasks, each in less than 8 minutes.**
+> Two other versions of Qwen4 solved 7 of 9 in 10 minutes, and Inkling-2-Mini Thinkingless solved 6 of 9 in 10 minutes and 8 of 9 in 20.
 > The slowest model is the most reliable one: Glimmer (Ora 2.5-bit) solved 9 of 9, but none in less than 20 minutes.
 > Inkling-2-Mini also solved 6 of 9, but only 2 in 10 minutes, and Neutrino-2 solved 4 of 9.
 > The smaller file of Inkling-2-Mini (Q2_K_XL) solved only 3 of 9.
@@ -379,12 +394,17 @@ flowchart LR
 <!-- coding:start -->
 | Variant | file-names | large-hunk | json-output | In 10 minutes | In 20 minutes | Solved at all | Average minutes |
 |---|---:|---:|---:|---:|---:|---:|---:|
+| bonsai-q2-draft | 0/3 | 1/3 | 3/3 | **1/9** | 4/9 | 4/9 | 15.9 |
 | caveling-iq3s | 1/3 | 2/3 | 3/3 | **6/9** | 6/9 | 6/9 | 9.2 |
 | inkling-iq3s | 1/3 | 2/3 | 3/3 | **2/9** | 6/9 | 6/9 | 11.8 |
 | inkling-iq3s-cpu | 1/1 | 1/1 | 1/1 | **0/3** | 1/3 | 3/3 | 31.1 |
 | inkling-q2kxl | 0/3 | 0/3 | 3/3 | **3/9** | 3/9 | 3/9 | 12.5 |
+| inkling-thinkingless | 3/3 | 2/3 | 3/3 | **6/9** | 8/9 | 8/9 | 9.2 |
 | neutrino2-draft | 0/3 | 1/3 | 3/3 | **4/9** | 4/9 | 4/9 | 6.9 |
 | ora-2.5bpw-draft | 3/3 | 3/3 | 3/3 | **0/9** | 0/9 | 9/9 | 34.7 |
+| oxil-inkling | 1/3 | 0/3 | 2/3 | **0/9** | 3/9 | 3/9 | 14.1 |
+| oxil-qwen4-6bit | 1/3 | 3/3 | 3/3 | **7/9** | 7/9 | 7/9 | 5.5 |
+| qwen4-gsq-q3k-draft | 3/3 | 2/3 | 3/3 | **8/9** | 8/9 | 8/9 | 3.7 |
 | qwen4-iq4xs-draft | 2/3 | 1/3 | 3/3 | **6/9** | 6/9 | 6/9 | 9.1 |
 | qwen4-q4kxl-draft | 2/3 | 2/3 | 3/3 | **7/9** | 7/9 | 7/9 | 4.3 |
 
@@ -393,6 +413,15 @@ flowchart LR
 
 | Variant | Task | Run | Result | Hidden tests | Minutes | Turns | Tool errors | Output tokens |
 |---|---|---:|---|---|---:|---:|---:|---:|
+| bonsai-q2-draft | file-names | 1 | FAIL (time limit) | 1/4 | 20.0 | 11 | 0 | 7046 |
+| bonsai-q2-draft | file-names | 2 | FAIL (time limit) | 3/4 | 20.0 | 14 | 0 | 11452 |
+| bonsai-q2-draft | file-names | 3 | FAIL (time limit) | 1/4 | 20.0 | 12 | 1 | 9451 |
+| bonsai-q2-draft | large-hunk | 1 | pass (time limit) | 4/4 | 20.0 | 18 | 2 | 13069 |
+| bonsai-q2-draft | large-hunk | 2 | FAIL (time limit) | 3/4 | 20.0 | 7 | 1 | 10752 |
+| bonsai-q2-draft | large-hunk | 3 | FAIL | 1/4 | 12.3 | 3 | 0 | 8445 |
+| bonsai-q2-draft | json-output | 1 | pass | 4/4 | 10.6 | 12 | 0 | 6999 |
+| bonsai-q2-draft | json-output | 2 | pass | 4/4 | 10.7 | 14 | 0 | 6109 |
+| bonsai-q2-draft | json-output | 3 | pass | 4/4 | 9.5 | 11 | 0 | 5648 |
 | caveling-iq3s | file-names | 1 | FAIL | 3/4 | 16.5 | 28 | 6 | 8916 |
 | caveling-iq3s | file-names | 2 | FAIL | 3/4 | 11.7 | 26 | 2 | 8557 |
 | caveling-iq3s | file-names | 3 | pass | 4/4 | 10.0 | 24 | 1 | 8068 |
@@ -423,6 +452,15 @@ flowchart LR
 | inkling-q2kxl | json-output | 1 | pass | 4/4 | 9.9 | 17 | 0 | 6428 |
 | inkling-q2kxl | json-output | 2 | pass | 4/4 | 8.4 | 18 | 0 | 5767 |
 | inkling-q2kxl | json-output | 3 | pass | 4/4 | 7.3 | 16 | 0 | 4849 |
+| inkling-thinkingless | file-names | 1 | pass | 4/4 | 8.6 | 19 | 0 | 8692 |
+| inkling-thinkingless | file-names | 2 | pass | 4/4 | 9.4 | 19 | 0 | 9242 |
+| inkling-thinkingless | file-names | 3 | pass | 4/4 | 12.6 | 28 | 3 | 11780 |
+| inkling-thinkingless | large-hunk | 1 | pass | 4/4 | 7.2 | 6 | 0 | 7486 |
+| inkling-thinkingless | large-hunk | 2 | pass | 4/4 | 10.5 | 10 | 1 | 10480 |
+| inkling-thinkingless | large-hunk | 3 | FAIL (time limit) | 2/4 | 20.0 | 15 | 1 | 18959 |
+| inkling-thinkingless | json-output | 1 | pass | 4/4 | 4.3 | 13 | 0 | 3474 |
+| inkling-thinkingless | json-output | 2 | pass | 4/4 | 5.3 | 18 | 0 | 4211 |
+| inkling-thinkingless | json-output | 3 | pass | 4/4 | 4.9 | 12 | 0 | 3675 |
 | neutrino2-draft | file-names | 1 | FAIL | 1/4 | 8.9 | 30 | 1 | 18329 |
 | neutrino2-draft | file-names | 2 | FAIL | 0/4 | 5.1 | 57 | 3 | 12795 |
 | neutrino2-draft | file-names | 3 | FAIL | 1/4 | 7.4 | 39 | 5 | 12630 |
@@ -441,6 +479,33 @@ flowchart LR
 | ora-2.5bpw-draft | json-output | 1 | pass | 4/4 | 23.5 | 17 | 0 | 7245 |
 | ora-2.5bpw-draft | json-output | 2 | pass | 4/4 | 23.7 | 13 | 0 | 6993 |
 | ora-2.5bpw-draft | json-output | 3 | pass | 4/4 | 24.8 | 15 | 0 | 7037 |
+| oxil-inkling | file-names | 1 | FAIL (time limit) | 1/4 | 20.0 | 19 | 3 | 8615 |
+| oxil-inkling | file-names | 2 | FAIL (time limit) | 1/4 | 20.0 | 20 | 0 | 8619 |
+| oxil-inkling | file-names | 3 | pass (time limit) | 4/4 | 20.0 | 17 | 1 | 9061 |
+| oxil-inkling | large-hunk | 1 | FAIL | 1/4 | 7.6 | 3 | 0 | 8276 |
+| oxil-inkling | large-hunk | 2 | FAIL | 1/4 | 7.3 | 3 | 0 | 8276 |
+| oxil-inkling | large-hunk | 3 | FAIL | 1/4 | 7.8 | 5 | 0 | 8442 |
+| oxil-inkling | json-output | 1 | pass | 4/4 | 15.1 | 13 | 0 | 6782 |
+| oxil-inkling | json-output | 2 | pass (time limit) | 4/4 | 20.0 | 18 | 0 | 7283 |
+| oxil-inkling | json-output | 3 | FAIL | 0/4 | 9.4 | 6 | 0 | 8565 |
+| oxil-qwen4-6bit | file-names | 1 | FAIL | 3/4 | 7.9 | 30 | 3 | 10636 |
+| oxil-qwen4-6bit | file-names | 2 | FAIL | 3/4 | 8.4 | 26 | 1 | 11525 |
+| oxil-qwen4-6bit | file-names | 3 | pass | 4/4 | 5.9 | 16 | 0 | 7674 |
+| oxil-qwen4-6bit | large-hunk | 1 | pass | 4/4 | 3.9 | 11 | 0 | 5362 |
+| oxil-qwen4-6bit | large-hunk | 2 | pass | 4/4 | 4.9 | 13 | 0 | 5931 |
+| oxil-qwen4-6bit | large-hunk | 3 | pass | 4/4 | 5.2 | 14 | 0 | 6653 |
+| oxil-qwen4-6bit | json-output | 1 | pass | 4/4 | 5.3 | 24 | 0 | 5441 |
+| oxil-qwen4-6bit | json-output | 2 | pass | 4/4 | 4.7 | 13 | 0 | 5042 |
+| oxil-qwen4-6bit | json-output | 3 | pass | 4/4 | 3.5 | 12 | 0 | 3647 |
+| qwen4-gsq-q3k-draft | file-names | 1 | pass | 4/4 | 4.0 | 21 | 1 | 9216 |
+| qwen4-gsq-q3k-draft | file-names | 2 | pass | 4/4 | 2.6 | 12 | 1 | 5766 |
+| qwen4-gsq-q3k-draft | file-names | 3 | pass | 4/4 | 4.4 | 21 | 0 | 9521 |
+| qwen4-gsq-q3k-draft | large-hunk | 1 | pass | 4/4 | 4.7 | 13 | 0 | 10007 |
+| qwen4-gsq-q3k-draft | large-hunk | 2 | pass | 4/4 | 3.0 | 7 | 0 | 6402 |
+| qwen4-gsq-q3k-draft | large-hunk | 3 | FAIL | 1/4 | 7.2 | 4 | 0 | 15762 |
+| qwen4-gsq-q3k-draft | json-output | 1 | pass | 4/4 | 3.1 | 24 | 0 | 6078 |
+| qwen4-gsq-q3k-draft | json-output | 2 | pass | 4/4 | 2.8 | 24 | 0 | 5815 |
+| qwen4-gsq-q3k-draft | json-output | 3 | pass | 4/4 | 1.7 | 9 | 0 | 3196 |
 | qwen4-iq4xs-draft | file-names | 1 | pass | 4/4 | 5.3 | 15 | 0 | 7291 |
 | qwen4-iq4xs-draft | file-names | 2 | FAIL | 3/4 | 5.5 | 22 | 2 | 8522 |
 | qwen4-iq4xs-draft | file-names | 3 | pass | 4/4 | 5.7 | 17 | 0 | 9237 |
@@ -472,6 +537,10 @@ flowchart LR
 - **Qwen4** needed 5.5 minutes for a typical task, and Inkling about 12.
   Its average of 9.1 minutes contains one run of 40 minutes.
   In that run its code had an endless loop that filled the memory, and the agent did not find the reason.
+- **`qwen4-gsq-q3k-draft`** failed one time.
+  In that attempt it wrote 15,762 tokens in only 4 steps, two to three times more than in its other attempts at `large-hunk`.
+- **`oxil-inkling`** reads the whole conversation again at each step, so its attempts are very long.
+- **`bonsai-q2-draft`** is too slow for this test: 5 of its 9 attempts reached the limit of 20 minutes.
 - **`qwen4-q4kxl-draft`** solved all six tasks of its last two runs.
   In the first run, it missed some special file names, and it lost the headers between small changes.
 - **The thinking levels are different.** Glimmer and Qwen4 ran with `high`, and Inkling, Caveling and Neutrino-2 with `medium`.
@@ -533,7 +602,7 @@ The changes that each model made are in `results/coding/*.patch`.
 
 - **Useful is not the same as able.**
   Glimmer solved every coding task, but needed 24 to 40 minutes for each.
-  Qwen4 and Caveling solved 6 of 9, all of them in 10 minutes.
+  Qwen4 GSQ-RCO solved 8 of 9, each in less than 8 minutes.
 - **Short tasks do not predict agent work.**
   Neutrino-2 passed all short tasks, but got stuck in a loop in a long agent run.
 - **Most of the time goes into writing, and most of the text is thinking.**
@@ -559,22 +628,6 @@ Ornith has the MIT license, and the others have the Apache 2.0 license.
 
 Related article: [How to set up a local coding agent on macOS](https://ikyle.me/blog/2026/how-to-setup-a-local-coding-agent-on-macos).
 It uses Gemma 4 with llama.cpp and the agent `pi`.
-
-### Next engine: OXIL with HYPREX
-
-[OXIL](https://github.com/zach0028/oxil) is an open engine for Apple Silicon, with the Apache 2.0 license.
-Its HYPREX function keeps only the experts that are in use in memory, and reads the others from the SSD.
-So a model that is larger than the memory can run.
-It works only for mixture-of-experts models, not for Glimmer.
-Compare it with the results of Qwen4 and Inkling in llama.cpp.
-
-| Test | Download | Their result on an M1 Max | Question for a base M5 |
-|---|---:|---|---|
-| [Swift-Qwen4 35B, 6-bit](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-MLX-6bit), HYPREX with a memory limit | 45.3 GiB | 23 - 26 tokens/s in 13.8 GiB, 34 - 43 in 23.3 GiB | Is a large model with little compression usable, also for the coding test? |
-| [Inkling-2-Mini, MLX 4-bit](https://huggingface.co/lmstudio-community/Inkling-2-Mini-MLX-4bit), without HYPREX | 16.1 GiB | 43 tokens/s in 18 GiB | Is OXIL faster than llama.cpp with almost the same model? |
-
-Record the memory use, the swap and the SSD reads with each run.
-An M1 Max has more memory bandwidth than a base M5, so expect lower speeds here.
 
 ## Add a model
 

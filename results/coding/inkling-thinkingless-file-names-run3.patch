@@ -1,0 +1,129 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..53f5d22 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -24,15 +24,54 @@ READING_GUIDE = ('Unified diff of one file. Lines starting with + were added, -
+ Finding = namedtuple('Finding', 'rule path score')
+ 
+ 
++def _unquote_path(path):
++    """Decode a path as git printed it: unquote and decode octal escapes when quoted, then drop the trailing tab."""
++    path = path.rstrip('\t')
++    if len(path) >= 2 and path.startswith('"') and path.endswith('"'):
++        body = path[1:-1]
++        raw = b''
++        i = 0
++        while i < len(body):
++            c = body[i]
++            if c == '\\' and i + 1 < len(body):
++                n = body[i + 1]
++                if n in 'abfnrtv':
++                    raw += {'a': b'\x07', 'b': b'\x08', 'f': b'\x0c', 'n': b'\x0a',
++                            'r': b'\x0d', 't': b'\x09', 'v': b'\x0b'}[n]
++                    i += 2
++                elif n == '"':
++                    raw += b'"'; i += 2
++                elif n == '\\':
++                    raw += b'\\'; i += 2
++                elif n in '01234567':
++                    m = re.match(r'[0-7]{1,3}', body[i + 1:])
++                    raw += bytes([int(m.group(), 8)])
++                    i += 1 + len(m.group())
++                else:
++                    raw += n.encode('utf-8'); i += 2
++            else:
++                raw += c.encode('utf-8'); i += 1
++        path = raw.decode('utf-8')
++        if path.startswith('b/'):
++            path = path[2:]
++        return path
++    if path.startswith('b/'):
++        path = path[2:]
++    return path
++
++
+ def split_diff(text):
+     """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
++        match = re.search(r'(?m)^\+\+\+ (.*?)$', section)
+         if not match:
+             continue
++        path = _unquote_path(match.group(1))
++        if path == '/dev/null':
++            continue
+         hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        files[path] = hunks
+     return files
+ 
+ 
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..f5e683b 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -4,12 +4,33 @@ A diff must never be judged by rules that do not apply to its files,
+ and a half-answered request must fail rather than pass as clean.
+ """
+ import json
++import shutil
++import subprocess
+ import tempfile
+ import unittest
+ from pathlib import Path
+ 
+ from ouou_lint import guidelines, lint
+ 
++
++def real_git_diff(files):
++    """A real `git diff` of `files` ({name: content}), committed then modified."""
++    if shutil.which('git') is None:
++        raise unittest.SkipTest('git is not available')
++    repo = Path(tempfile.mkdtemp())
++    for name, content in files.items():
++        (repo / name).write_text(content)
++    def git(*args):
++        subprocess.check_call(['git', '-C', str(repo), *args], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
++    git('init', '-q')
++    git('config', 'user.email', 'test@example.com')
++    git('config', 'user.name', 'Test')
++    git('add', '-A')
++    git('commit', '-qm', 'init')
++    for name, content in files.items():
++        (repo / name).write_text(content + 'changed\n')
++    return subprocess.check_output(['git', '-C', str(repo), 'diff']).decode()
++
+ RULE = {'key': 'r1', 'question': 'Q1?', 'criteria': {'true': 'y', 'false': 'n'}, 'why': 'w', 'fix': 'f',
+         'paths': ['workflows/*.yaml'], 'source': {'name': 'src', 'url': 'https://example.com/SKILL.md'}}
+ 
+@@ -112,6 +133,14 @@ class SplitDiff(unittest.TestCase):
+     def test_deleted_files_are_skipped_because_there_is_nothing_to_judge(self):
+         self.assertEqual(list(lint.split_diff(DIFF)), ['workflows/a.yaml', 'src/app.tsx'])
+ 
++    def test_paths_with_spaces_are_parsed_from_a_real_git_diff(self):
++        diff = real_git_diff({'my notes.yaml': 'a: 1\n'})
++        self.assertEqual(list(lint.split_diff(diff)), ['my notes.yaml'])
++
++    def test_paths_with_non_ascii_characters_are_parsed_from_a_real_git_diff(self):
++        diff = real_git_diff({'café.yaml': 'a: 1\n'})
++        self.assertEqual(list(lint.split_diff(diff)), ['café.yaml'])
++
+     def test_oversized_hunks_are_chunked_under_the_limit(self):
+         chunks = lint.chunk(['@@ a\n' + 'x' * 60, '@@ b\n' + 'y' * 60], limit=100)
+         self.assertEqual(len(chunks), 2)
+@@ -146,6 +175,14 @@ class LintDiff(unittest.TestCase):
+         self.assertEqual([f.path for f in lint.lint_diff(DIFF, rules(RULE), at)], ['workflows/a.yaml'])
+         self.assertEqual(lint.lint_diff(DIFF, rules(RULE), below), [])
+ 
++    def test_files_with_spaces_or_non_ascii_names_are_linted_and_reported_by_their_real_name(self):
++        diff = real_git_diff({'my notes.yaml': 'a: 1\n', 'café.yaml': 'a: 1\n'})
++        rule = {**RULE, 'paths': ['*.yaml']}
++        ask, calls = self.ask_with(0.9)
++        findings = lint.lint_diff(diff, rules(rule), ask)
++        self.assertEqual(sorted(f.path for f in findings), ['café.yaml', 'my notes.yaml'])
++        self.assertEqual(sorted(calls[i][0] for i in range(len(calls))), ['café.yaml', 'my notes.yaml'])
++
+     def test_missing_answer_fails_loudly_instead_of_passing_as_clean(self):
+         with self.assertRaises(RuntimeError):
+             lint.lint_diff(DIFF, rules(RULE), lambda state, qs: {'answers': {}})

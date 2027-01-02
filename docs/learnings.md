@@ -5,7 +5,7 @@ It is not a general ranking of models.
 
 > [!TIP]
 > A model is useful for coding only if it solves a small task in about 10 minutes.
-> Of the models that we tested until 1 January 2027, **Qwen4 35B** in the file UD-Q4_K_XL is the best one by this rule: 7 of 9 tasks, each in less than 7 minutes.
+> Of the models that we tested until 2 January 2027, **Qwen4 35B, GSQ-RCO Q3_K** is the best one by this rule: 8 of 9 tasks, each in less than 8 minutes.
 
 ## Useful is not the same as able
 
@@ -20,12 +20,17 @@ Each model had 9 attempts:
 
 | Model | In 10 minutes | In 20 minutes | In 40 minutes |
 |---|---:|---:|---:|
-| **Qwen4 35B, UD-Q4_K_XL** | **7** | **7** | 7 |
+| **Qwen4 35B, GSQ-RCO Q3_K** | **8** | **8** | not measured |
+| **Qwen4 35B, UD-Q4_K_XL** | **7** | **7** | not measured |
+| Qwen4 35B, 6-bit, OXIL | 7 | 7 | not measured |
+| **Inkling-2-Mini Thinkingless, IQ3_M** | 6 | **8** | not measured |
 | **Qwen4 35B, IQ4_XS** | **6** | **6** | 6 |
 | **Caveling-2-Mini, IQ3_S** | **6** | **6** | 6 |
 | Neutrino-2 | 4 | 4 | 4 |
 | Inkling-2-Mini, Q2_K_XL | 3 | 3 | 3 |
 | Inkling-2-Mini, IQ3_S | 2 | 6 | 6 |
+| Ternary Bonsai 2.5 27B, Q2_0 | 1 | 4 | not measured |
+| Inkling-2-Mini, MLX 4-bit, OXIL | 0 | 3 | not measured |
 | Glimmer, Ora 2.5-bit | 0 | 0 | **9** |
 
 - **Glimmer solved every task, but never in less than 24 minutes.**
@@ -33,7 +38,7 @@ Each model had 9 attempts:
 - **The Glimmer number for 20 minutes is strict.**
   For one task, its last code change came after 17 to 19 minutes, and then it only tested.
   We did not check whether that code was already correct.
-- **No other model solved a task after 20 minutes.**
+- **No other model with the limit of 40 minutes solved a task after 20 minutes.**
   The time after that was lost: the first 45 attempts, without Caveling, took 11.3 hours, and a limit of 20 minutes saves about 2.6 of them.
 
 ### What a solution needs
@@ -41,7 +46,7 @@ Each model had 9 attempts:
 Our reference solution for all three coding tasks adds about 50 lines.
 Without Glimmer, the solved attempts took this long:
 
-| Task | Solved, all models | Minutes of the solved attempts |
+| Task | Solved, until Qwen4 UD-Q4_K_XL | Minutes of the solved attempts |
 |---|---:|---:|
 | `json-output` | 21 of 21 | 2 to 11 |
 | `file-names` | 9 of 21 | 5 to 12 |
@@ -63,11 +68,16 @@ The time for the four short tasks predicts how long the coding tasks take:
 | Model | Minutes for the four short tasks | Average minutes for a coding task | Solved in 10 minutes |
 |---|---:|---:|---:|
 | Neutrino-2 | 0.9 | 6.9 | 4 of 9 |
+| Qwen4 35B, GSQ-RCO Q3_K | 0.7 | 3.7 | **8 of 9** |
 | Qwen4 35B, UD-Q4_K_XL | 1.0 | 4.3 | **7 of 9** |
+| Qwen4 35B, 6-bit, OXIL | 1.0 | 5.5 | 7 of 9 |
+| Inkling-2-Mini Thinkingless, IQ3_M | 1.6 | 9.2 | 6 of 9 |
 | Qwen4 35B, IQ4_XS | 1.2 | 9.1 | **6 of 9** |
 | Caveling-2-Mini, IQ3_S | 1.9 | 9.2 | **6 of 9** |
 | Inkling-2-Mini, IQ3_S | 2.5 | 11.8 | 2 of 9 |
+| Inkling-2-Mini, MLX 4-bit, OXIL | 2.5 | 14.1 | 0 of 9 |
 | Inkling-2-Mini, Q2_K_XL | 3.1 | 12.5 | 3 of 9 |
+| Ternary Bonsai 2.5 27B, Q2_0 | 4.6 | 15.9 | 1 of 9 |
 | Glimmer, Ora 2.5-bit | 7.5 | 34.7 | 0 of 9 |
 
 The order is almost the same in both time columns.
@@ -76,13 +86,16 @@ So the `test` command takes a short sample of each model, and tests the most pro
 
 - **The sample decides the order. It does not reject a model.**
   It predicts the time, but not if the code is correct.
+- **The short tasks do not show how well a server remembers.**
+  Each short task is only one step.
+  Inkling in OXIL reads the whole conversation again at each step of an agent, so its coding tasks were much slower than the sample promised.
 - **One coding run is too little to judge a model.**
   Caveling solved 1 of 3 tasks in its first run, the same as the weakest model, and then 5 of 6.
   Qwen4 UD-Q4_K_XL solved 1 of 3 and then 6 of 6.
 
 ### Open question
 
-`json-output` does not separate the models, because every model solves it each time.
+`json-output` does not separate the models: almost every model solves it each time.
 A harder task in its place can tell us more.
 
 ## Where the time goes
@@ -99,6 +112,8 @@ About two thirds of the written text is thinking.
 So the writing speed and the amount of thinking decide the time of an agent.
 
 - **Less thinking is a direct gain.**
+  Two models are Inkling-2-Mini, changed to think less.
+  Thinkingless solved 8 of 9 tasks, and the original 6 of 9.
   Caveling-2-Mini is Inkling-2-Mini, trained to think less.
   It writes 5% slower, but it solved 6 tasks in 10 minutes, and Inkling only 2.
 - **Too much thinking also causes failures.**

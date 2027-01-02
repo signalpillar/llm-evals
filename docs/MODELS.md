@@ -16,6 +16,10 @@ You can run the cells of this page from the project folder, for example `runme r
 | [Qwen4 35B](#qwen4-35b-iq4_xs) | 19.1 or 23.4 GiB, and 10.7 GiB on the SSD | llama.cpp | Apache 2.0 |
 | [Inkling-2-Mini 26.4B](#inkling-2-mini-264b-iq3_s) | 10.6 or 9.1 GiB | llama.cpp | Apache 2.0 |
 | [Caveling-2-Mini 26.4B](#caveling-2-mini-264b-iq3_s) | 10.8 GiB | llama.cpp | Apache 2.0 |
+| [Qwen4 35B, GSQ-RCO](#qwen4-35b-gsq-rco-q3_k) | 15.5 GiB, and 10.7 GiB on the SSD | llama.cpp | Apache 2.0 |
+| [Inkling-2-Mini Thinkingless](#inkling-2-mini-thinkingless-iq3_m) | 12.1 GiB | llama.cpp | Apache 2.0 |
+| [Ternary Bonsai 2.5 27B](#ternary-bonsai-25-27b-q2_0) | 7.4 GiB | llama.cpp | Apache 2.0 |
+| [Two models in OXIL](#models-in-oxil) | 45.3 and 16.1 GiB | OXIL, in a sandbox | Apache 2.0 |
 | [Loyal 6GB](#loyal-6gb) | 5.7 GiB | patched llama.cpp | Apache 2.0 |
 | [Minico M2.1 1.7B](#minico-m21-17b) | 1.0 or 1.3 GiB | llama.cpp | limits for companies |
 
@@ -208,7 +212,7 @@ bb scripts/evals.clj compare inkling-q2
 [Model card](https://huggingface.co/caveman-so/caveling-2-mini-GSQ-RCO-GGUF).
 Settings: `models/caveling.edn`.
 It is Inkling-2-Mini, trained to think less.
-**Use it instead of Inkling-2-Mini for an agent: it solved the same number of tasks in less time.**
+**Use it instead of Inkling-2-Mini IQ3_S for an agent: it solved the same number of tasks in less time.**
 
 | | Caveling-2-Mini | Inkling-2-Mini |
 |---|---:|---:|
@@ -254,7 +258,7 @@ bb scripts/evals.clj compare qwen4
 ### The larger file, UD-Q4_K_XL
 
 Settings: `models/qwen4-q4kxl.edn`.
-**Use it for coding, if you can close other apps.**
+**Use the [GSQ-RCO file](#qwen4-35b-gsq-rco-q3_k) instead.** It is smaller, faster and reads images.
 It needs 23.4 GiB of memory, and macOS gives the GPU at most about 25 GiB on a Mac with 32 GB.
 
 | | UD-Q4_K_XL | IQ4_XS |
@@ -271,6 +275,87 @@ One more solved task of 9 can also be chance.
 
 ```sh {"name":"compare-qwen4-q4kxl"}
 bb scripts/evals.clj compare qwen4-q4kxl
+```
+
+## Qwen4 35B, GSQ-RCO Q3_K
+
+[Model card](https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF).
+Settings: `models/qwen4-gsq.edn`.
+**This is the recommended model for code, images and general questions.**
+
+| | GSQ-RCO Q3_K | UD-Q4_K_XL | IQ4_XS |
+|---|---:|---:|---:|
+| Model file in memory | **15.5 GiB** | 23.4 GiB | 19.1 GiB |
+| Short tasks | 12 of 12 | 12 of 12 | 11 of 12 |
+| Speed of the short tasks | **51 tokens/s** | 37 tokens/s | 30 tokens/s |
+| Images | 3 of 3 | not enough GPU memory | 3 of 3 |
+| Coding test, solved in 10 minutes | **8 of 9** | 7 of 9 | 6 of 9 |
+| Average minutes for a coding task | **3.7** | 4.3 | 9.1, with one run of 40 |
+
+The three files were not measured in turns, so a part of the difference in speed can come from the state of the Mac.
+One more solved task of 9 can be chance.
+The lookup table on the SSD is the file of Unsloth. The makers offer their own one, which is larger.
+
+```sh {"name":"compare-qwen4-gsq"}
+bb scripts/evals.clj compare qwen4-gsq
+```
+
+## Inkling-2-Mini Thinkingless, IQ3_M
+
+[Model card](https://huggingface.co/Ash-Eriga/Inkling-2-Mini-Thinkingless-GGUF).
+Settings: `models/inkling-thinkingless.edn`.
+Its maker changed the weights of Inkling-2-Mini without training, so that it thinks less.
+
+- It passed all 12 short tasks and the 3 image runs.
+- It solved 8 of 9 coding tasks, 6 of them in 10 minutes.
+  Inkling-2-Mini IQ3_S solved 6 and 2, and Caveling-2-Mini 6 and 6.
+- It needs 2,086 tokens for the four short tasks, and Inkling-2-Mini IQ3_S 2,770.
+
+```sh {"name":"compare-inkling-thinkingless"}
+bb scripts/evals.clj compare inkling-thinkingless
+```
+
+## Ternary Bonsai 2.5 27B, Q2_0
+
+[Model card](https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF).
+Settings: `models/bonsai.edn`.
+Each weight has one of three values: -1, 0 or 1.
+
+- It passed all 12 short tasks and the 3 image runs, with a file of only 7.4 GiB.
+- It writes 15 tokens/s, so it is too slow for an agent: 1 of 9 coding tasks in 10 minutes, and 4 of 9 in 20.
+- The makers also have faster files for their own version of llama.cpp. This project did not test them.
+
+```sh {"name":"compare-bonsai"}
+bb scripts/evals.clj compare bonsai
+```
+
+## Models in OXIL
+
+[OXIL](https://github.com/zach0028/oxil) is an open engine for Apple Silicon.
+It runs on the GPU.
+Its HYPREX function keeps only a part of the model in memory and reads the rest from the SSD.
+OXIL is a prebuilt program from a young project, so it runs in a sandbox (`engines/oxil.sb`).
+
+| | Qwen4 35B, 6-bit | Inkling-2-Mini, MLX 4-bit |
+|---|---:|---:|
+| Settings | `models/oxil-qwen4.edn` | `models/oxil-inkling.edn` |
+| Size | 45.3 GiB, larger than the memory | 16.1 GiB |
+| Short tasks | 10 of 12 | 12 of 12 |
+| Speed of the short tasks | 39 tokens/s | 27 tokens/s |
+| Coding test, solved in 10 minutes | 7 of 9 | 0 of 9 |
+| Coding test, solved at all | 7 of 9 | 3 of 9 |
+| Average minutes for a coding task | 5.5 | 14.1 |
+
+- **HYPREX works:** a model of 45 GiB runs at a useful speed on a Mac with 32 GB.
+  It needs `--hyprex-budget-gb`. Without it, the model filled the memory limit and each request failed.
+- **Less compression did not give a better result.**
+  The Qwen4 files in llama.cpp are smaller, faster and solved the same number of tasks or more.
+- **Inkling in OXIL keeps no text between the steps of an agent.**
+  In one coding task it read 257,000 tokens again. Caveling in llama.cpp read 11,500 new tokens for the same task.
+- OXIL cannot read images together with HYPREX.
+
+```sh {"name":"compare-oxil"}
+bb scripts/evals.clj compare oxil-qwen4 oxil-inkling
 ```
 
 ## Loyal 6GB

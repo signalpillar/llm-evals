@@ -1,0 +1,108 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..4d16974 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -36,15 +36,58 @@ def split_diff(text):
+     return files
+ 
+ 
++def _split_hunk(hunk, limit):
++    """Split one hunk into pieces of at most `limit` chars, each starting with the hunk's @@ header line.
++
++    Pieces are broken at line ends; a single line too long for one piece is split into
++    parts, each part starting with the same first character (+, - or space) as the line.
++    """
++    header, sep, rest = hunk.partition('\n')
++    if not sep:
++        return [hunk]
++    if not rest:
++        return [hunk]
++    pieces = []
++    current = header + '\n'
++    for line in rest.splitlines(keepends=True):
++        if len(current) + len(line) <= limit:
++            current += line
++            continue
++        if len(current) > len(header) + 1:
++            pieces.append(current)
++            current = header + '\n'
++        if len(current) + len(line) <= limit:
++            current += line
++            continue
++        # Line too long for a fresh piece: split it, keeping the first character on every part.
++        stripped = line.rstrip('\n')
++        if not stripped:
++            current += line
++            continue
++        first = stripped[:1]
++        body = stripped[1:]
++        max_part = max(2, limit - len(header) - 2)  # part = header + '\n' + first + chunk + '\n'
++        while len(body) > max_part - 1:
++            pieces.append(header + '\n' + first + body[:max_part - 1] + '\n')
++            body = body[max_part - 1:]
++        current = header + '\n' + first + body + '\n'
++    pieces.append(current)
++    return pieces
++
++
+ def chunk(hunks, limit=MAX_CHUNK_CHARS):
+-    """Group hunks into chunks of at most `limit` chars; a single oversized hunk is cut."""
++    """Group hunks into chunks of at most `limit` chars.
++
++    A hunk that is too long for one piece is split at line ends (and a single over-long
++    line into parts); every piece starts with that hunk's `@@ ... @@` header line.
++    """
+     chunks, current = [], ''
+     for hunk in hunks:
+-        hunk = hunk[:limit]
+-        if current and len(current) + len(hunk) > limit:
+-            chunks.append(current)
+-            current = ''
+-        current += hunk
++        for piece in _split_hunk(hunk, limit):
++            if current and len(current) + len(piece) > limit:
++                chunks.append(current)
++                current = ''
++            current += piece
+     return chunks + [current] if current else chunks
+ 
+ 
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index f79460f..709c5cc 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -112,11 +112,34 @@ class SplitDiff(unittest.TestCase):
+     def test_deleted_files_are_skipped_because_there_is_nothing_to_judge(self):
+         self.assertEqual(list(lint.split_diff(DIFF)), ['workflows/a.yaml', 'src/app.tsx'])
+ 
++    def test_small_hunks_are_still_grouped_together(self):
++        chunks = lint.chunk(['@@ a\n+x\n', '@@ b\n+y\n'], limit=100)
++        self.assertEqual(chunks, ['@@ a\n+x\n@@ b\n+y\n'])
++
+     def test_oversized_hunks_are_chunked_under_the_limit(self):
+         chunks = lint.chunk(['@@ a\n' + 'x' * 60, '@@ b\n' + 'y' * 60], limit=100)
+         self.assertEqual(len(chunks), 2)
+         self.assertTrue(all(len(c) <= 100 for c in chunks))
+ 
++    def test_oversized_hunk_is_split_at_line_ends_with_every_piece_starting_with_the_header(self):
++        hunk = '@@ -1,4 +1,4 @@\n' + ''.join(f'+line{i}\n' for i in range(20))
++        chunks = lint.chunk([hunk], limit=30)
++        self.assertGreater(len(chunks), 1)
++        self.assertTrue(all(c.startswith('@@ -1,4 +1,4 @@\n') for c in chunks))
++        self.assertTrue(all(len(c) <= 30 for c in chunks))
++        body = ''.join(c.split('\n', 1)[1] for c in chunks)
++        self.assertEqual(body, hunk.split('\n', 1)[1])
++
++    def test_a_single_overlong_line_is_split_with_each_part_starting_with_the_same_first_character(self):
++        hunk = '@@ -1 +1 @@\n' + '+' + 'x' * 100
++        chunks = lint.chunk([hunk], limit=40)
++        self.assertGreater(len(chunks), 1)
++        self.assertTrue(all(c.startswith('@@ -1 +1 @@\n') for c in chunks))
++        self.assertTrue(all(len(c) <= 40 for c in chunks))
++        parts = [c.split('\n', 1)[1].rstrip('\n') for c in chunks]
++        self.assertTrue(all(p.startswith('+') for p in parts))
++        self.assertEqual(''.join(p[1:] for p in parts), 'x' * 100)
++
+ 
+ class Coverage(unittest.TestCase):
+     def test_an_empty_diff_reports_zero_files_so_a_silent_pass_is_visible(self):

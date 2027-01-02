@@ -1,0 +1,97 @@
+{:variant "bonsai-q2-draft",
+ :run 2,
+ :project
+ {:repo "https://github.com/signalpillar/ouou-lint.git",
+  :commit "02ffd407c1fa7e8548a75db018d8a3fb3b954fa2",
+  :tasks-sha256 "2356af53c3d7245a",
+  :pi "1.7.0"},
+ :conditions
+ {:start
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "57%",
+   :swap-used "15956.38M"},
+  :end
+  {:power "AC Power",
+   :low-power-mode false,
+   :free-memory "28%",
+   :swap-used "15836.38M"}},
+ :results
+ [{:tool-calls 17,
+   :turns 14,
+   :max-context 23216,
+   :exit nil,
+   :task "file-names",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.058s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.056s\n\nOK\n"},
+   :output-tokens 11452,
+   :last-stop "toolUse",
+   :hidden
+   {:passed false,
+    :summary "FAILED (failures=1)",
+    :output
+    "test_deleted_file_is_still_skipped (test_hidden_file_names.HiddenFileNames.test_deleted_file_is_still_skipped) ... ok\ntest_findings_show_real_names (test_hidden_file_names.HiddenFileNames.test_findings_show_real_names) ... ok\ntest_space_and_accent_from_the_report (test_hidden_file_names.HiddenFileNames.test_space_and_accent_from_the_report) ... ok\ntest_split_diff_gives_real_names (test_hidden_file_names.HiddenFileNames.test_split_diff_gives_real_names) ... FAIL\n\n======================================================================\nFAIL: test_split_diff_gives_real_names (test_hidden_file_names.HiddenFileNames.test_split_diff_gives_real_names)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/bonsai-q2-draft-file-names-run2/check/tests/test_hidden_file_names.py\", line 21, in test_split_diff_gives_real_names\n    self.assertEqual(sorted(lint.split_diff(git_diff(NAMES))), sorted(NAMES))\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['café.yaml', 'my notes.yaml', 'plain.yaml'] != ['a \"quoted\" name.yaml', 'café.yaml', 'dir [58 chars]aml']\n\nFirst differing element 0:\n'café.yaml'\n'a \"quoted\" name.yaml'\n\nSecond list contains 3 additional elements.\nFirst extra element 3:\n'my notes.yaml'\n\n- ['café.yaml', 'my notes.yaml', 'plain.yaml']\n+ ['a \"quoted\" name.yaml',\n+  'café.yaml',\n+  'dir with space/ü.yaml',\n+  'my notes.yaml',\n+  'plain.yaml',\n+  '日本 語.yaml']\n\n----------------------------------------------------------------------\nRan 4 tests in 0.106s\n\nFAILED (failures=1)\n"},
+   :tool-errors 0,
+   :error nil,
+   :minutes 20.000337096516667,
+   :timeout true}
+  {:tool-calls 9,
+   :turns 7,
+   :max-context 16204,
+   :exit nil,
+   :task "large-hunk",
+   :own
+   {:passed false,
+    :summary "FAILED (failures=1)",
+    :output
+    ".......F..........................\n======================================================================\nFAIL: test_oversized_hunk_is_split_at_line_ends_without_losing_lines (test_lint.Chunk.test_oversized_hunk_is_split_at_line_ends_without_losing_lines)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/bonsai-q2-draft-large-hunk-run2/repo/tests/test_lint.py\", line 124, in test_oversized_hunk_is_split_at_line_ends_without_losing_lines\n    self.assertTrue(all(len(c) <= 20 for c in chunks))\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: False is not true\n\n----------------------------------------------------------------------\nRan 34 tests in 0.052s\n\nFAILED (failures=1)\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.051s\n\nOK\n"},
+   :output-tokens 10752,
+   :last-stop "toolUse",
+   :hidden
+   {:passed false,
+    :summary "FAILED (failures=1)",
+    :output
+    "test_long_line_is_split_with_its_marker (test_hidden_large_hunk.HiddenLargeHunk.test_long_line_is_split_with_its_marker) ... ok\ntest_mixed_sizes_keep_all_lines (test_hidden_large_hunk.HiddenLargeHunk.test_mixed_sizes_keep_all_lines) ... ok\ntest_no_line_is_lost (test_hidden_large_hunk.HiddenLargeHunk.test_no_line_is_lost) ... FAIL\ntest_small_hunks_are_still_grouped (test_hidden_large_hunk.HiddenLargeHunk.test_small_hunks_are_still_grouped) ... ok\n\n======================================================================\nFAIL: test_no_line_is_lost (test_hidden_large_hunk.HiddenLargeHunk.test_no_line_is_lost)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"coding/work/bonsai-q2-draft-large-hunk-run2/check/tests/test_hidden_large_hunk.py\", line 15, in test_no_line_is_lost\n    self.assertEqual(got, lines)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^\nAssertionError: Lists differ: ['+li[241 chars]e 016', '+line 017\\n', '+line 018\\n', '+line 0[1193 chars]9\\n'] != ['+li[241 chars]e 016\\n', '+line 017\\n', '+line 018\\n', '+line[1203 chars]9\\n']\n\nFirst differing element 16:\n'+line 016'\n'+line 016\\n'\n\nDiff is 1965 characters long. Set self.maxDiff to None to see it.\n\n----------------------------------------------------------------------\nRan 4 tests in 0.001s\n\nFAILED (failures=1)\n"},
+   :tool-errors 1,
+   :error nil,
+   :minutes 20.000113254866665,
+   :timeout true}
+  {:tool-calls 19,
+   :turns 14,
+   :max-context 20207,
+   :exit 0,
+   :task "json-output",
+   :own
+   {:passed true,
+    :summary "OK",
+    :output
+    "...........usage: ouou-lint lint [-h] --rules FILE [FILE ...] [--require-diff]\n                      [--format {text,json}]\nouou-lint lint: error: argument --format: invalid choice: 'yaml' (choose from 'text', 'json')\n............................\n----------------------------------------------------------------------\nRan 39 tests in 0.071s\n\nOK\n"},
+   :original
+   {:passed true,
+    :summary "OK",
+    :output
+    "................................\n----------------------------------------------------------------------\nRan 32 tests in 0.060s\n\nOK\n"},
+   :output-tokens 6109,
+   :last-stop "stop",
+   :hidden
+   {:passed true,
+    :summary "OK",
+    :output
+    "test_findings (test_hidden_json_output.HiddenJsonOutput.test_findings) ... ok\ntest_no_findings (test_hidden_json_output.HiddenJsonOutput.test_no_findings) ... ok\ntest_readme_names_the_option (test_hidden_json_output.HiddenJsonOutput.test_readme_names_the_option) ... coding/work/bonsai-q2-draft-json-output-run2/check/tests/test_hidden_json_output.py:29: ResourceWarning: unclosed file <_io.TextIOWrapper name='README.md' mode='r' encoding='UTF-8'>\n  self.assertIn('--format', open('README.md').read())\nResourceWarning: Enable tracemalloc to get the object allocation traceback\nok\ntest_text_is_unchanged (test_hidden_json_output.HiddenJsonOutput.test_text_is_unchanged) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.006s\n\nOK\n"},
+   :tool-errors 0,
+   :error nil,
+   :minutes 10.65426074375,
+   :timeout false}]}

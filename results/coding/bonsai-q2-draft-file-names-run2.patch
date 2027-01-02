@@ -1,0 +1,60 @@
+diff --git a/src/ouou_lint/lint.py b/src/ouou_lint/lint.py
+index ab67bc8..6e08b24 100644
+--- a/src/ouou_lint/lint.py
++++ b/src/ouou_lint/lint.py
+@@ -24,15 +24,53 @@ READING_GUIDE = ('Unified diff of one file. Lines starting with + were added, -
+ Finding = namedtuple('Finding', 'rule path score')
+ 
+ 
++# Named C escapes git uses for special characters in quoted paths.
++_C_ESCAPES = {'t': 9, 'n': 10, 'r': 13, 'a': 7, 'b': 8, 'f': 12, 'v': 11, '\\': 92, '"': 34}
++
++
++def _unquote(path):
++    """A path as git writes it on a `+++` line, unquoted to the real file name.
++
++    Git wraps special paths in double quotes and escapes them C-style: `\\`, `\"`, `\t`,
++    and non-ASCII characters as octal bytes, so `"caf\\303\\251.yaml"` is café.yaml.
++    Git also writes paths with spaces unquoted, marked by a trailing tab.
++    """
++    if len(path) > 1 and path.startswith('"') and path.endswith('"'):
++        body = path[1:-1]
++        out = bytearray()
++        i = 0
++        while i < len(body):
++            c = body[i]
++            if c != '\\':
++                out.append(ord(c))
++                i += 1
++                continue
++            nxt = body[i + 1] if i + 1 < len(body) else ''
++            if nxt in '01234567':
++                j = i + 1
++                while j < len(body) and body[j] in '01234567' and j - i < 4:
++                    j += 1
++                out.append(int(body[i + 1:j], 8))
++                i = j
++            else:
++                out.append(_C_ESCAPES.get(nxt, ord(nxt)))
++                i += 2
++        return out.decode()
++    return path.rstrip('\t')
++
++
+ def split_diff(text):
+     """{path: [hunk text, ...]} for every file with added or changed content; deletions are skipped."""
+     files = {}
+     for section in re.split(r'(?m)^(?=diff --git )', text):
+-        match = re.search(r'(?m)^\+\+\+ b/(.+)$', section)
++        match = re.search(r'(?m)^\+\+\+ (.+)$', section)
+         if not match:
+             continue
++        path = _unquote(match.group(1))
++        if path == '/dev/null' or not path.startswith('b/'):
++            continue
+         hunks = re.split(r'(?m)^(?=@@ )', section)[1:]
+-        files[match.group(1)] = hunks
++        files[path[2:]] = hunks
+     return files
+ 
+ 
