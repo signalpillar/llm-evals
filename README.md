@@ -7,8 +7,14 @@ shell: bash
 **Which local model is useful on a laptop?**
 This project runs local models on one Mac, with the same tasks and the same measurements.
 
+> [!IMPORTANT]
+> **This is a record of what I tried, not a benchmark.**
+> I tested on one device, my own laptop, with a few tasks that matter to me.
+> I did not try all settings, model versions or use cases, so your result can be different.
+> The scripts, settings and answers are here, so you can repeat the tests.
+
 > [!TIP]
-> The short answer for a base M5 with 34 GB RAM:
+> The short answer for a base M5 with 32 GB of memory:
 > - **For almost everything: Qwen4 35B, GSQ-RCO Q3_K.** It solved 8 of 9 coding tasks, each in less than 8 minutes, reads images, and needs 16 GiB of memory.
 > - **With less free memory: Inkling-2-Mini Thinkingless** (12 GiB). It solved 8 of 9 too, in about 9 minutes each.
 > - **With very little free memory: Neutrino-2** (5 GiB), with a closed runtime in a sandbox. It is fast for short answers, but weak as an agent.
